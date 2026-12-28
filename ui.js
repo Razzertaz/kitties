@@ -259,10 +259,10 @@ function breeding() {
     const result=fields.filter(id=>counts[id]).sort((a,b)=>counts[b]-counts[a]);
     const fresh=result.reduce((sum,id)=>sum+(s.album[id]?0:counts[id]),0);
     const blocker=goal?targetCount(a.g,b.g,s.target).checks.indexOf(false):-1;
-    forecast=`<h3>New photo per kitten · ${percent(fresh)}</h3>
+    forecast=`<h3>Chance of a new discovery · ${percent(fresh)} per kitten</h3>
       ${goal?`<p>Goal per kitten · ${percent(counts[s.target])} · At least one match in this litter · ${percent(counts[s.target],n)}</p>`:""}
       ${blocker>=0?"<p>First barrier for this pair · "+geneNames[blocker]+"</p>":""}
-      <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}">${cat(id)}
+      <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}"><div class="${s.album[id]?"":"silhouette"}">${cat(id)}</div>
         <strong>${percent(counts[id])} ${s.album[id]?"":"· Missing"}</strong><span>#${id+1} · ${description(id)}</span></div>`).join("")}</div>`;
   }
   return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${guide()}`:""}
