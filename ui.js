@@ -194,15 +194,16 @@ function album() {
   }).join("")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
     <div class="grid photos">${list.map(id=>{
       const c=s.album[id];
-      return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${baseFields.includes(id)?"Available in Shop":"Breeding only"}</small>
+      return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${c?"Available to buy":baseFields.includes(id)?"Available in Shop":"Breeding only"}</small>
         <div class="${c?"":"silhouette"}">${cat(id)}</div><strong>${c?label(c):"Set Breeding Goal"}</strong>
         <span>${description(id)}</span>`, "tile "+(s.target===id?"marked":""));
     }).join("")||"<p>All photos on this page are collected.</p>"}</div>`);
 }
 function showPhoto(id) {
   const c=s.album[id];
+  const {cost,depth,reason}=albumOffer(s,id);
   showDialog(detail,heading(label(c),`<div class="center">${portrait(c)}<p>#${id+1} · ${description(id)}</p>${geneRow(c)}
-    <p>First photo · ${new Date(c.at).toLocaleString("en-US")}</p></div>`,"detailTitle"));
+    <p>First photo · ${new Date(c.at).toLocaleString("en-US")}</p><p>Breeding depth · ${depth} · ${price(s.coins)} available</p><p>Buy an adult cat with the exact genes in this photo.</p>${btn("buyAlbum "+id+" male","Buy Male · "+price(cost),"primary",!!reason)} ${btn("buyAlbum "+id+" female","Buy Female · "+price(cost),"primary",!!reason)}<p>${reason}</p></div>`,"detailTitle"));
 }
 
 function recommendation() {
@@ -473,7 +474,7 @@ function dispatch(action) {
     for(const id of pair) petSteps.delete(id);
     panel.close();
   }
-  if(type==="buy" && Object.hasOwn(bases,key)) {
+  if(type==="buyAlbum" || type==="buy" && Object.hasOwn(bases,key)) {
     const c=s.cats.at(-1);
     selected=c.id;
     s.currentRoom=roomOf(c);
@@ -658,7 +659,7 @@ document.addEventListener("click",event=>{
   if(!button || button.disabled) return;
   const [type,key,extra]=button.dataset.action.split(" ");
   const id=Number(key);
-  if(event.detail>1 && ["adopt","confirm","buy","keep"].includes(type)) return;
+  if(event.detail>1 && ["adopt","confirm","buy","buyAlbum","keep"].includes(type)) return;
   switch(type) {
     case "close": button.closest("dialog").close(); break;
     case "cats": case "breed": case "shop": case "guests": case "album":
@@ -681,6 +682,9 @@ document.addEventListener("click",event=>{
     case "color": color=id;renderPanel();break;
     case "missing": onlyMissing=!onlyMissing;renderPanel();break;
     case "photo": showPhoto(id);break;
+    case "buyAlbum":
+      if(dispatch({type,id,sex:extra})) {detail.close();panel.close();}
+      break;
     case "target": showCarriers=false;dispatch({type,id});openPanel("breed");break;
     case "best": {
       const best=recommendation();
