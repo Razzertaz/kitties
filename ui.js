@@ -27,7 +27,11 @@ let noticeTimer,holding=null,swipe=null;
 function emptyFilters() {
   return {query:"",room:0,sex:"",age:"",genes:variants.map(()=>[])};
 }
+function orderPair(ids) {
+  return ["male","female"].map(sex=>ids.find(id=>byId(s,id)?.sex===sex));
+}
 function ensurePair() {
+  pair=orderPair(pair);
   if(!pairError(s,...[0,1].map(i=>byId(s,pair[i])),Date.now(),false)) return;
   const grown=adults(s,Date.now());
   pair=["male","female"].map(sex=>grown.find(c=>c.sex===sex)?.id);
@@ -249,8 +253,8 @@ function breeding() {
   const goal=s.target!==null;
   const parents=pair.map((id,i)=>{
     const c=byId(s,id);
-    return `<div class="parent"><select data-parent="${i}" aria-label="Parent ${i+1}"><option value="">Choose a cat</option>
-      ${grown.map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
+    return `<div class="parent"><select data-parent="${i}" aria-label="${i===0?"Male parent":"Female parent"}"><option value="">Choose a ${i===0?"male":"female"} cat</option>
+      ${grown.filter(p=>p.sex===(i===0?"male":"female")).map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
       ${c?portrait(c,true)+sex(c)+" · "+ageTag(c)+geneRow(c)+status(c):""}</div>`;
   }).join("");
   let forecast="";
@@ -678,7 +682,7 @@ document.addEventListener("click",event=>{
     case "breedNow": case "pairCare": case "journal":
       dispatch({type:type==="breedNow"?"breed":type,a:pair[0],b:pair[1],n:wanted});
       break;
-    case "recall": pair=[...s.journal[id]];renderPanel();break;
+    case "recall": pair=orderPair(s.journal[id]);renderPanel();break;
     case "color": color=id;renderPanel();break;
     case "missing": onlyMissing=!onlyMissing;renderPanel();break;
     case "photo": showPhoto(id);break;
@@ -688,7 +692,7 @@ document.addEventListener("click",event=>{
     case "target": showCarriers=false;dispatch({type,id});openPanel("breed");break;
     case "best": {
       const best=recommendation();
-      if(best) {pair=[best.a.id,best.b.id];renderPanel();}
+      if(best) {pair=orderPair([best.a.id,best.b.id]);renderPanel();}
       break;
     }
     case "carriers": showCarriers=!showCarriers;renderPanel();break;
