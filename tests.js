@@ -685,6 +685,25 @@ test("Rest countdown and saved care without hints",()=>{
   }
 });
 
+test("Album purchases preserve genes, cost coins and survive save reload",()=>{
+  const s=fresh(),id=baseFields[0],photo=s.album[id];
+  unchanged(s,()=>action(s,"buyAlbum",{id,sex:"female"}));
+  s.coins=10000;
+  const cost=albumOffer(s,id).cost;
+  expect(action(s,"buyAlbum",{id,sex:"female"}));
+  equal(s.coins,10000-cost);
+  equal(s.cats.at(-1).g,photo.g);
+  equal(s.cats.at(-1).sex,"female");
+  expect(adult(s.cats.at(-1),clock));
+  equal(s.born,0);
+  expect(decode(JSON.stringify(s),clock));
+  photo.depth=3;
+  expect(albumOffer(s,id).cost>cost);
+  unchanged(s,()=>action(s,"buyAlbum",{id:-1,sex:"male"}));
+  unchanged(s,()=>action(s,"buyAlbum",{id,sex:"invalid"}));
+  while(free(s)) expect(action(s,"buyAlbum",{id,sex:"male"}));
+  unchanged(s,()=>action(s,"buyAlbum",{id,sex:"male"}));
+});
 function paceTrials() {
   const cases=[
     ["One mother · standard adoptions",1,1,false,false],
