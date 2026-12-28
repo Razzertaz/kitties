@@ -350,3 +350,8 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   #menu button {font-size:11px}
   #profile h2 {font-size:24px}
 }
+
+/* Reserve the wrapped height of the longest adoption warning. */
+#profile .adoption-reason {display:grid;line-height:1.4}
+.adoption-reason > span {grid-area:1 / 1}
+.adoption-reason > span[aria-hidden="true"] {visibility:hidden}
