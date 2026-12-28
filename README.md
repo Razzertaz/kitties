@@ -26,6 +26,12 @@ GitHub Actions runs the acceptance suite automatically on every push and pull re
 
 The Node runner checks game logic; visual layout and browser interactions still require browser testing.
 
+## Live game and previews
+
+Play the production game at https://razzertaz.github.io/kitties/.
+
+Open a pull request from a branch in this repository targeting main to publish a preview at `https://razzertaz.github.io/kitties/previews/pr-<number>/`. The workflow tests production and each open preview before assembling the Pages site. Failed previews are omitted; closed previews are removed on the next deployment. Preview saves use separate localStorage keys. Fork pull requests are tested but are not published as previews.
+
 ## Project structure
 
 | File | Purpose |
