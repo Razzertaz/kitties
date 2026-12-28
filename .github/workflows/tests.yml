@@ -19,3 +19,31 @@ jobs:
           node-version: '24'
       - name: Run acceptance tests
         run: node run-tests.cjs
+
+  deploy:
+    needs: acceptance
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare game files
+        run: |
+          mkdir -p public
+          cp index.html style.css genetics.js game.js cats.js scene.js ui.js public/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
