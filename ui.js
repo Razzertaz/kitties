@@ -277,9 +277,27 @@ function breeding() {
 }
 function help() {
   showDialog(detail,heading("Genetics Help",`<p>Each parent passes on one allele from each pair. The first four genes have dominant uppercase alleles. Sex is inherited separately.</p>
-    <p>B gives a black base, bb gives chocolate. Dilution (dd) changes black to blue and chocolate to lilac. A gives stripes, aa gives a solid coat. L gives short hair, ll gives long hair.</p>
-    <p>SS gives a white blaze, chest, and paws. Ss gives white socks. ss gives no white markings.</p>
-    <p>OO hides the base color and gives red or cream. Oo shows both colors in patches. oo shows only the base color.</p>
+    <h3>Gene Reference</h3>
+    <table aria-label="Gene reference">
+      <thead><tr><th scope="col">Gene</th><th scope="col">Genotype</th><th scope="col">Visible trait</th></tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" rowspan="2">B · Coat Color</th><td>BB / Bb</td><td>Black base</td></tr>
+        <tr><td>bb</td><td>Chocolate base</td></tr>
+        <tr><th scope="rowgroup" rowspan="2">D · Dilution</th><td>DD / Dd</td><td>Full color</td></tr>
+        <tr><td>dd</td><td>Black → blue, chocolate → lilac, red → cream</td></tr>
+        <tr><th scope="rowgroup" rowspan="2">A · Pattern</th><td>AA / Aa</td><td>Tabby (striped)</td></tr>
+        <tr><td>aa</td><td>Solid (no stripes)</td></tr>
+        <tr><th scope="rowgroup" rowspan="2">L · Coat Length</th><td>LL / Ll</td><td>Short hair</td></tr>
+        <tr><td>ll</td><td>Long hair</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">S · White Markings</th><td>SS</td><td>White blaze, chest and paws</td></tr>
+        <tr><td>Ss</td><td>White socks</td></tr>
+        <tr><td>ss</td><td>No white markings</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">O · Orange</th><td>OO</td><td>Red or cream; hides the base color</td></tr>
+        <tr><td>Oo</td><td>Base color and red or cream patches</td></tr>
+        <tr><td>oo</td><td>Base color only</td></tr>
+      </tbody>
+    </table>
+    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. S and O are exceptions: their mixed pairs have distinct visible traits. This is the game's simplified genetics model.</p>
     ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
       <p>OO × oo always gives Oo. Two Oo parents give 25% oo, 50% Oo, and 25% OO.</p>
       <p>Saffron × Mist can give Bb Dd Aa Ll Ss Oo. Two such cats of opposite sexes can produce all 120 coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
