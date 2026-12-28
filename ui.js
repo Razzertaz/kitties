@@ -27,7 +27,11 @@ let noticeTimer,holding=null,swipe=null;
 function emptyFilters() {
   return {query:"",room:0,sex:"",age:"",genes:variants.map(()=>[])};
 }
+function orderPair(ids) {
+  return ["male","female"].map(sex=>ids.find(id=>byId(s,id)?.sex===sex));
+}
 function ensurePair() {
+  pair=orderPair(pair);
   if(!pairError(s,...[0,1].map(i=>byId(s,pair[i])),Date.now(),false)) return;
   const grown=adults(s,Date.now());
   pair=["male","female"].map(sex=>grown.find(c=>c.sex===sex)?.id);
@@ -38,14 +42,45 @@ function placeNotice() {
   const host=[confirmBox,detail,panel].find(d=>d.open)||document.body;
   if(box.parentElement!==host) host.append(box);
 }
-function notify(message) {
-  queue.push(message);
+let achievementAudio;
+function achievementChime() {
+  try {
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio) return;
+    achievementAudio ||= new Audio();
+    const ctx=achievementAudio;
+    const play=()=>{
+      const start=ctx.currentTime;
+      [523.25,659.25,783.99].forEach((frequency,i)=>{
+        const tone=ctx.createOscillator(),gain=ctx.createGain(),t=start+i*.11;
+        tone.type="sine";tone.frequency.value=frequency;
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(.035,t+.025);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.32);
+        tone.connect(gain);gain.connect(ctx.destination);
+        tone.start(t);tone.stop(t+.33);
+      });
+    };
+    if(ctx.state==="suspended") ctx.resume().then(play).catch(()=>{});
+    else if(ctx.state==="running") play();
+  } catch {}
+}
+function notify(message,achievement=false) {
+  queue.push({message,achievement});
   if(!noticeTimer) nextNotice();
 }
 function nextNotice() {
   placeNotice();
-  $("notice").textContent=queue.shift()||"";
-  noticeTimer=$("notice").textContent?setTimeout(nextNotice,2200):null;
+  const box=$("notice"),entry=queue.shift();
+  box.classList.toggle("achievement-notice",!!entry?.achievement);
+  box.replaceChildren();
+  if(entry?.achievement) {
+    const title=document.createElement("strong"),name=document.createElement("span");
+    title.textContent="★ Achievement Unlocked";
+    name.textContent=entry.message;
+    box.append(title,name);
+  } else box.textContent=entry?.message||"";
+  noticeTimer=entry?setTimeout(nextNotice,entry.achievement?4500:2200):null;
 }
 function save() {
   if(damaged===undefined) blocked=!saveGame(storage,s);
@@ -101,8 +136,9 @@ function profile() {
     <p class="habit">${habits[c.id%3][0]}</p>
     ${wardrobe.length?`<label>Accessory <select id="wear"><option value="">None</option>${wardrobe.map(k=>`<option value="${k}" ${k===c.wear?"selected":""}>${items[k][0]}</option>`).join("")}</select></label>`:""}
     ${options?`<select id="move" aria-label="Move to Room"><option value="">Move to Room</option>${options}</select>`:""}
+    ${btn("lockCat "+c.id,c.locked?"🔒 Unlock Cat":"🔓 Protect Cat",c.locked?"ready":"")}
     ${btn("adopt "+c.id,"Find a Home "+price(8),"home",!!error)}
-    ${error?`<small>${error}</small>`:""}`;
+    <small class="adoption-reason"><span aria-hidden="true">Keep one adult female until another grows up.</span><span>${error}</span></small>`;
 }
 function advice() {
   let text="";
@@ -183,7 +219,7 @@ function catList() {
     ${expanded?geneControls:""}<p>${list.length} of ${s.cats.length} cats${filtersText?" · "+filtersText:""}</p>
     ${pages("catPage",catPage,list.length)}
     <div class="grid cats">${list.slice(catPage*12,catPage*12+12).map(c=>btn("cat "+c.id,
-      portrait(c,true)+`<strong>${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),"tile")).join("")}</div>
+      portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),"tile")).join("")}</div>
     ${list.length?"":"No cats match these filters."}`);
 }
 function album() {
@@ -249,8 +285,8 @@ function breeding() {
   const goal=s.target!==null;
   const parents=pair.map((id,i)=>{
     const c=byId(s,id);
-    return `<div class="parent"><select data-parent="${i}" aria-label="Parent ${i+1}"><option value="">Choose a cat</option>
-      ${grown.map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
+    return `<div class="parent"><select data-parent="${i}" aria-label="${i===0?"Male parent":"Female parent"}"><option value="">Choose a ${i===0?"male":"female"} cat</option>
+      ${grown.filter(p=>p.sex===(i===0?"male":"female")).map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
       ${c?portrait(c,true)+sex(c)+" · "+ageTag(c)+geneRow(c)+status(c):""}</div>`;
   }).join("");
   let forecast="";
@@ -259,10 +295,10 @@ function breeding() {
     const result=fields.filter(id=>counts[id]).sort((a,b)=>counts[b]-counts[a]);
     const fresh=result.reduce((sum,id)=>sum+(s.album[id]?0:counts[id]),0);
     const blocker=goal?targetCount(a.g,b.g,s.target).checks.indexOf(false):-1;
-    forecast=`<h3>New photo per kitten · ${percent(fresh)}</h3>
+    forecast=`<h3>Chance of a new discovery · ${percent(fresh)} per kitten</h3>
       ${goal?`<p>Goal per kitten · ${percent(counts[s.target])} · At least one match in this litter · ${percent(counts[s.target],n)}</p>`:""}
       ${blocker>=0?"<p>First barrier for this pair · "+geneNames[blocker]+"</p>":""}
-      <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}">${cat(id)}
+      <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}"><div class="${s.album[id]?"":"silhouette"}">${cat(id)}</div>
         <strong>${percent(counts[id])} ${s.album[id]?"":"· Missing"}</strong><span>#${id+1} · ${description(id)}</span></div>`).join("")}</div>`;
   }
   return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${guide()}`:""}
@@ -433,6 +469,8 @@ function nextBirth() {
 }
 function confirmMove(c,guest) {
   const step=guest===null?null:steps(s,guest);
+  const error=adoptionError(s,c,Date.now(),guest,step);
+  if(error) return notify(error);
   const pay=guest===null?8:rewards[step];
   const unique=s.cats.filter(p=>sameGenes(p.g,c.g)).length===1;
   confirmAction=()=>dispatch({type:"adopt",id:c.id,guest,step});
@@ -484,7 +522,8 @@ function dispatch(action) {
   save();
   render();
   if(result.matched) notify("You reached your breeding goal!");
-  for(const i of result.awards) notify("Achievement · "+achievements[i][0]);
+  if(result.awards.length) achievementChime();
+  for(const i of result.awards) notify(achievements[i][0],true);
   if(type==="adopt" && birth.length) nextBirth();
   if(result.won) {
     detail.close();
@@ -678,7 +717,7 @@ document.addEventListener("click",event=>{
     case "breedNow": case "pairCare": case "journal":
       dispatch({type:type==="breedNow"?"breed":type,a:pair[0],b:pair[1],n:wanted});
       break;
-    case "recall": pair=[...s.journal[id]];renderPanel();break;
+    case "recall": pair=orderPair(s.journal[id]);renderPanel();break;
     case "color": color=id;renderPanel();break;
     case "missing": onlyMissing=!onlyMissing;renderPanel();break;
     case "photo": showPhoto(id);break;
@@ -688,7 +727,7 @@ document.addEventListener("click",event=>{
     case "target": showCarriers=false;dispatch({type,id});openPanel("breed");break;
     case "best": {
       const best=recommendation();
-      if(best) {pair=[best.a.id,best.b.id];renderPanel();}
+      if(best) {pair=orderPair([best.a.id,best.b.id]);renderPanel();}
       break;
     }
     case "carriers": showCarriers=!showCarriers;renderPanel();break;
@@ -714,7 +753,7 @@ document.addEventListener("click",event=>{
       break;
     case "roll": rollBall();break;
     case "motion": case "hints": case "decorate": case "ball": case "ballColor": case "kit": case "sky":
-    case "forget": case "rail": dispatch({type,key,id});break;
+    case "lockCat": case "forget": case "rail": dispatch({type,key,id});break;
     case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
     case "keep": nextBirth();break;
     case "confirm": confirmBox.close();confirmAction();break;

@@ -5,7 +5,7 @@ const storageKey="kitties.v2"+(previewPath?":"+previewPath[1]:"");
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const items={
-  brush:["Grooming Brush",44,"Fill a heart with one tap."],
+  brush:["Grooming Brush",44,"Fill all of a cat's hearts with one tap."],
   ball:["Yarn Ball",60,"Roll a shared toy across the floor."],
   tray:["Pair Care Tray",180,"Feed and pet both parents.",8,"brush"],
   bench:["Window Bench",360,"Add four spaces and unlock more rooms.",16],
@@ -151,6 +151,7 @@ function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
 }
 function adoptionError(s,c,now,guest=null,step=null) {
   if(!c || byId(s,c.id)!==c) return "This cat has moved out.";
+  if(c.locked) return "Protected cat · Unlock before adoption.";
   if(adult(c,now) && !adults(s,now).some(p=>p!==c && p.sex===c.sex)) return "Keep one adult "+c.sex+" until another grows up.";
   if(guest!==null && (!activeGuests(s).includes(guest) || step!==steps(s,guest) || !matches(c,s.guests[guest].requests[step]))) {
     return "This request is no longer available.";
@@ -166,6 +167,7 @@ function validCat(c,s,now) {
     typeof c.food!=="boolean" || typeof c.love!=="boolean" ||
     c.wear!=="" && !(accessories.includes(c.wear) && s.owned.includes(c.wear)) ||
     !Array.isArray(c.parents) || !s.album[field(c.g)]) return false;
+  if(c.locked!==undefined && typeof c.locked!=="boolean") return false;
   if(c.depth!==undefined && !natural(c.depth)) return false;
   if(c.origin==="album") return !c.parents.length && sameGenes(c.g,s.album[field(c.g)].g);
   if(c.origin!=="born") return Object.hasOwn(bases,c.origin) && sameGenes(c.g,bases[c.origin]) && !c.parents.length;
@@ -422,6 +424,10 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       if(!decorations.includes(key) || !s.owned.includes(key==="blanket"?"cozy":key)) return null;
       if(s.active.includes(key)) s.active=s.active.filter(k=>k!==key);
       else s.active.push(key);
+      break;
+    case "lockCat":
+      if(!c) return null;
+      c.locked=!c.locked;
       break;
     case "adopt":
       if(!adopt(s,c,now,guest,step)) return null;
