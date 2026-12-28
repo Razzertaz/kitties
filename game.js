@@ -5,7 +5,7 @@ const storageKey="kitties.v2"+(previewPath?":"+previewPath[1]:"");
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const items={
-  brush:["Grooming Brush",44,"Fill a heart with one tap."],
+  brush:["Grooming Brush",44,"Fill all of a cat's hearts with one tap."],
   ball:["Yarn Ball",60,"Roll a shared toy across the floor."],
   tray:["Pair Care Tray",180,"Feed and pet both parents.",8,"brush"],
   bench:["Window Bench",360,"Add four spaces and unlock more rooms.",16],
