@@ -42,14 +42,45 @@ function placeNotice() {
   const host=[confirmBox,detail,panel].find(d=>d.open)||document.body;
   if(box.parentElement!==host) host.append(box);
 }
-function notify(message) {
-  queue.push(message);
+let achievementAudio;
+function achievementChime() {
+  try {
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio) return;
+    achievementAudio ||= new Audio();
+    const ctx=achievementAudio;
+    const play=()=>{
+      const start=ctx.currentTime;
+      [523.25,659.25,783.99].forEach((frequency,i)=>{
+        const tone=ctx.createOscillator(),gain=ctx.createGain(),t=start+i*.11;
+        tone.type="sine";tone.frequency.value=frequency;
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(.035,t+.025);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.32);
+        tone.connect(gain);gain.connect(ctx.destination);
+        tone.start(t);tone.stop(t+.33);
+      });
+    };
+    if(ctx.state==="suspended") ctx.resume().then(play).catch(()=>{});
+    else if(ctx.state==="running") play();
+  } catch {}
+}
+function notify(message,achievement=false) {
+  queue.push({message,achievement});
   if(!noticeTimer) nextNotice();
 }
 function nextNotice() {
   placeNotice();
-  $("notice").textContent=queue.shift()||"";
-  noticeTimer=$("notice").textContent?setTimeout(nextNotice,2200):null;
+  const box=$("notice"),entry=queue.shift();
+  box.classList.toggle("achievement-notice",!!entry?.achievement);
+  box.replaceChildren();
+  if(entry?.achievement) {
+    const title=document.createElement("strong"),name=document.createElement("span");
+    title.textContent="★ Achievement Unlocked";
+    name.textContent=entry.message;
+    box.append(title,name);
+  } else box.textContent=entry?.message||"";
+  noticeTimer=entry?setTimeout(nextNotice,entry.achievement?4500:2200):null;
 }
 function save() {
   if(damaged===undefined) blocked=!saveGame(storage,s);
@@ -491,7 +522,8 @@ function dispatch(action) {
   save();
   render();
   if(result.matched) notify("You reached your breeding goal!");
-  for(const i of result.awards) notify("Achievement · "+achievements[i][0]);
+  if(result.awards.length) achievementChime();
+  for(const i of result.awards) notify(achievements[i][0],true);
   if(type==="adopt" && birth.length) nextBirth();
   if(result.won) {
     detail.close();
