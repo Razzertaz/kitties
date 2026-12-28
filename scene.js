@@ -251,8 +251,8 @@ function paintScene() {
     if(pet.style.zIndex!==String(Math.round(y))) pet.style.zIndex=Math.round(y);
     if(pet.style.getPropertyValue("--width")!==width+"%") {
       pet.style.setProperty("--width",width+"%");
-      pet.firstChild.style.width=width+"cqw";
     }
+    if(pet.firstChild.style.width!==width+"cqw") pet.firstChild.style.width=width+"cqw";
     const direction=run && !run.reduced && activity.time-run.at<1650?run.dir:1;
     if(pet.firstChild.style.scale!==direction+" 1") pet.firstChild.style.scale=direction+" 1";
   }
