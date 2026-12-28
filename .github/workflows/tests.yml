@@ -3,6 +3,7 @@ name: Tests
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
@@ -10,6 +11,7 @@ permissions:
 
 jobs:
   acceptance:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -17,15 +19,63 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Run acceptance tests
-        run: node run-tests.cjs
+      - run: node run-tests.cjs
 
-  deploy:
-    needs: acceptance
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  publish:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
+      pull-requests: read
+    concurrency:
+      group: pages-build
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test production and assemble previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=(index.html style.css genetics.js game.js cats.js scene.js ui.js)
+          node run-tests.cjs
+          mkdir -p public
+          cp "${files[@]}" public/
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | select(.head.repo.full_name == .base.repo.full_name and .base.ref == "main") | [.number,.head.sha] | @tsv' > "$RUNNER_TEMP/previews.tsv"
+          unset GH_TOKEN
+          while IFS=$'\t' read -r pr sha; do
+            [[ "$pr" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            dir="$RUNNER_TEMP/pr-$pr"
+            git fetch --no-tags origin "$sha"
+            git worktree add --detach "$dir" "$sha"
+            if (cd "$dir" && node run-tests.cjs); then
+              mkdir -p "public/previews/pr-$pr"
+              for file in "${files[@]}"; do
+                cp "$dir/$file" "public/previews/pr-$pr/"
+              done
+              # Isolate saves even for branches created before preview support.
+              sed -i 's/^const storageKey=.*;/const storageKey="kitties.v2:pr-'"$pr"'";/' "public/previews/pr-$pr/game.js"
+              echo "Preview PR $pr: https://razzertaz.github.io/kitties/previews/pr-$pr/" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::Preview PR $pr omitted because tests failed"
+            fi
+            git worktree remove --force "$dir"
+          done < "$RUNNER_TEMP/previews.tsv"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
       pages: write
       id-token: write
     concurrency:
@@ -35,15 +85,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - name: Prepare game files
-        run: |
-          mkdir -p public
-          cp index.html style.css genetics.js game.js cats.js scene.js ui.js public/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: public
-      - name: Deploy
+      - uses: actions/deploy-pages@v4
         id: deployment
-        uses: actions/deploy-pages@v4
