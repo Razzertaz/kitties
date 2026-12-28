@@ -105,6 +105,7 @@ function profile() {
     <p class="habit">${habits[c.id%3][0]}</p>
     ${wardrobe.length?`<label>Accessory <select id="wear"><option value="">None</option>${wardrobe.map(k=>`<option value="${k}" ${k===c.wear?"selected":""}>${items[k][0]}</option>`).join("")}</select></label>`:""}
     ${options?`<select id="move" aria-label="Move to Room"><option value="">Move to Room</option>${options}</select>`:""}
+    ${btn("lockCat "+c.id,c.locked?"🔒 Unlock Cat":"🔓 Protect Cat",c.locked?"ready":"")}
     ${btn("adopt "+c.id,"Find a Home "+price(8),"home",!!error)}
     ${error?`<small>${error}</small>`:""}`;
 }
@@ -187,7 +188,7 @@ function catList() {
     ${expanded?geneControls:""}<p>${list.length} of ${s.cats.length} cats${filtersText?" · "+filtersText:""}</p>
     ${pages("catPage",catPage,list.length)}
     <div class="grid cats">${list.slice(catPage*12,catPage*12+12).map(c=>btn("cat "+c.id,
-      portrait(c,true)+`<strong>${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),"tile")).join("")}</div>
+      portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),"tile")).join("")}</div>
     ${list.length?"":"No cats match these filters."}`);
 }
 function album() {
@@ -437,6 +438,8 @@ function nextBirth() {
 }
 function confirmMove(c,guest) {
   const step=guest===null?null:steps(s,guest);
+  const error=adoptionError(s,c,Date.now(),guest,step);
+  if(error) return notify(error);
   const pay=guest===null?8:rewards[step];
   const unique=s.cats.filter(p=>sameGenes(p.g,c.g)).length===1;
   confirmAction=()=>dispatch({type:"adopt",id:c.id,guest,step});
@@ -718,7 +721,7 @@ document.addEventListener("click",event=>{
       break;
     case "roll": rollBall();break;
     case "motion": case "hints": case "decorate": case "ball": case "ballColor": case "kit": case "sky":
-    case "forget": case "rail": dispatch({type,key,id});break;
+    case "lockCat": case "forget": case "rail": dispatch({type,key,id});break;
     case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
     case "keep": nextBirth();break;
     case "confirm": confirmBox.close();confirmAction();break;
