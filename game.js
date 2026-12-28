@@ -65,10 +65,21 @@ function seatsFor(s,n) {
   const spaces=order.map(r=>vacant(s,r));
   return (spaces.find(list=>list.length>=n)||spaces.flat()).slice(0,n);
 }
+function breedingDepth(c) {
+  return c.depth ?? (Object.values(bases).some(g=>sameGenes(g,c.g))?0:1);
+}
+function albumOffer(s,id) {
+  const photo=fields.includes(id)?s.album[id]:null;
+  if(!photo) return {reason:"Photo not collected"};
+  const depth=breedingDepth(photo);
+  const distance=Math.min(...Object.values(bases).map(g=>g.filter((pair,i)=>pair!==photo.g[i]).length));
+  const cost=100+100*2**Math.min(depth,16)+50*distance;
+  return {cost,depth,reason:!free(s)?fullMessage:s.coins<cost?"Not enough coins":""};
+}
 function register(s,c,now) {
   const id=field(c.g);
   if(s.album[id]) return false;
-  s.album[id]={name:c.name,g:[...c.g],at:now};
+  s.album[id]={name:c.name,g:[...c.g],at:now,depth:breedingDepth(c)};
   return true;
 }
 function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
@@ -126,6 +137,7 @@ function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
   for(const seat of seats) {
     const parents=[a,b].map(p=>({id:p.id,g:[...p.g],sex:p.sex}));
     const cat=addCat(s,nextName(s),inherit(a.g,b.g,random),sexRandom()<.5?"male":"female",seat,"born",now,parents);
+    cat.depth=1+Math.max(breedingDepth(a),breedingDepth(b));
     s.born++;
     babies.push({cat,fresh:register(s,cat,now)});
   }
@@ -154,6 +166,8 @@ function validCat(c,s,now) {
     typeof c.food!=="boolean" || typeof c.love!=="boolean" ||
     c.wear!=="" && !(accessories.includes(c.wear) && s.owned.includes(c.wear)) ||
     !Array.isArray(c.parents) || !s.album[field(c.g)]) return false;
+  if(c.depth!==undefined && !natural(c.depth)) return false;
+  if(c.origin==="album") return !c.parents.length && sameGenes(c.g,s.album[field(c.g)].g);
   if(c.origin!=="born") return Object.hasOwn(bases,c.origin) && sameGenes(c.g,bases[c.origin]) && !c.parents.length;
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
@@ -387,6 +401,15 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       for(const cat of s.cats) for(const k of ["food","love"]) careFor(s,cat,k);
       break;
     case "breed": return breed(s,a,b,action.n,now,random,sexRandom);
+    case "buyAlbum": {
+      const offer=albumOffer(s,id);
+      if(offer.reason || !Object.hasOwn(sexNames,action.sex)) return null;
+      s.coins-=offer.cost;
+      const cat=addCat(s,nextName(s),s.album[id].g,action.sex,seatsFor(s,1)[0],"album",now);
+      cat.depth=offer.depth;
+      s.albumPurchases=(s.albumPurchases||0)+1;
+      break;
+    }
     case "buy":
       if(!buy(s,key,now,action.sex,room)) return null;
       break;
@@ -481,10 +504,11 @@ function validGame(s,now=Date.now()) {
     !Array.isArray(s.cats) || s.cats.length>capacity(s) || !Array.isArray(s.cards) ||
     !s.guests || typeof s.guests!=="object" || Array.isArray(s.guests)) return false;
   const purchased=Object.keys(bases).reduce((sum,k)=>sum+s.purchases[k],0);
-  if(s.nextId!==purchased+s.born+1 || s.nextId!==s.cats.length+s.adopted+1 ||
+  if(s.albumPurchases!==undefined && !natural(s.albumPurchases)) return false;
+  if(s.nextId!==purchased+s.born+(s.albumPurchases||0)+1 || s.nextId!==s.cats.length+s.adopted+1 ||
     !s.purchases.Miso || !s.purchases.Cinnamon || s.cards.length>s.adopted ||
     !validList(s.usedNames,namePool(s.seed)) || s.nameIndex>namePool(s.seed).length || s.usedNames.length>s.nameIndex) return false;
-  if(!Object.entries(s.album).every(([key,p])=>p && validGenes(p.g) && String(field(p.g))===key && validName(p.name) && time(p.at)) ||
+  if(!Object.entries(s.album).every(([key,p])=>p && validGenes(p.g) && String(field(p.g))===key && validName(p.name) && time(p.at) && (p.depth===undefined || natural(p.depth))) ||
     !s.album[baseFields[0]] || !s.album[baseFields[1]] ||
     s.target!==null && (!fields.includes(s.target) || s.album[s.target]) ||
     !Object.entries(s.awards).every(([k,v])=>achievements.some((_,i)=>awardId(i)===k) && time(v)) ||
