@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitties · Harbor Café</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="genetics.js"></script>
+  <script defer src="cats.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="scene.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <main>
+    <header id="top"></header>
+    <aside id="warning" role="alert" hidden></aside>
+    <div class="layout">
+      <div id="cafeArea">
+      <nav id="roomNav" aria-label="Rooms"></nav>
+      <section id="scene" aria-label="Harbor Café">
+        <div id="view"></div>
+        <div id="animals"></div>
+        <div id="toy"></div>
+      </section>
+      </div>
+      <section id="profile" aria-label="Cat profile"></section>
+      <nav id="menu" aria-label="Café menu"></nav>
+      <aside id="advice"></aside>
+    </div>
+  </main>
+  <dialog id="panel" aria-labelledby="heading"></dialog>
+  <dialog id="detail" aria-labelledby="detailTitle"></dialog>
+  <dialog id="confirm" aria-labelledby="confirmTitle"></dialog>
+  <div id="notice" role="status"></div>
+  <input id="importFile" type="file" accept=".json,application/json" hidden>
+</body>
+</html>

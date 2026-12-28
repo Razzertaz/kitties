@@ -1,0 +1,732 @@
+"use strict";
+
+const $=id=>document.getElementById(id);
+const escapeText=value=>String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const label=c=>escapeText(c.name);
+const btn=(action,body,cls="",disabled=false,extra="")=>
+  `<button type="button" class="${cls}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${body}</button>`;
+const price=n=>`<span class="price">${icon("coin")}${number(n)}</span>`;
+const portrait=(c,wear=false)=>cat(field(c.g),wear?c.wear:"");
+const sex=c=>c.sex==="male"?"♂ Male":"♀ Female";
+const roomName=r=>r+" · "+rooms[r-1].name;
+const age=c=>adult(c,Date.now())?"Adult":"Kitten · "+Math.ceil((c.adultAt-Date.now())/1000)+"s";
+const rest=c=>restSeconds(c,Date.now())?"Resting · "+restSeconds(c,Date.now())+"s":"";
+const ageTag=c=>`<span data-age="${c.id}">${age(c)}</span><span class="rest" data-rest="${c.id}">${rest(c)}</span>`;
+const status=c=>`<span class="status">${svg("0 0 48 48",bowl(c.food))}${c.food?"Fed":"Empty bowl"} ${svg("0 0 48 48",heart(c.love?"#ee786b":cream))}${c.love?"Petted":"Needs pets"}</span>`;
+const heading=(title,body,id="heading")=>`<div class="dialogHead"><h2 id="${id}">${title}</h2>${btn("close","×","close",false,'aria-label="Close"')}</div>${body}`;
+const panel=$("panel"),detail=$("detail"),confirmBox=$("confirm");
+let storage;
+try { storage=window.localStorage; } catch { storage=null; }
+let {state:s,blocked,damaged}=loadGame(storage);
+let selected=roomCats(s)[0]?.id, pair=[], wanted=1;
+let screen="",color=0,onlyMissing=false,showCarriers=false,guestTab=0,birth=[],birthIndex=0;
+let confirmAction,lastBuy=null,nextDeadline=Infinity,shopTab="shop",archivePage=0,guestPageIndex=0;
+let catPage=0,filters=emptyFilters(),expanded=false,selectedSex={},bestCache=null;
+const queue=[], petSteps=new Map();
+let noticeTimer,holding=null,swipe=null;
+function emptyFilters() {
+  return {query:"",room:0,sex:"",age:"",genes:variants.map(()=>[])};
+}
+function ensurePair() {
+  if(!pairError(s,...[0,1].map(i=>byId(s,pair[i])),Date.now(),false)) return;
+  const grown=adults(s,Date.now());
+  pair=["male","female"].map(sex=>grown.find(c=>c.sex===sex)?.id);
+}
+ensurePair();
+function placeNotice() {
+  const box=$("notice");
+  const host=[confirmBox,detail,panel].find(d=>d.open)||document.body;
+  if(box.parentElement!==host) host.append(box);
+}
+function notify(message) {
+  queue.push(message);
+  if(!noticeTimer) nextNotice();
+}
+function nextNotice() {
+  placeNotice();
+  $("notice").textContent=queue.shift()||"";
+  noticeTimer=$("notice").textContent?setTimeout(nextNotice,2200):null;
+}
+function save() {
+  if(damaged===undefined) blocked=!saveGame(storage,s);
+}
+function renderHeader() {
+  $("top").innerHTML=`<div class="identity"><h1>${paw("#20695d")}Kitties</h1>
+    <span class="balance">${price(s.coins)} coin${s.coins===1?"":"s"}</span><span class="balance">${icon("cats")}${s.cats.length}/${capacity(s)} cats</span></div>
+    <div class="links">${s.wonAt?btn("win",paw("#ce8925")+" Winner","gold"):""}
+      ${btn("album",icon("album")+" Album "+total(s)+"/120","albumButton")}
+      ${btn("awards",icon("award")+" Achievements")}
+      ${btn("settings",icon("settings")+'<span>Settings</span>',"settings",false,'aria-label="Settings"')}
+    </div>`;
+  $("warning").hidden=!blocked && damaged===undefined;
+  $("warning").innerHTML=damaged!==undefined?
+    "This save is damaged. Your café is running in memory. "+btn("backup","Download original")+btn("settings","Settings"):
+    "Storage is blocked. Your café is running in memory. "+btn("export","Export Save");
+}
+function roomOptions(move=false) {
+  return Array.from({length:s.roomCount},(_,i)=>i+1).filter(r=>!move || r!==s.currentRoom && vacant(s,r).length)
+    .map(r=>`<option value="${r}" ${!move && s.currentRoom===r?"selected":""}>${roomName(r)} · ${roomCats(s,r).length}/${s.roomCount===1?capacity(s):10}</option>`).join("");
+}
+function renderRoomNav() {
+  $("roomNav").innerHTML=s.roomCount>1?`${btn("room "+(s.currentRoom-1),"←","",s.currentRoom===1,'aria-label="Previous room"')}
+    <select id="room" aria-label="Select room">${roomOptions()}</select>
+    ${btn("room "+(s.currentRoom+1),"→","",s.currentRoom===s.roomCount,'aria-label="Next room"')}`:"";
+}
+function geneRow(c,highlight=false) {
+  return `<div class="genes">${c.g.map((p,i)=>`<span class="${highlight && filters.genes[i].includes(p)?"marked":""}" title="${geneNames[i]}">${p}</span>`).join("")}</div>`;
+}
+function petContents(c) {
+  const steps=c.love?3:petSteps.get(c.id)||0;
+  return `<span class="heartSteps">${[1,2,3].map(i=>svg("0 0 48 48",heart(i<=steps?"#ee786b":cream))).join("")}</span>
+    ${c.love?"Petted ✓":"Pet"}`;
+}
+function petButton(c) {
+  return `<button id="petButton" class="${c.love?"ready":"primary"}" data-action="pet" aria-label="${c.love?"Petted":"Pet"}">
+    ${petContents(c)}</button>`;
+}
+function profile() {
+  const c=byId(s,selected);
+  if(!c || roomOf(c)!==s.currentRoom) {
+    $("profile").innerHTML="<h2>This room is ready for cats</h2>"+btn("cats","My Cats","primary");
+    return;
+  }
+  const error=adoptionError(s,c,Date.now());
+  const wardrobe=accessories.filter(k=>s.owned.includes(k));
+  const options=roomOptions(true);
+  $("profile").innerHTML=`<div class="profileTop"><h2>${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
+    <div class="portrait">${portrait(c,true)}</div>
+    <div class="traits">${description(field(c.g))}</div>${geneRow(c)}
+    <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+(c.food?"Fed ✓":"Feed"),c.food?"ready":"primary")}
+      ${petButton(c)}</div>
+    <p class="habit">${habits[c.id%3][0]}</p>
+    ${wardrobe.length?`<label>Accessory <select id="wear"><option value="">None</option>${wardrobe.map(k=>`<option value="${k}" ${k===c.wear?"selected":""}>${items[k][0]}</option>`).join("")}</select></label>`:""}
+    ${options?`<select id="move" aria-label="Move to Room"><option value="">Move to Room</option>${options}</select>`:""}
+    ${btn("adopt "+c.id,"Find a Home "+price(8),"home",!!error)}
+    ${error?`<small>${error}</small>`:""}`;
+}
+function advice() {
+  let text="";
+  if(!free(s)) text=fullMessage+(s.roomCount<10?btn("shop","View in Shop"):"");
+  else if(s.target!==null) text=btn("breed",`Breeding Goal #${s.target+1} · ${description(s.target)}`,"target");
+  else if(s.wonAt) text="All 120 photos collected!";
+  else if(!s.owned.includes("brush") && s.coins>=44) text="Grooming Brush · 44 coins "+btn("shop","View in Shop");
+  else if(s.hints && !s.born) text=s.cats.slice(0,2).every(c=>!missingCare(c))?"Miso and Cinnamon are ready. Open Breeding.":"Feed and pet Miso and Cinnamon to welcome your first kitten.";
+  else if(s.hints && (!s.purchases.Saffron || !s.purchases.Mist)) text="Try Saffron and Mist for a tortoiseshell litter.";
+  else text=total(s)+"/120 photos · "+completed(s)+" completed guest stories";
+  $("advice").innerHTML=paw("#ca714e")+text;
+}
+function render() {
+  document.body.classList.toggle("reduced",s.reduced);
+  renderHeader();
+  renderRoomNav();
+  renderScene();
+  if(!holding) profile();
+  advice();
+  if(panel.open) renderPanel();
+  const now=Date.now();
+  nextDeadline=Math.min(...s.cats.flatMap(c=>[c.adultAt,c.restUntil]).filter(t=>t>now));
+}
+$("menu").innerHTML=[["cats","My Cats","cats"],["breed","Breeding","love"],["guests","Guests","guests"],["shop","Shop","shop"]]
+  .map(([action,name,img])=>btn(action,icon(img)+name,action==="breed"?"primary":"")).join("");
+function showDialog(dialog,html) {
+  const scroll=dialog.scrollTop;
+  const focus=dialog.contains(document.activeElement)?document.activeElement:null;
+  if(dialog.contains($("notice"))) document.body.append($("notice"));
+  dialog.innerHTML=html;
+  if(!dialog.open) {
+    cancelPet();
+    stopScene();
+    dialog.showModal();
+  } else {
+    dialog.scrollTop=scroll;
+    if(focus) {
+      const current=Array.from(dialog.querySelectorAll("button,select,input")).find(el=>focus.id?el.id===focus.id:
+        focus.dataset.parent!==undefined?el.dataset.parent===focus.dataset.parent:el.dataset.action===focus.dataset.action);
+      current?.focus({preventScroll:true});
+      if(current?.id==="search") current.setSelectionRange(focus.selectionStart,focus.selectionEnd);
+    }
+  }
+  placeNotice();
+}
+function openPanel(key) {
+  screen=key;
+  if(key==="album" && s.target!==null) color=Math.floor(s.target/pageSize);
+  if(key==="shop") shopTab="shop";
+  renderPanel();
+  panel.scrollTop=0;
+}
+function renderPanel() {
+  const pages={cats:catList,breed:breeding,guests:guestPage,shop,album,awards:awardPage,settings,win};
+  showDialog(panel,pages[screen]());
+}
+function pages(type,index,count,size=12) {
+  const max=Math.ceil(count/size);
+  return max<2?"":`<div class="actions pager">${btn(type+" "+(index-1),"Previous","",!index)} Page ${index+1} of ${max}
+    ${btn(type+" "+(index+1),"Next","",index+1>=max)}</div>`;
+}
+function selectFilter(key,options) {
+  return `<select id="${key}" aria-label="${key}">${options.map(([value,name])=>`<option value="${value}" ${filters[key]==value?"selected":""}>${name}</option>`).join("")}</select>`;
+}
+function catList() {
+  const list=filterCats(s,filters,Date.now());
+  catPage=Math.min(catPage,Math.max(0,Math.ceil(list.length/12)-1));
+  const filtersText=filters.genes.flat().join(" · ");
+  const geneControls=variants.map((row,i)=>`<div class="filterRow"><strong>${geneNames[i]}</strong>${row.map(p=>{
+    const checked=filters.genes[i].includes(p);
+    return btn("gene "+i+" "+p,p+(checked?" ✓":""),checked?"primary":"",false,'aria-pressed="'+checked+'"');
+  }).join("")}</div>`).join("");
+  return heading("My Cats",`<div class="actions filters"><input type="search" id="search" placeholder="Search by name" aria-label="Search by name" value="${escapeText(filters.query)}">
+    ${selectFilter("room",[[0,"All rooms"],...rooms.slice(0,s.roomCount).map((r,i)=>[i+1,roomName(i+1)])]).replace('id="room"','id="filterRoom"')}
+    ${selectFilter("age",[["","All ages"],["adult","Adult"],["kitten","Kitten"]])}
+    ${selectFilter("sex",[["","All sexes"],["male","Male"],["female","Female"]])}
+    ${btn("genes","Gene Filters","",false,'aria-expanded="'+expanded+'"')}${btn("clearGenes","Clear genes")}${btn("clearAll","Clear all")}</div>
+    ${expanded?geneControls:""}<p>${list.length} of ${s.cats.length} cats${filtersText?" · "+filtersText:""}</p>
+    ${pages("catPage",catPage,list.length)}
+    <div class="grid cats">${list.slice(catPage*12,catPage*12+12).map(c=>btn("cat "+c.id,
+      portrait(c,true)+`<strong>${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),"tile")).join("")}</div>
+    ${list.length?"":"No cats match these filters."}`);
+}
+function album() {
+  const list=fields.filter(id=>Math.floor(id/pageSize)===color && (!onlyMissing || !s.album[id]));
+  return heading("Album · "+total(s)+"/120",`<div class="tabs">${traits[0].map((name,i)=>{
+    const count=fields.filter(id=>Math.floor(id/pageSize)===i && s.album[id]).length;
+    return btn("color "+i,name+" "+count+"/12"+(count===12?" ✓":""),i===color?"primary":"");
+  }).join("")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
+    <div class="grid photos">${list.map(id=>{
+      const c=s.album[id];
+      return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${baseFields.includes(id)?"Available in Shop":"Breeding only"}</small>
+        <div class="${c?"":"silhouette"}">${cat(id)}</div><strong>${c?label(c):"Set Breeding Goal"}</strong>
+        <span>${description(id)}</span>`, "tile "+(s.target===id?"marked":""));
+    }).join("")||"<p>All photos on this page are collected.</p>"}</div>`);
+}
+function showPhoto(id) {
+  const c=s.album[id];
+  showDialog(detail,heading(label(c),`<div class="center">${portrait(c)}<p>#${id+1} · ${description(id)}</p>${geneRow(c)}
+    <p>First photo · ${new Date(c.at).toLocaleString("en-US")}</p></div>`,"detailTitle"));
+}
+
+function recommendation() {
+  if(!s.hints || s.target===null) return null;
+  if(!bestCache) bestCache=bestPair(s.cats,s.target);
+  return bestCache;
+}
+function guide() {
+  const best=recommendation();
+  if(!best) return "";
+  const {a,b,count,checks,score}=best;
+  let hint="";
+  if(!count) {
+    const i=checks.indexOf(false), allowed=targets[s.target][i];
+    const alleles=allowed[0]==="Ss"?"S and s":allowed[0][0];
+    const carriers=s.cats.filter(c=>[...allowed[0]].some(allele=>c.g[i].includes(allele)));
+    const sources=Object.keys(bases).filter(k=>[...allowed[0]].some(allele=>bases[k][i].includes(allele)));
+    hint=`<p>First barrier · ${geneNames[i]}. Look for ${alleles}. The kitten needs ${allowed.join(" or ")}.
+      ${sources.length?"Try "+sources.join(" or ")+".":""}</p>
+      ${btn("carriers",showCarriers?"Hide Carriers":"Show Carriers")}
+      ${showCarriers?`<p>${carriers.map(c=>label(c)+" · "+c.g[i]).join(" / ")||"No carriers in the café."}</p>
+      ${Object.entries(bases).map(([name,g])=>`<p>${name} · ${g.join(" ")}</p>`).join("")}`:""}`;
+  }
+  return `<section class="guide"><strong>${count?"Best pair":"Most requirements met ("+score+"/"+checks.filter(v=>v!==null).length+")"}</strong>
+    <p>${label(a)} & ${label(b)} · ${percent(count)} per kitten <span data-rest="${mother(a,b).id}">${rest(mother(a,b))}</span></p>
+    ${btn("best","Choose Pair","primary")}${hint}</section>`;
+}
+function journal() {
+  if(!s.owned.includes("journal")) return "";
+  return `<h3>Pair Journal</h3>${btn("journal","Save Pair","",s.journal.length>=3)}
+    ${s.journal.map(([a,b],i)=>{
+      const cats=[byId(s,a),byId(s,b)];
+      const unavailable=!!pairError(s,...cats,Date.now(),false);
+      return `<div class="product">${btn("recall "+i,cats.map(c=>c?label(c):"Moved out").join(" & ")+(unavailable?" · Unavailable":""),"",unavailable)}
+        ${btn("forget "+i,"Remove")}</div>`;
+    }).join("")}`;
+}
+function breeding() {
+  const now=Date.now(),grown=adults(s,now);
+  const [a,b]=pair.map(id=>byId(s,id));
+  const error=pairError(s,a,b,now),valid=!pairError(s,a,b,now,false);
+  const n=litterSize(s,wanted);
+  const goal=s.target!==null;
+  const parents=pair.map((id,i)=>{
+    const c=byId(s,id);
+    return `<div class="parent"><select data-parent="${i}" aria-label="Parent ${i+1}"><option value="">Choose a cat</option>
+      ${grown.map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
+      ${c?portrait(c,true)+sex(c)+" · "+ageTag(c)+geneRow(c)+status(c):""}</div>`;
+  }).join("");
+  let forecast="";
+  if(s.hints && valid) {
+    const counts=odds(a.g,b.g);
+    const result=fields.filter(id=>counts[id]).sort((a,b)=>counts[b]-counts[a]);
+    const fresh=result.reduce((sum,id)=>sum+(s.album[id]?0:counts[id]),0);
+    const blocker=goal?targetCount(a.g,b.g,s.target).checks.indexOf(false):-1;
+    forecast=`<h3>New photo per kitten · ${percent(fresh)}</h3>
+      ${goal?`<p>Goal per kitten · ${percent(counts[s.target])} · At least one match in this litter · ${percent(counts[s.target],n)}</p>`:""}
+      ${blocker>=0?"<p>First barrier for this pair · "+geneNames[blocker]+"</p>":""}
+      <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}">${cat(id)}
+        <strong>${percent(counts[id])} ${s.album[id]?"":"· Missing"}</strong><span>#${id+1} · ${description(id)}</span></div>`).join("")}</div>`;
+  }
+  return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${guide()}`:""}
+    <div class="parents">${parents}</div>
+    <div class="actions">
+      ${s.owned.includes("tray")?btn("pairCare","Care for Pair","",!valid||!missingCare(a)&&!missingCare(b)):""}
+      ${s.owned.includes("basket")?`<select id="litter" aria-label="Litter size"><option value="1">One kitten</option>
+        <option value="3" ${wanted===3?"selected":""}>Up to three</option></select>`:""}
+      ${btn("breedNow",n===1?"Have a Kitten":"Have "+n+" Kittens","primary",!!error)}
+      <span>${n} kitten${n===1?"":"s"} · ${free(s)} free space${free(s)===1?"":"s"}</span></div>
+    ${error?`<p class="reason" id="pairReason">${escapeText(error)}</p>`:""}
+    ${journal()}${forecast}${btn("help","Genetics Help")}`);
+}
+function help() {
+  showDialog(detail,heading("Genetics Help",`<p>Each parent passes on one allele from each pair. The first four genes have dominant uppercase alleles. Sex is inherited separately.</p>
+    <p>B gives a black base, bb gives chocolate. Dilution (dd) changes black to blue and chocolate to lilac. A gives stripes, aa gives a solid coat. L gives short hair, ll gives long hair.</p>
+    <p>SS gives a white blaze, chest, and paws. Ss gives white socks. ss gives no white markings.</p>
+    <p>OO hides the base color and gives red or cream. Oo shows both colors in patches. oo shows only the base color.</p>
+    ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
+      <p>OO × oo always gives Oo. Two Oo parents give 25% oo, 50% Oo, and 25% OO.</p>
+      <p>Saffron × Mist can give Bb Dd Aa Ll Ss Oo. Two such cats of opposite sexes can produce all 120 coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
+}
+function product(key) {
+  const [name,,desc]=items[key];
+  const {cost,photos,reason}=purchase(s,key);
+  const owned=s.owned.includes(key);
+  let action=btn("buy "+key,"Buy "+price(cost),"primary",!!reason);
+  if(owned) {
+    action="<strong>Owned ✓</strong>";
+    if(decorations.includes(key)) action=btn("decorate "+key,s.active.includes(key)?"Hide":"Show");
+    if(key==="cozy") action+=btn("decorate blanket",s.active.includes("blanket")?"Remove Blanket":"Add Blanket");
+    if(key==="ball") action=btn("ball",s.ballOut?"Put away":"Bring out");
+    if(key==="kit") action=btn("kit","Care for All","primary",!s.cats.some(missingCare));
+    if(key==="rail") action=btn("archive","Postcards");
+    if(key==="journal") action=btn("breed","Breeding");
+    if(key==="night" || key==="golden") action=btn("sky "+key,s.sky===key?"Selected ✓":"Select",s.sky===key?"primary":"");
+  }
+  return `<div class="product">${projects.includes(key)?projectArt(key):""}<div><strong>${name}</strong>
+    <small>${desc}</small><small>${photos?photos+" photos · ":""}${number(cost)} coins ${!owned && reason?"· "+reason:""}</small></div>${action}</div>`;
+}
+function shop() {
+  const tabs=`<div class="tabs">${btn("shopTab shop","Shop",shopTab==="shop"?"primary":"")}${btn("shopTab projects","Harbor Projects",shopTab==="projects"?"primary":"")}
+    ${price(s.coins)} coins · ${total(s)} photos</div>`;
+  if(shopTab==="projects") {
+    const next=projects.find(k=>!s.owned.includes(k));
+    return heading("Harbor Projects",tabs+(next?"<p>Next project · "+items[next][0]+"</p>":"")+
+      projects.map(product).join("")+(s.sky!=="day"?btn("sky day","Daylight"):""));
+  }
+  const cats=Object.entries(bases).map(([key,g])=>{
+    const {cost,reason}=purchase(s,key);
+    const pick=selectedSex[key]||suggestedSex(s);
+    return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${description(field(g))}</span>${geneRow({g})}
+      <select data-sex="${key}" aria-label="${key} sex">${Object.keys(sexNames).map(v=>`<option value="${v}" ${pick===v?"selected":""}>${sex({sex:v})}</option>`).join("")}</select>
+      ${btn("buy "+key,"Buy "+price(cost),"primary",!!reason)}</div>`;
+  }).join("");
+  const offer=roomOffer(s);
+  let expansion="";
+  if(s.owned.includes("bench")) {
+    if(!offer) expansion="<h3>All 10 rooms open</h3>";
+    else {
+      const {room,cost,photos}=offer;
+      const {reason}=purchase(s,"room",room);
+      expansion=`<div class="product">${roomArt(room)}<div><strong>${roomName(room)}</strong>
+        <small>${capacity(s)} → ${room*10} spaces · ${cost} coins · ${photos} photos</small><small>${reason}</small></div>
+        ${btn("buy room "+room,"Add a Room","primary",!!reason)}</div>`;
+    }
+  }
+  const colors=ballColors.map((name,i)=>btn("ballColor "+i,name+(s.ballColor===i?" ✓":""),s.ballColor===i?"primary":"",!s.owned.includes("ball") || i>=availableColors(s))).join("");
+  return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
+    <div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
+    ${product("tray")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
+    ${["bow","scarf","rug","plant"].map(product).join("")}`);
+}
+function postcard(card) {
+  return `<article class="postcard">${portrait(card)}<div><strong>${label(card)}</strong><p>${escapeText(card.text)}</p>
+    ${s.owned.includes("rail")?btn("rail "+card.id,s.rail.includes(card.id)?"Take Down":"Display","",!s.rail.includes(card.id) && s.rail.length>=3):""}</div></article>`;
+}
+function guestPage() {
+  const active=activeGuests(s);
+  const tabs=`<div class="tabs">${active.map((id,i)=>btn("guest "+i,label(s.guests[id])+" · "+steps(s,id)+"/3",guestTab===i?"primary":"")).join("")}
+    ${btn("archive","Postcards",guestTab===3?"primary":"")}</div>`;
+  if(guestTab===3) {
+    const groups=Object.values(s.guests).filter(g=>steps(s,g.id)).sort((a,b)=>s.cards.findLastIndex(c=>c.guest===b.id)-s.cards.findLastIndex(c=>c.guest===a.id));
+    return heading("Postcards",tabs+pages("archivePage",archivePage,groups.length,10)+
+      (groups.slice(archivePage*10,archivePage*10+10).map(g=>`<h3>${label(g)} · ${g.job}</h3>`+
+      s.cards.filter(c=>c.guest===g.id).map(postcard).join("")).join("")||"No postcards yet."));
+  }
+  const guest=active[guestTab],g=s.guests[guest],step=steps(s,guest),wish=g.requests[step];
+  const cats=[...s.cats].sort((a,b)=>Number(matches(b,wish))-Number(matches(a,wish)));
+  guestPageIndex=Math.min(guestPageIndex,Math.ceil(cats.length/12)-1);
+  return heading("Guests",tabs+`<h3>${label(g)} · ${g.job}</h3><p>${wish} · ${rewards[step]} coins · Born in the café</p>
+    ${pages("guestPage",guestPageIndex,cats.length)}
+    <div class="matches">${cats.slice(guestPageIndex*12,guestPageIndex*12+12).map(c=>{
+      const error=adoptionError(s,c,Date.now());
+      return `<div class="product">${portrait(c,true)}<strong>${label(c)} · Room ${roomOf(c)}</strong>
+        ${!matches(c,wish)?c.origin!=="born"?"Must be born in the café":"Needs "+wish:error||btn("adopt "+c.id+" "+guest,"Adopt "+price(rewards[step]),"primary")}</div>`;
+    }).join("")}</div>
+    ${s.cards.filter(c=>c.guest===guest).map(postcard).join("")}`);
+}
+function awardPage() {
+  const values=progress(s);
+  return heading("Achievements · "+Object.keys(s.awards).length+"/17",`<div class="grid awards">${achievements.map(([name,desc],i)=>{
+    const at=s.awards[awardId(i)],amount=values[i];
+    return `<div class="tile ${at?"":"locked"}"><div class="badge" style="--medal:${["#f1a674","#73bba7","#c4a4ca","#f5c765"][i%4]}">
+      ${icon(["paw","love","cats","album","award","guests","shop","mad"][i%8])}<span>${awardId(i)}</span></div>
+      <strong>${name}</strong><span>${desc}</span>
+      <small>${at?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
+  }).join("")}</div>`);
+}
+function win() {
+  return heading("You completed the album!",`<div class="center win">${paw("#d9a033")}
+    <p>${s.born} kitten${s.born===1?"":"s"} born · ${s.adopted} adoption${s.adopted===1?"":"s"} · ${Object.keys(s.awards).length}/17 achievements</p>
+    <div class="family">${fields.map(id=>cat(id)).join("")}</div>
+    ${btn("album","View Album","primary")}${btn("close","Keep Playing")}</div>`);
+}
+function settings() {
+  return heading("Settings",`<div class="product"><strong>Reduced Motion</strong>${btn("motion",s.reduced?"On ✓":"Off")}</div>
+    <div class="product"><strong>Breeding Hints</strong>${btn("hints",s.hints?"On ✓":"Off")}</div>
+    <h3>Save your café</h3><div class="actions">${btn("export","Export Save")}${btn("import","Import Save")}
+    ${damaged!==undefined?btn("backup","Download original"):""}</div><h3>Start over</h3>${btn("reset","New Game","danger")}`);
+}
+
+function showBirth() {
+  const {cat:c,fresh,tip}=birth[birthIndex];
+  const options=offers(s,c);
+  showDialog(detail,heading(label(c),`<div class="center"><div class="snapshot">${portrait(c)}
+    ${fresh?`<div class="stamp">${paw("#20695d")}New in Album</div>`:""}</div>
+    <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g))}</p>${geneRow(c)}
+    ${s.hints && tip?`<p class="guide">Once ${label(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
+    <div class="actions">${btn("keep","Keep Kitten","primary")}
+    ${options.map(({guest,step})=>btn("adopt "+c.id+" "+guest,"Adopt · "+label(s.guests[guest])+" · "+rewards[step]+" coins")).join("")}
+    ${btn("adopt "+c.id,"Find a Home · 8 coins")}</div>
+    ${birth.length>1?`<p>${birthIndex+1} of ${birth.length} kittens</p>`:""}</div>`,"detailTitle"));
+}
+function closeBirth() {
+  const kept=birth.map(b=>byId(s,b.cat.id)).filter(Boolean);
+  birth=[];
+  if(kept.length) {
+    selectCat(kept[0].id);
+    scheduleLitter(kept);
+  }
+}
+function nextBirth() {
+  if(++birthIndex<birth.length) showBirth();
+  else {
+    detail.close();
+    closeBirth();
+  }
+}
+function confirmMove(c,guest) {
+  const step=guest===null?null:steps(s,guest);
+  const pay=guest===null?8:rewards[step];
+  const unique=s.cats.filter(p=>sameGenes(p.g,c.g)).length===1;
+  confirmAction=()=>dispatch({type:"adopt",id:c.id,guest,step});
+  showDialog(confirmBox,heading("Find a Home",`<p>Move ${label(c)}${guest===null?"":" to "+label(s.guests[guest])} for ${pay} coins?</p>
+    ${unique?"<p>This is the only cat with these genes in your café.</p>":""}
+    ${btn("confirm","Confirm Adoption","primary")}${btn("close","Cancel")}`,"confirmTitle"));
+}
+function selectCat(id) {
+  const c=byId(s,id);
+  if(!c) return;
+  cancelPet();
+  if(roomOf(c)!==s.currentRoom) dispatch({type:"room",room:roomOf(c)});
+  selected=id;
+  profile();
+  renderScene();
+}
+function dispatch(action) {
+  const result=act(s,action);
+  if(!result) return false;
+  const {type,id,key,guest,step}=action;
+  if(!["room","move","target","hints","motion","ball","ballColor","sky","decorate","journal","forget","rail"].includes(type)) bestCache=null;
+  if(["room","move","adopt","motion","ball"].includes(type)) {
+    cancelPet();
+    stopScene();
+  }
+  if(type==="room" || type==="move") selected=type==="move"?id:roomCats(s)[0]?.id;
+  if(type==="adopt") {
+    petSteps.delete(id);
+    ensurePair();
+    if(selected===id) selected=roomCats(s)[0]?.id;
+    if(step===2) {
+      const guestInfo=s.guests[guest+3];
+      notify("Welcome, "+guestInfo.name+"! First request · "+guestInfo.requests[0]);
+    }
+  }
+  if(type==="breed") {
+    birth=result.babies;
+    birthIndex=0;
+    for(const id of pair) petSteps.delete(id);
+    panel.close();
+  }
+  if(type==="buy" && Object.hasOwn(bases,key)) {
+    const c=s.cats.at(-1);
+    selected=c.id;
+    s.currentRoom=roomOf(c);
+  }
+  if(type==="kit") notify("All cats have been fed and petted.");
+  if(type==="buy" && key==="room") notify(roomName(s.roomCount)+" is open!");
+  save();
+  render();
+  if(result.matched) notify("You reached your breeding goal!");
+  for(const i of result.awards) notify("Achievement · "+achievements[i][0]);
+  if(type==="adopt" && birth.length) nextBirth();
+  if(result.won) {
+    detail.close();
+    closeBirth();
+    onlyMissing=false;
+    openPanel("win");
+  } else if(type==="breed") showBirth();
+  return true;
+}
+function replaceGame(data) {
+  if(!validGame(data)) return notify("Invalid save.");
+  cancelPet();
+  stopScene();
+  s=data;
+  lastBuy=bestCache=null;
+  queue.length=0;
+  clearTimeout(noticeTimer);
+  nextNotice();
+  damaged=undefined;
+  selected=roomCats(s)[0]?.id;
+  pair=[];
+  ensurePair();
+  wanted=1;
+  color=guestTab=catPage=archivePage=guestPageIndex=0;
+  onlyMissing=showCarriers=expanded=false;
+  filters=emptyFilters();
+  selectedSex={};
+  birth=[];
+  petSteps.clear();
+  $("animals").replaceChildren();
+  panel.close();
+  save();
+  render();
+}
+function confirmReplace(data) {
+  confirmAction=()=>replaceGame(data||newGame());
+  showDialog(confirmBox,heading(data?"Import Save":"New Game",
+    `<p>${data?"Replace your café with this save?":"Reset your café, album, and achievements?"}</p>
+    ${btn("confirm",data?"Replace Game":"Start Over","danger")}${btn("close","Cancel")}`,"confirmTitle"));
+}
+function download(raw,file) {
+  const url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=file;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$("importFile").addEventListener("change",async event=>{
+  const file=event.target.files[0];
+  event.target.value="";
+  if(!file) return;
+  try {
+    const raw=await file.text();
+    const version=JSON.parse(raw)?.version;
+    if(version!==undefined && version!==2) return notify(versionMessage);
+    const data=decode(raw);
+    if(data) return confirmReplace(data);
+  } catch {}
+  notify("Invalid save. Your current café is unchanged.");
+});
+function petProgress(id,steps) {
+  if(id!==selected || !byId(s,id)) return;
+  const c=byId(s,id);
+  petSteps.set(id,Math.min(steps,3));
+  if(steps>=3 && !c.love) dispatch({type:"care",id,key:"love"});
+  const button=$("petButton");
+  if(button) {
+    button.innerHTML=petContents(c);
+    button.className=c.love?"ready":"primary";
+    button.setAttribute("aria-label",c.love?"Petted":"Pet");
+  }
+}
+function cancelPet() {
+  if(!holding) return;
+  clearTimeout(holding.timer);
+  holding=null;
+  finishPet();
+  const c=byId(s,selected);
+  if(c && !document.hidden) {
+    const tag=$("profile").querySelector("[data-age]");
+    if(tag) tag.textContent=age(c);
+  }
+}
+function advancePet(now) {
+  const h=holding;
+  if(!h || h.id!==selected) return;
+  const steps=Math.floor((now-h.start)/600);
+  if(steps>h.steps) {
+    h.steps=steps;
+    petProgress(h.id,h.initial+steps);
+  }
+  if(h.initial+steps>=3) clearTimeout(h.timer);
+}
+function startPet(input) {
+  if(holding || !byId(s,selected)) return;
+  const h=holding={id:selected,input,start:performance.now(),initial:petSteps.get(selected)||0,steps:0};
+  react(selected,"love");
+  if(s.owned.includes("brush") || byId(s,selected).love) petProgress(selected,3);
+  else {
+    const tickPet=()=>{
+      if(holding!==h) return;
+      advancePet(performance.now());
+      if(h.initial+h.steps<3) h.timer=setTimeout(tickPet,Math.max(1,h.start+(h.steps+1)*600-performance.now()));
+    };
+    h.timer=setTimeout(tickPet,600);
+  }
+}
+function releasePet(input) {
+  if(!holding || holding.input!==input) return;
+  advancePet(performance.now());
+  if(!holding.steps && !s.owned.includes("brush")) petProgress(holding.id,holding.initial+1);
+  cancelPet();
+}
+document.addEventListener("pointerdown",e=>{
+  if(e.target.closest("#petButton") && e.button===0) {
+    e.target.closest("button").setPointerCapture(e.pointerId);
+    startPet(e.pointerId);
+  }
+  if(e.target.closest("#scene") && !e.target.closest("button")) swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
+});
+document.addEventListener("pointerup",e=>{
+  releasePet(e.pointerId);
+  if(swipe?.id===e.pointerId) {
+    const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+    swipe=null;
+    if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.5) dispatch({type:"room",room:s.currentRoom-Math.sign(dx)});
+  }
+});
+document.addEventListener("pointercancel",()=>{swipe=null;cancelPet()});
+document.addEventListener("focusout",e=>{if(e.target.id==="petButton") cancelPet()});
+window.addEventListener("blur",cancelPet);
+document.addEventListener("keydown",e=>{
+  if(e.target.id==="petButton" && [" ","Enter"].includes(e.key)) {
+    e.preventDefault();
+    if(!e.repeat) startPet(e.key);
+  }
+  if(!panel.open && !detail.open && !confirmBox.open && !e.target.matches("input,select") && ["ArrowRight","ArrowLeft"].includes(e.key)) {
+    dispatch({type:"room",room:s.currentRoom+(e.key==="ArrowRight"?1:-1)});
+  }
+});
+document.addEventListener("keyup",e=>{
+  if(holding?.input===e.key) {
+    e.preventDefault();
+    releasePet(e.key);
+  }
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="search") {
+    filters.query=e.target.value;
+    catPage=0;
+    renderPanel();
+  }
+});
+document.addEventListener("change",e=>{
+  const input=e.target;
+  if(input.id==="wear") dispatch({type:"wear",id:selected,key:input.value});
+  if(input.id==="room" || input.id==="move") dispatch({type:input.id,id:selected,room:Number(input.value)});
+  if(input.dataset.sex) selectedSex[input.dataset.sex]=input.value;
+  if(input.id==="litter") wanted=Number(input.value);
+  if(input.dataset.parent!==undefined) pair[input.dataset.parent]=Number(input.value)||null;
+  if(["age","sex","filterRoom"].includes(input.id)) {
+    if(input.id==="filterRoom") filters.room=Number(input.value);
+    else filters[input.id]=input.value;
+    catPage=0;
+    renderPanel();
+  }
+  if(input.id==="litter" || input.dataset.parent!==undefined) renderPanel();
+});
+document.addEventListener("click",event=>{
+  const button=event.target.closest("[data-action]");
+  if(!button || button.disabled) return;
+  const [type,key,extra]=button.dataset.action.split(" ");
+  const id=Number(key);
+  if(event.detail>1 && ["adopt","confirm","buy","keep"].includes(type)) return;
+  switch(type) {
+    case "close": button.closest("dialog").close(); break;
+    case "cats": case "breed": case "shop": case "guests": case "album":
+    case "awards": case "settings": case "win": openPanel(type); break;
+    case "cat":
+      panel.close();
+      selectCat(id);
+      if(innerWidth<=760) $("profile").scrollIntoView({block:"nearest"});
+      break;
+    case "room": dispatch({type,room:id}); break;
+    case "pet": break;
+    case "care":
+      dispatch({type,id:selected,key});
+      react(selected,key);
+      break;
+    case "breedNow": case "pairCare": case "journal":
+      dispatch({type:type==="breedNow"?"breed":type,a:pair[0],b:pair[1],n:wanted});
+      break;
+    case "recall": pair=[...s.journal[id]];renderPanel();break;
+    case "color": color=id;renderPanel();break;
+    case "missing": onlyMissing=!onlyMissing;renderPanel();break;
+    case "photo": showPhoto(id);break;
+    case "target": showCarriers=false;dispatch({type,id});openPanel("breed");break;
+    case "best": {
+      const best=recommendation();
+      if(best) {pair=[best.a.id,best.b.id];renderPanel();}
+      break;
+    }
+    case "carriers": showCarriers=!showCarriers;renderPanel();break;
+    case "help": help();break;
+    case "guest": guestTab=id;guestPageIndex=0;renderPanel();break;
+    case "archive": guestTab=3;archivePage=0;openPanel("guests");break;
+    case "guestPage": guestPageIndex=id;renderPanel();break;
+    case "archivePage": archivePage=id;renderPanel();break;
+    case "catPage": catPage=id;renderPanel();break;
+    case "genes": expanded=!expanded;renderPanel();break;
+    case "clearAll": filters=emptyFilters();catPage=0;renderPanel();break;
+    case "clearGenes": filters.genes=variants.map(()=>[]);catPage=0;renderPanel();break;
+    case "gene": {
+      const row=filters.genes[id];
+      filters.genes[id]=row.includes(extra)?row.filter(p=>p!==extra):[...row,extra];
+      catPage=0;renderPanel();break;
+    }
+    case "shopTab": shopTab=key;renderPanel();break;
+    case "buy":
+      if(lastBuy?.key===key && performance.now()-lastBuy.time<350) break;
+      lastBuy={key,time:performance.now()};
+      dispatch({type,key,sex:selectedSex[key]||suggestedSex(s),room:Number(extra)});
+      break;
+    case "roll": rollBall();break;
+    case "motion": case "hints": case "decorate": case "ball": case "ballColor": case "kit": case "sky":
+    case "forget": case "rail": dispatch({type,key,id});break;
+    case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
+    case "keep": nextBirth();break;
+    case "confirm": confirmBox.close();confirmAction();break;
+    case "export": download(JSON.stringify(s,null,2),"kitties-v2.json");break;
+    case "backup": download(damaged,"kitties-original.json");break;
+    case "reset": confirmReplace(null);break;
+    case "import": $("importFile").click();break;
+  }
+});
+detail.addEventListener("close",()=>{if(!detail.open && birth.length) closeBirth()});
+for(const dialog of [panel,detail,confirmBox]) {
+  dialog.addEventListener("close",placeNotice);
+  dialog.addEventListener("click",event=>{
+    if(event.target!==dialog) return;
+    const r=dialog.getBoundingClientRect();
+    if(event.clientX<r.left || event.clientX>r.right || event.clientY<r.top || event.clientY>r.bottom) dialog.close();
+  });
+}
+function tick() {
+  if(Date.now()>=nextDeadline) {
+    bestCache=null;
+    render();
+  }
+  for(const el of document.querySelectorAll("[data-age],[data-rest]")) {
+    const c=byId(s,Number(el.dataset.age||el.dataset.rest));
+    if(c) el.textContent=el.dataset.age?age(c):rest(c);
+  }
+  if(panel.open && screen==="breed" && $("pairReason")) $("pairReason").textContent=pairError(s,...pair.map(id=>byId(s,id)),Date.now());
+}
+setInterval(tick,500);
+document.addEventListener("visibilitychange",()=>{
+  cancelPet();
+  stopScene();
+  if(!document.hidden) tick();
+});
+render();
+startScene();

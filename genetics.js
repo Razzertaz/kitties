@@ -1,0 +1,108 @@
+"use strict";
+
+const genes = g => g.split(" ");
+const bases = {
+  Miso: genes("BB DD aa Ll ss oo"),
+  Cinnamon: genes("bb DD AA Ll Ss oo"),
+  Truffle: genes("bb DD aa Ll ss oo"),
+  Mist: genes("BB dd AA Ll Ss oo"),
+  Saffron: genes("bb DD aa Ll ss OO")
+};
+const traits = [
+  ["Black","Chocolate","Blue","Lilac","Red","Cream","Black & Red","Chocolate & Red","Blue & Cream","Lilac & Cream"],
+  ["Solid","Tabby"], ["Short hair","Long hair"], ["No white","Socks","Blaze"]
+];
+const loci = "BDALSO";
+const geneNames = ["Coat Color","Dilution","Pattern","Coat Length","White Markings","Orange"];
+const variants = [...loci].map(u=>[u+u,u+u.toLowerCase(),u.toLowerCase().repeat(2)]);
+const validGenes = g => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>variants[i].includes(pair));
+const ways = 4**loci.length;
+const pageSize = traits.slice(1).reduce((n,t)=>n*t.length,1);
+const fields = Array.from({length:traits[0].length*pageSize},(_,id)=>id);
+const parts = id => [Math.floor(id/pageSize),Math.floor(id/6)%2,Math.floor(id/3)%2,id%3];
+function description(id) {
+  const [col,pattern,length,white]=parts(id);
+  const coat=col<6 ? traits[1][pattern] : white===2 ? (pattern?"Patched Tabby & White":"Calico") : pattern?"Torbie":"Tortoiseshell";
+  return [traits[0][col],coat,traits[2][length],traits[3][white]].join(" · ");
+}
+function field(g) {
+  const dilute=Number(g[1]==="dd");
+  const base=Number(g[0]==="bb")+2*dilute;
+  const color=g[5]==="OO"?4+dilute:g[5]==="Oo"?6+base:base;
+  return color*pageSize+6*Number(g[2]!=="aa")+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4]);
+}
+const baseFields = Object.values(bases).map(field);
+const combine = (a,b)=>a<=b?a+b:b+a;
+function inherit(a,b,random=Math.random) {
+  return a.map((pair,i)=>combine(pair[Number(random()>=.5)],b[i][Number(random()>=.5)]));
+}
+function paths(a,b,visit) {
+  const result=[];
+  function walk(i) {
+    if(i===loci.length) return visit(result);
+    for(const x of a[i]) for(const y of b[i]) {
+      result[i]=combine(x,y);
+      walk(i+1);
+    }
+  }
+  walk(0);
+}
+const oddsCache=new Map();
+function odds(a,b) {
+  const key=[a.join(""),b.join("")].sort().join("/");
+  if(!oddsCache.has(key)) {
+    const counts=fields.map(()=>0);
+    paths(a,b,g=>counts[field(g)]++);
+    if(oddsCache.size>=256) oddsCache.delete(oddsCache.keys().next().value);
+    oddsCache.set(key,counts);
+  }
+  return oddsCache.get(key);
+}
+// Each requirement is a list of acceptable allele pairs. A null list leaves B unrestricted.
+function requirements(id) {
+  const [color,pattern,length,white]=parts(id);
+  const orange=color===4 || color===5;
+  const base=color>=6?color-6:color;
+  const dominant=(i,yes)=>yes?variants[i].slice(0,2):[variants[i][2]];
+  return [orange?null:dominant(0,base%2===0),dominant(1,orange?color===4:base<2),
+    dominant(2,pattern),dominant(3,!length),[variants[4][2-white]],[variants[5][orange?0:color>=6?1:2]]];
+}
+const targets=fields.map(requirements);
+function targetCount(a,b,id) {
+  let count=1,score=0;
+  const checks=targets[id].map((allowed,i)=>{
+    if(!allowed) { count*=4; return null; }
+    let votes=0;
+    for(const x of a[i]) for(const y of b[i]) if(allowed.includes(combine(x,y))) votes++;
+    count*=votes;
+    if(votes) score++;
+    return votes>0;
+  });
+  return {count,checks,score};
+}
+const missingCare = c=>Number(!c.food)+Number(!c.love);
+const adult = (c,now)=>c.adultAt<=now;
+function pairReason(a,b,now,kitten=null) {
+  if(!a || !b) return "Choose two cats in the café.";
+  if(a.id===b.id) return "Choose two different cats.";
+  if([a,b].some(c=>c!==kitten && !adult(c,now))) return "Both cats must be adults.";
+  if(a.sex===b.sex) return "Choose one male and one female.";
+  return "";
+}
+function bestPair(cats,id,kitten=null,now=Date.now()) {
+  let best=null;
+  const ordered=[...cats].sort((a,b)=>a.id-b.id);
+  for(const a of ordered) for(const b of kitten?[kitten]:ordered) {
+    if(!kitten && a.id>=b.id || pairReason(a,b,now,kitten)) continue;
+    const {count,checks,score}=targetCount(a.g,b.g,id);
+    const care=missingCare(a)+missingCare(b);
+    if(!best || count>best.count || count===best.count &&
+       (score>best.score || score===best.score && care<best.care)) best={a,b,count,checks,score,care};
+  }
+  return best;
+}
+const number=n=>n.toLocaleString("en-US");
+function percent(count,n=1) {
+  const value=100*(1-(1-count/ways)**n);
+  return value.toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+}

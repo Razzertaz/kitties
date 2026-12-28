@@ -1,0 +1,754 @@
+"use strict";
+
+const clock=1700000000000;
+const full=genes("Bb Dd Aa Ll Ss Oo");
+const testCases=[];
+function test(name,run) { testCases.push({name,run}); }
+function expect(condition,message="Check failed") {
+  if(!condition) throw Error(message);
+}
+function equal(actual,expected) {
+  expect(JSON.stringify(actual)===JSON.stringify(expected),JSON.stringify(actual)+" ≠ "+JSON.stringify(expected));
+}
+function fresh() { return newGame(clock,77); }
+function action(s,type,options={},now=clock,random=()=>.75,sex=()=>.25) {
+  return act(s,{type,...options},now,random,sex);
+}
+function purchaseCat(s,key,sex="male") { return action(s,"buy",{key,sex}); }
+function feedPair(s,a=1,b=2) {
+  for(const id of [a,b]) for(const key of ["food","love"]) action(s,"care",{id,key});
+}
+function birthOf(s,a=1,b=2,random=()=>.75,n=1,now=clock,sex=()=>.25) {
+  feedPair(s,a,b);
+  return action(s,"breed",{a,b,n},now,random,sex);
+}
+function moveHome(s,id,guest=null,now=clock) {
+  return action(s,"adopt",{id,guest,step:guest===null?null:steps(s,guest)},now);
+}
+function picks(bits) {
+  let index=0;
+  return ()=>bits[index++]==="1"?.75:.25;
+}
+function allGenes(id) {
+  const [col,pattern,length,white]=parts(id);
+  const base=col>=6?col-6:col;
+  return [base%2?"bb":"BB",(col===5 || base===2 || base===3)?"dd":"DD",pattern?"AA":"aa",length?"ll":"LL",
+    ["ss","Ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo"];
+}
+function drawFor(id) {
+  const bits=allGenes(id).map((pair,i)=>[...pair].map(letter=>full[i].indexOf(letter)).join("")).join("");
+  return picks(bits);
+}
+function photos(s,n,skip=-1) {
+  for(const id of fields) if(total(s)<n && id!==skip && !s.album[id]) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
+  finish(s,clock);
+}
+function bigCafe(n=100) {
+  const s=fresh();
+  s.coins=25000;
+  photos(s,60);
+  action(s,"buy",{key:"bench"});
+  for(let room=2;room<=10;room++) action(s,"buy",{key:"room",room});
+  for(let i=2;i<n;i++) purchaseCat(s,Object.keys(bases)[i%5],i%2?"female":"male");
+  return s;
+}
+function carriers() {
+  const s=fresh();
+  purchaseCat(s,"Saffron");
+  purchaseCat(s,"Mist","female");
+  for(let i=0;i<2;i++) {
+    const baby=birthOf(s,3,4,picks("000001011000"),1,clock+15000*i,()=>i).babies[0].cat;
+    equal(baby.g,full);
+  }
+  return s;
+}
+function unchanged(s,fn) {
+  const before=JSON.stringify(s);
+  expect(!fn(),"Expected rejection");
+  equal(JSON.stringify(s),before);
+}
+function fulfill(s,slot,now) {
+  const guest=activeGuests(s)[slot],wish=s.guests[guest].requests[steps(s,guest)];
+  const id=fields.find(id=>wishMatches(id,wish));
+  const c=birthOf(s,5,6,drawFor(id),1,now).babies[0].cat;
+  expect(moveHome(s,c.id,guest,now));
+}
+function storyCafe(n) {
+  const s=carriers();
+  s.coins=1000;
+  photos(s,16);
+  action(s,"buy",{key:"bench"});
+  for(let i=0;completed(s)<n;i++) fulfill(s,i%5===0?2:i%3===0?1:0,clock+45000+15000*i);
+  return s;
+}
+function storageFor(raw) {
+  const store=new Map([["kitties.v1",raw]]);
+  return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v)};
+}
+test("Five base lines and unique names",()=>{
+  const s=bigCafe(2);
+  s.album={0:s.album[0],[baseFields[1]]:s.album[baseFields[1]]};
+  s.awards={};
+  for(const key of Object.keys(bases)) for(const sex of ["male","female"]) {
+    purchaseCat(s,key,sex);
+    const cat=s.cats.at(-1);
+    equal(cat.g,bases[key]);
+    equal(cat.sex,sex);
+    equal(cat.g[5]==="OO",key==="Saffron");
+  }
+  equal(total(s),5);
+  equal(new Set(s.cats.map(c=>c.name)).size,12);
+});
+test("All 243 original genotypes and first litter odds",()=>{
+  const seen=new Set();
+  paths(full,full,g=>{
+    const old=g.slice(0,5);
+    seen.add(old.join(""));
+    const col=Number(old[0]==="bb")+2*Number(old[1]==="dd");
+    equal(field([...old,"oo"]),col*12+6*Number(old[2]!=="aa")+3*Number(old[3]==="ll")+["ss","Ss","SS"].indexOf(old[4]));
+  });
+  equal(seen.size,243);
+  equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean),[1536,1536,512,512]);
+  equal(percent(1536),"37.5%");
+  equal(percent(1),"0.02%");
+  equal(percent(1024,3),"57.81%");
+});
+test("Orange inheritance and hidden B",()=>{
+  for(const [a,b,expected] of [["oo","oo",["oo","oo","oo","oo"]],["oo","Oo",["Oo","oo","Oo","oo"]],
+    ["oo","OO",["Oo","Oo","Oo","Oo"]],["Oo","Oo",["OO","Oo","Oo","oo"]],["Oo","OO",["OO","OO","Oo","Oo"]],["OO","OO",["OO","OO","OO","OO"]]]) {
+    const results=[];
+    for(const x of [0,1]) for(const y of [0,1]) results.push(inherit([a],[b],picks(""+x+y))[0]);
+    equal(results,expected);
+  }
+  for(const d of ["DD","dd"]) {
+    const a=["BB",d,"aa","LL","ss","OO"],b=["bb",d,"aa","LL","ss","OO"];
+    equal(field(a),field(b));
+    equal(inherit(a,b,()=>.5)[0],"Bb");
+    const child=inherit(b,bases.Truffle,()=>.5);
+    equal(child[0],"bb");
+    equal(child[5],"Oo");
+    equal(parts(field(child))[0],7);
+  }
+});
+test("4,096 paths, 729 genotypes, 120 pictures",()=>{
+  let count=0;
+  paths(bases.Saffron,bases.Mist,g=>{if(sameGenes(g,full)) count++;});
+  equal(count,1024);
+  const seen=new Set();
+  paths(full,full,g=>seen.add(g.join("")));
+  equal(seen.size,729);
+  const distribution=odds(full,full);
+  equal(distribution.filter(Boolean).length,120);
+  equal(distribution.reduce((a,b)=>a+b),4096);
+  equal(traits[0].map((_,i)=>distribution.slice(i*12,i*12+12).reduce((a,b)=>a+b)),[576,192,192,64,768,256,1152,384,384,128]);
+  for(const a of [full,...Object.values(bases)]) for(const b of [full,...Object.values(bases)]) {
+    for(const id of fields) {
+      const result=targetCount(a,b,id);
+      equal(result.count,odds(a,b)[id]);
+      equal(result.checks.every(v=>v!==false),result.count>0);
+    }
+  }
+});
+test("Sex, age, identity and pair selection",()=>{
+  const s=fresh();
+  purchaseCat(s,"Mist");
+  feedPair(s,1,3);
+  for(const b of [1,3,99]) unchanged(s,()=>action(s,"breed",{a:1,b}));
+  const baby=birthOf(s).babies[0].cat;
+  unchanged(s,()=>action(s,"breed",{a:2,b:baby.id}));
+  const count=odds(s.cats[0].g,s.cats[1].g);
+  s.cats[0].sex="female";s.cats[1].sex="male";
+  equal(odds(s.cats[0].g,s.cats[1].g),count);
+  const pair=bestPair(s.cats,7,null,clock);
+  expect(!pairReason(pair.a,pair.b,clock));
+  const swapped=bestPair(s.cats,7,baby,clock);
+  expect(swapped && swapped.b===baby);
+});
+test("Last adult of each sex and empty wallet",()=>{
+  const s=fresh();
+  s.coins=0;
+  const c=birthOf(s).babies[0].cat;
+  for(const id of [1,2]) for(const guest of [null,0,1,2]) unchanged(s,()=>moveHome(s,id,guest));
+  expect(moveHome(s,1,null,clock+30000));
+  equal(s.coins,8);
+  const fullCafe=bigCafe();
+  fullCafe.coins=0;
+  expect(moveHome(fullCafe,3));
+  equal(free(fullCafe),1);
+});
+test("Alma's last request, Rosa and stale confirmations",()=>{
+  const s=fresh();
+  for(let i=0;i<3;i++) {
+    const c=birthOf(s,1,2,picks("000000110000"),1,clock+i*15000).babies[0].cat;
+    expect(moveHome(s,c.id,0));
+  }
+  equal(activeGuests(s),[3,1,2]);
+  equal(s.guests[3].name,"Rosa");
+  equal(s.cards.length,3);
+  const baby=birthOf(s,1,2,()=>.75,1,clock+45000).babies[0].cat;
+  unchanged(s,()=>action(s,"adopt",{id:baby.id,guest:0,step:2}));
+  expect(s.cards.every(c=>c.text.includes(c.name)));
+});
+test("Thirty guest rotations and archive round trip",()=>{
+  const s=storyCafe(32);
+  expect(completed(s)>=30);
+  for(const g of Object.values(s.guests)) {
+    expect(g.requests.every(w=>fields.some(id=>wishMatches(id,w))));
+    equal(new Set(g.requests).size,3);
+  }
+  equal(decode(JSON.stringify(s),clock+2000000),s);
+  equal(new Set(activeGuests(s).map(id=>s.guests[id].name)).size,3);
+  expect(!wishMatches(80,"Torbie") && wishMatches(79,"Torbie"));
+});
+test("Best offer, ordinary adoption and duplicate payment",()=>{
+  const s=fresh();
+  const baby=birthOf(s).babies[0].cat;
+  equal(offers(s,baby)[0].guest,0);
+  expect(moveHome(s,baby.id,0));
+  unchanged(s,()=>moveHome(s,baby.id,0));
+  const c=birthOf(s,1,2,picks("000000000000"),1,clock+15000).babies[0].cat;
+  equal(offers(s,c)[0],{guest:0,step:1});
+  const other=carriers();
+  moveHome(other,1,null,clock+45000);
+  const rare=birthOf(other,5,6,drawFor(41),1,clock+45000).babies[0].cat;
+  equal(offers(other,rare),[]);
+  const before=other.coins;
+  moveHome(other,rare.id);
+  equal(other.coins,before+8);
+});
+test("Care counters and no free brush after ten litters",()=>{
+  const s=fresh();
+  for(let i=0;i<10;i++) {
+    const c=birthOf(s,1,2,()=>.5,1,clock+15000*i).babies[0].cat;
+    moveHome(s,c.id);
+  }
+  equal([s.food,s.love,s.born],[20,20,10]);
+  expect(!s.owned.includes("brush"));
+  action(s,"care",{id:1,key:"love"});
+  unchanged(s,()=>action(s,"care",{id:1,key:"love"}));
+  const t=fresh();
+  for(const key of ["food","love"]) action(t,"care",{id:1,key});
+  equal([t.food,t.love],[1,1]);
+});
+test("Brush price, first sale and two early purchases",()=>{
+  const s=fresh();
+  s.coins=43;
+  unchanged(s,()=>action(s,"buy",{key:"brush"}));
+  s.coins=30;
+  moveHome(s,birthOf(s).babies[0].cat.id,0);
+  action(s,"buy",{key:"brush"});
+  equal(s.coins,0);
+  unchanged(s,()=>action(s,"buy",{key:"brush"}));
+  equal(decode(JSON.stringify(s),clock).owned,["brush"]);
+  for(const purchases of [0,2]) {
+    const t=fresh();
+    if(purchases) {purchaseCat(t,"Mist");purchaseCat(t,"Saffron");}
+    for(let i=0;i<(purchases?5:2);i++) moveHome(t,birthOf(t,1,2,()=>.5,1,clock+15000*i).babies[0].cat.id);
+    expect(action(t,"buy",{key:"brush"}));
+  }
+});
+test("1,000 unique names and exhausted pool",()=>{
+  const s=fresh();
+  const names=Array.from({length:1000},()=>nextName(s));
+  equal(new Set(names).size,1000);
+  expect(names.every(n=>/^[A-Z][a-z]{1,11}$/.test(n)));
+  s.usedNames=[...namePool(s.seed)];
+  s.nameIndex=s.usedNames.length;
+  s.cats[0].name=s.usedNames[0];
+  const next=s.usedNames[1];
+  equal(nextName(s),next);
+});
+test("Hints do not change genes, outcomes or goals",()=>{
+  const s=fresh();
+  action(s,"target",{id:15});
+  const t=structuredClone(s);
+  action(t,"hints");
+  const a=birthOf(s),b=birthOf(t);
+  equal(a.babies[0].cat,b.babies[0].cat);
+  equal(s.target,t.target);
+  expect(!b.babies[0].tip && !decode(JSON.stringify(t),clock).hints);
+  const original=fresh();
+  purchaseCat(original,"Truffle","female");
+  original.album[6]={name:"Clover",at:clock,g:genes("Bb DD Aa Ll ss oo")};
+  action(original,"target",{id:15});
+  const duplicate=birthOf(original,1,2,picks("000000011100")).babies[0];
+  expect(!duplicate.fresh);
+  equal(duplicate.tip,{partner:"Truffle",from:0,to:256});
+  equal(percent(duplicate.tip.to),"6.25%");
+});
+test("Uniform adult and kitten sizes",()=>{
+  const s=bigCafe();
+  for(const c of s.cats) {
+    equal(widthFor(c,clock),17);
+    c.adultAt=clock+30000;
+    equal(widthFor(c,clock),11.9);
+    equal(widthFor(c,clock+30000),17);
+  }
+});
+test("All 120 coats and curled poses",()=>{
+  equal(new Set(fields.map(id=>cat(id))).size,120);
+  for(const id of fields) {
+    equal(field(allGenes(id)),id);
+    expect(sleepingCat(id,"bow").includes("curled"));
+  }
+  equal(field(genes("bb dd Aa ll SS Oo")),119);
+});
+test("Fresh V2 storage, corruption and blocked storage",()=>{
+  for(const raw of ['{"version":1,"wonAt":1}',"{bad"]) {
+    const storage=storageFor(raw);
+    const s=loadGame(storage,clock).state;
+    equal([s.version,s.coins,total(s)],[2,30,2]);
+    s.coins=17;
+    saveGame(storage,s);
+    equal(loadGame(storage,clock).state,s);
+    equal(storage.store.get("kitties.v1"),raw);
+    storage.store.set(storageKey,"broken");
+    equal(loadGame(storage,clock).damaged,"broken");
+  }
+  const blocked={getItem(){throw Error()},setItem(){throw Error()}};
+  expect(loadGame(blocked,clock).blocked && !saveGame(blocked,fresh()));
+  equal(decode('{"version":1}',clock),null);
+  for(const mutate of [s=>s.coins=-1,s=>s.cats[1].sex="male",s=>s.cats[0].g[0]="bB",s=>s.album[1]=s.album[0],s=>s.guests[0].requests=[]]) {
+    const s=fresh();
+    mutate(s);
+    equal(decode(JSON.stringify(s),clock),null);
+  }
+});
+test("One victory at 120 by birth or purchase",()=>{
+  for(const last of [9,baseFields[4]]) {
+    const s=fresh();
+    photos(s,48,last);
+    expect(!s.wonAt);
+    photos(s,119,last);
+    expect(!purchaseCat(s,"Miso").won);
+    const result=last===9?birthOf(s):purchaseCat(s,"Saffron");
+    expect(result.won && result.awards.includes(16));
+    const loaded=decode(JSON.stringify(s),clock);
+    expect(loaded && !finish(loaded,clock+1).won);
+    equal(loaded.wonAt,clock);
+  }
+  const s=carriers();
+  let now=clock+45000,wins=0;
+  moveHome(s,1,null,now);
+  moveHome(s,2,null,now);
+  purchaseCat(s,"Truffle");
+  for(const id of fields) if(!s.album[id]) {
+    const result=birthOf(s,5,6,drawFor(id),1,now);
+    expect(result.babies[0].fresh);
+    wins+=Number(result.won);
+    moveHome(s,result.babies[0].cat.id,null,now);
+    now+=15000;
+  }
+  equal([total(s),wins],[120,1]);
+  equal(decode(JSON.stringify(s),now),s);
+  const all=carriers();
+  photos(all,120);
+  all.coins=2500;
+  for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
+  action(all,"wear",{id:1,key:"bow"},clock+1000000);
+  const result=birthOf(all,5,6,picks("000000000000111111111111000000000000"),3,clock+1000000);
+  expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6));
+  for(const baby of result.babies) moveHome(all,baby.cat.id,null,clock+1000000);
+  for(let i=0;i<9;i++) fulfill(all,i%3,clock+1015000+i*15000);
+  equal(Object.keys(all.awards).length,17);
+  equal(finish(decode(JSON.stringify(all),clock+1200000),clock+1200000).awards,[]);
+});
+
+test("Six project gates and permanent effects",()=>{
+  for(const key of projects) {
+    const s=fresh();
+    s.coins=25000;
+    const [,price,,required,prereq]=items[key];
+    photos(s,required-1);
+    if(prereq) for(const key of ["brush","tray"]) action(s,"buy",{key});
+    unchanged(s,()=>action(s,"buy",{key}));
+    photos(s,required);
+    s.coins=price-1;
+    unchanged(s,()=>action(s,"buy",{key}));
+    s.coins=price;
+    expect(action(s,"buy",{key}));
+    equal(s.coins,0);
+    unchanged(s,()=>action(s,"buy",{key}));
+    equal(decode(JSON.stringify(s),clock),s);
+  }
+  const s=storyCafe(1),now=clock+150000;
+  photos(s,100);
+  s.coins=10000;
+  for(const key of ["brush","tray",...projects]) expect(action(s,"buy",{key},now));
+  action(s,"journal",{a:1,b:2},now);
+  moveHome(s,1,null,now);
+  expect(!byId(s,s.journal[0][0]));
+  for(const card of s.cards) action(s,"rail",{id:card.id},now);
+  equal(s.rail.length,3);
+  action(s,"kit",{},now);
+  expect(s.cats.every(c=>!missingCare(c)));
+  unchanged(s,()=>action(s,"kit",{},now));
+  action(s,"sky",{key:"golden"},now);
+  equal(s.sky,"golden");
+  expect(cafe(s).includes("url(#sky)"));
+  equal(decode(JSON.stringify(s),now),s);
+});
+test("Yarn ball, braking, repeat taps and color rewards",()=>{
+  const s=fresh(),room=new RoomActivity(()=>.5);
+  expect(!s.ballOut);
+  s.coins=60;
+  action(s,"buy",{key:"ball"});
+  expect(s.ballOut);
+  room.play(s.cats,clock,true);
+  expect(!room.play(s.cats,clock,true));
+  room.frame(s,clock,649);
+  equal(room.ball,ballHome);
+  room.frame(s,clock,401);
+  const x=room.ball[0];
+  expect(x!==ballHome[0]);
+  room.frame(s,clock,400);
+  const y=room.ball[0];
+  room.frame(s,clock,400);
+  expect(Math.abs(y-x)>Math.abs(room.ball[0]-y));
+  action(s,"ball");
+  room.frame(s,clock,1);
+  expect(!room.run);
+  for(const [n,colors] of [[5,2],[15,3],[30,4]]) {
+    const t=storyCafe(n);
+    equal(availableColors(t),colors);
+    action(t,"buy",{key:"ball"});
+    expect(action(t,"ballColor",{id:colors-1}));
+    equal(decode(JSON.stringify(t),clock+2000000).ballColor,colors-1);
+  }
+});
+test("Zoomies, skipped play, startle and cooldown",()=>{
+  const s=bigCafe();
+  for(const id of [3,4,5]) byId(s,id).adultAt=clock+30000;
+  const room=new RoomActivity(()=>0);
+  room.schedule(s.cats.slice(2,5));
+  room.frame(s,clock+3000,3000);
+  expect([3,4,5].includes(room.run.id));
+  equal([...room.actions.values()].filter(a=>a.type==="startled").length,1);
+  room.frame(s,clock+6000,3000);
+  room.schedule(s.cats.slice(2,5));
+  room.frame(s,clock+9000,3000);
+  expect(!room.run);
+  const skipped=new RoomActivity(()=>.99);
+  skipped.schedule(s.cats.slice(2,5));
+  skipped.frame(s,clock+7000,7000);
+  expect(!skipped.run);
+  const late=new RoomActivity(()=>0);
+  late.schedule(s.cats.slice(2,5));
+  late.frame(s,clock+29000,3000);
+  expect(!late.run);
+});
+test("Sleep schedule, resting poses and wake-up",()=>{
+  const s=bigCafe(),room=new RoomActivity(()=>.6);
+  room.frame(s,clock,40000);
+  const asleep=[...room.actions].find(([,a])=>a.type==="sleep");
+  expect(asleep);
+  room.wake(byId(s,asleep[0]));
+  expect(!room.actions.has(asleep[0]));
+  for(let i=0;i<120;i++) room.frame(s,clock+i*1000,1000);
+  expect([...room.actions.values()].filter(a=>a.type==="sleep").length<=5);
+  expect(sleepingCat(119,"scarf").includes("#71d8b8"));
+});
+test("Interruptions leave game data intact",()=>{
+  const s=bigCafe(),room=new RoomActivity(()=>0);
+  const original=JSON.stringify(s);
+  room.sit(s.cats[0],1,0);
+  room.play(s.cats,clock,true);
+  room.clear();
+  expect(!room.run && !room.litter && !room.actions.size);
+  equal(room.ball,ballHome);
+  equal(JSON.stringify(s),original);
+  s.reduced=true;
+  room.schedule([s.cats[0]]);
+  room.frame(s,clock,4000);
+  expect(!room.run);
+});
+test("English labels, wishes and descriptions",()=>{
+  const s=storyCafe(4);
+  const text=[...fields.map(description),...Object.values(items).flat(),...achievements.flat(),...s.cards.map(c=>c.text)].join(" ");
+  expect(!/[æøå]/i.test(text));
+  expect(text.includes("Patched Tabby & White") && text.includes("Tortoiseshell"));
+  expect(cafe(s).includes("BAKERY"));
+});
+test("Economy and ten-minute simulations",()=>{
+  equal([...upgrades,"ball",...projects].reduce((n,k)=>n+items[k][1],0),8264);
+  equal(9*(400+800)/2,5400);
+  equal(9*8+rewards.reduce((a,b)=>a+b),134);
+  const runs=paceTrials();
+  equal(runs[0].adoptions,40);
+  expect(runs[1].adoptions>runs[0].adoptions && runs[2].adoptions>runs[0].adoptions);
+});
+test("All nine expansions, prices and repeated clicks",()=>{
+  const s=fresh();
+  s.coins=25000;
+  equal(capacity(s),6);
+  photos(s,16);
+  unchanged(s,()=>action(s,"buy",{key:"room",room:2}));
+  action(s,"buy",{key:"bench"});
+  equal(capacity(s),10);
+  for(let room=2;room<=10;room++) {
+    const offer=roomOffer(s);
+    equal([offer.room,offer.cost,offer.photos],[room,400+(room-2)*50,20+(room-2)*5]);
+    photos(s,offer.photos-1);
+    unchanged(s,()=>action(s,"buy",{key:"room",room}));
+    photos(s,offer.photos);
+    s.coins=offer.cost-1;
+    unchanged(s,()=>action(s,"buy",{key:"room",room}));
+    s.coins=offer.cost;
+    expect(action(s,"buy",{key:"room",room}));
+    equal([s.coins,capacity(s),s.cats.length],[0,room*10,2]);
+    unchanged(s,()=>action(s,"buy",{key:"room",room}));
+    s.coins=25000;
+  }
+  unchanged(s,()=>action(s,"buy",{key:"room",room:11}));
+});
+test("Whole and split litters at capacity",()=>{
+  for(const n of [10,97,98,99,100]) {
+    const s=bigCafe(n);
+    action(s,"buy",{key:"basket"});
+    feedPair(s);
+    const result=action(s,"breed",{a:1,b:2,n:3});
+    equal(result?.babies.length||0,Math.min(3,100-n));
+    if(n===10) equal(result.babies.map(b=>roomOf(b.cat)),[2,2,2]);
+    if(n===100) {
+      unchanged(s,()=>purchaseCat(s,"Mist"));
+      expect(!s.cats[1].restUntil && s.cats[1].love);
+      moveHome(s,4);
+      expect(action(s,"breed",{a:1,b:2,n:3}));
+    }
+  }
+  const s=bigCafe();
+  action(s,"buy",{key:"basket"});
+  for(const id of [3,13,23]) moveHome(s,id);
+  action(s,"room",{room:3});
+  equal(birthOf(s,1,2,()=>.5,3).babies.map(b=>b.cat.seat),[22,2,12]);
+});
+test("Moving cats, stable seats and invalid saves",()=>{
+  const s=bigCafe(90);
+  action(s,"move",{id:1,room:10});
+  equal(byId(s,1).seat,90);
+  equal(byId(s,2).seat,1);
+  equal(decode(JSON.stringify(s),clock),s);
+  for(const mutate of [s=>s.currentRoom=11,s=>s.roomCount=0,s=>s.cats[0].seat=1,s=>s.owned=[],s=>s.cats[1].seat=100]) {
+    const copy=structuredClone(s);
+    mutate(copy);
+    equal(decode(JSON.stringify(copy),clock),null);
+  }
+  const cafe=bigCafe();
+  cafe.cats.push({...cafe.cats[0],id:101,seat:100});
+  equal(decode(JSON.stringify(cafe),clock),null);
+  moveHome(s,1);
+  equal(byId(s,2).seat,1);
+});
+test("Cross-room breeding, guest match and café care",()=>{
+  const s=bigCafe(90);
+  action(s,"move",{id:2,room:10});
+  action(s,"room",{room:1});
+  purchaseCat(s,"Miso");
+  for(const key of ["brush","tray","kit"]) action(s,"buy",{key});
+  action(s,"kit");
+  const baby=action(s,"breed",{a:1,b:2}).babies[0].cat;
+  equal(roomOf(baby),10);
+  expect(offers(s,baby).length);
+  expect(adult(baby,clock+30000));
+  expect(moveHome(s,baby.id,0));
+  equal(s.currentRoom,1);
+});
+test("100 cats, exact target counts and care tie-break",()=>{
+  const s=bigCafe();
+  equal(s.cats.filter(c=>c.sex==="male").length,50);
+  for(const a of s.cats.slice(0,5)) for(const b of s.cats.slice(6,11)) {
+    for(const id of fields) equal(targetCount(a.g,b.g,id).count,odds(a.g,b.g)[id]);
+  }
+  for(const id of [15,48,66,79,119]) {
+    const pair=bestPair(s.cats,id,null,clock);
+    expect(pair.a.sex!==pair.b.sex);
+    equal(pair.count,odds(pair.a.g,pair.b.g)[id]);
+  }
+  const t=fresh();
+  purchaseCat(t,"Miso");purchaseCat(t,"Cinnamon","female");
+  equal(bestPair(t.cats,7,null,clock).a.id,1);
+  feedPair(t,3,4);
+  equal(bestPair(t.cats,7,null,clock).a.id,3);
+});
+test("Ten visible cats across repeated room switches",()=>{
+  const s=bigCafe();
+  for(let i=0;i<50;i++) {
+    action(s,"room",{room:1+i%10});
+    equal(roomCats(s).length,10);
+    expect(roomCats(s).every(c=>roomOf(c)===s.currentRoom));
+  }
+});
+test("Ten different furniture combinations",()=>{
+  equal(new Set(rooms.map(r=>[r.left[0],r.right[0]].sort().join("/"))).size,10);
+  equal(new Set(rooms.map((r,i)=>roomArt(i+1))).size,10);
+  const s=bigCafe();
+  equal(new Set(rooms.map((r,i)=>cafe({...s,currentRoom:i+1}))).size,10);
+});
+test("Furniture reservations and growth on a seat",()=>{
+  const s=bigCafe(),room=new RoomActivity(()=>.5);
+  const [a,b]=s.cats;
+  a.adultAt=clock+30000;
+  for(let i=1;i<=10;i++) {
+    room.clear();room.room=i;
+    expect(room.sit(a,i,0,false,true));
+    expect(!room.sit(b,i,0));
+    const first=room.position(a,clock);
+    expect(room.position(a,clock+30000)[1]<first[1]);
+    room.release(a.id);
+    expect(room.sit(b,i,0,true,true));
+    expect(room.sit(a,i,1));
+  }
+});
+test("All furnished rooms at capacity",()=>{
+  const s=bigCafe();
+  photos(s,120);
+  for(const key of Object.keys(items)) action(s,"buy",{key});
+  for(const reduced of [false,true]) for(let i=1;i<=10;i++) {
+    s.currentRoom=i;s.reduced=reduced;
+    expect(cafe(s).includes(furniture(i)));
+    equal(capacity(s),100);
+    equal(roomCats(s).length,10);
+  }
+});
+function searchOptions() {return {room:0,age:"",sex:"",query:"",genes:variants.map(()=>[])};}
+test("AND across loci and OR within a locus",()=>{
+  const s=bigCafe(),f=searchOptions();
+  f.sex="female";f.age="adult";f.genes[0]=["Bb","bb"];f.genes[1]=["dd"];
+  s.cats[3].g=genes("Bb dd aa Ll Ss Oo");
+  s.cats[5].g=genes("bb dd aa Ll Ss Oo");
+  equal(filterCats(s,f,clock).map(c=>c.id),[4,6]);
+  f.genes=variants.map(()=>[]);
+  equal(filterCats(s,f,clock).length,50);
+  for(let i=0;i<6;i++) for(const pair of variants[i]) {
+    f.genes[i]=[pair];
+    expect(filterCats(s,f,clock).every(c=>c.g[i]===pair));
+    f.genes[i]=[];
+  }
+});
+test("Hidden B alleles with hints off",()=>{
+  const s=fresh(),f=searchOptions();
+  s.hints=false;
+  purchaseCat(s,"Saffron");purchaseCat(s,"Saffron");
+  s.cats[2].g[0]="BB";
+  equal(field(s.cats[2].g),field(s.cats[3].g));
+  f.genes[0]=["bb"];f.genes[5]=["OO"];
+  equal(filterCats(s,f,clock).map(c=>c.id),[4]);
+});
+test("Thirteen matches across ten rooms",()=>{
+  const s=bigCafe(),f=searchOptions();
+  for(const c of s.cats) c.g[5]=c.id%8===0 || c.id===100?"Oo":"oo";
+  f.genes[5]=["Oo"];
+  const list=filterCats(s,f,clock);
+  equal([list.slice(0,12).length,list.slice(12).length,list.at(-1).id],[12,1,100]);
+  f.query="missing";
+  equal(filterCats(s,f,clock).length,0);
+  equal(filterCats(s,searchOptions(),clock).length,100);
+});
+test("Rest at 14,999 and 15,000 ms in both orders",()=>{
+  for(const n of [1,2,3]) for(const [a,b] of [[1,2],[2,1]]) {
+    const s=fresh();s.coins=1000;photos(s,24);action(s,"buy",{key:"basket"});
+    equal(birthOf(s,a,b,()=>.5,n).babies.length,n);
+    for(const c of s.cats.slice(2)) moveHome(s,c.id);
+    feedPair(s);
+    const draw=()=>{throw Error("Unexpected draw")};
+    unchanged(s,()=>action(s,"breed",{a,b},clock+14999,draw));
+    equal(byId(s,2).restUntil,clock+15000);
+    equal(action(s,"breed",{a,b,n},clock+15000).babies.length,n);
+  }
+});
+test("Rest follows the mother across rooms and partners",()=>{
+  const s=bigCafe(4);
+  action(s,"buy",{key:"journal"});
+  action(s,"journal",{a:1,b:2});
+  const c=birthOf(s).babies[0].cat;
+  action(s,"move",{id:2,room:10});
+  moveHome(s,c.id);
+  feedPair(s,3,2);
+  unchanged(s,()=>action(s,"breed",{a:3,b:2}));
+  expect(birthOf(s,1,4));
+  equal(byId(s,2).restUntil,clock+15000);
+  equal(s.journal[0],[1,2]);
+});
+test("Rest countdown and saved care without hints",()=>{
+  const s=fresh();
+  action(s,"hints");
+  birthOf(s);
+  feedPair(s);
+  const raw=JSON.stringify(s),loaded=decode(raw,clock+6000);
+  equal(restSeconds(byId(loaded,2),clock+6000),9);
+  equal(restSeconds(byId(loaded,2),clock+15000),0);
+  equal(loaded.born,1);
+  expect(loaded.cats[1].food && loaded.cats[1].love);
+  for(const value of [-1,1.2,clock+15001]) {
+    s.cats[1].restUntil=value;
+    equal(decode(JSON.stringify(s),clock),null);
+  }
+});
+
+function paceTrials() {
+  const cases=[
+    ["One mother · standard adoptions",1,1,false,false],
+    ["Three mothers · guest requests",3,1,true,false],
+    ["One mother · large basket",1,3,true,false],
+    ["Three mothers · keep kittens",3,1,true,true]
+  ];
+  return cases.map(([name,mothers,n,orders,keep])=>{
+    const s=carriers();
+    const start=clock+45000;
+    s.coins=2500;
+    photos(s,24);
+    for(const key of ["brush","tray","bench",...(n===3?["basket"]:[])]) action(s,"buy",{key},start);
+    s.coins=0;
+    const initialPhotos=total(s);
+    let seed=12345;
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    let waiting=0,earnings=0;
+    const purchaseTimes={};
+    for(let ms=0;ms<600000;ms+=5000) {
+      const now=start+ms, mom=[6,2,4][ms/5000%mothers];
+      if(!free(s) && keep) {
+        const c=s.cats.find(c=>c.id>6);
+        moveHome(s,c.id,null,now);
+      }
+      action(s,"pairCare",{a:5,b:mom},now);
+      const result=action(s,"breed",{a:5,b:mom,n},now,random,random);
+      if(!result) {waiting+=5;continue;}
+      for(const {cat:c} of result.babies) {
+        if(keep && free(s)>0) continue;
+        const offer=orders?offers(s,c)[0]:null;
+        moveHome(s,c.id,offer?.guest??null,now);
+      }
+      for(const k of projects) {
+        if(!purchase(s,k).reason && action(s,"buy",{key:k},now)) {
+          purchaseTimes[k]=ms/1000;
+          earnings+=items[k][1];
+        }
+      }
+    }
+    return {name,coins:s.coins+earnings,photos:total(s)-initialPhotos,requests:s.cards.length,adoptions:s.adopted,waiting,purchaseTimes};
+  });
+}
+function runTests() {
+  return testCases.map(({name,run})=>{
+    try { run(); return {name,ok:true}; }
+    catch(error) { return {name,ok:false,error:error.message}; }
+  });
+}
+if(typeof document!=="undefined") {
+  const results=runTests();
+  document.getElementById("summary").textContent=results.filter(r=>r.ok).length+"/"+results.length+" automated checks passed";
+  for(const result of results) {
+    const li=document.createElement("li");
+    li.textContent=result.name+" · "+(result.ok?"Passed":"Failed · "+result.error);
+    li.style.color=result.ok?"#20695d":"#a43e2f";
+    document.getElementById("results").append(li);
+  }
+  for(const trial of paceTrials()) {
+    const text=document.createElement("p");
+    const purchases=Object.entries(trial.purchaseTimes).map(([key,t])=>items[key][0]+" at "+t+"s");
+    text.textContent=trial.name+" · "+trial.coins+" coins · "+trial.photos+" new photos · "+trial.requests+
+      " requests · "+trial.adoptions+" adoptions · "+trial.waiting+"s waiting · "+purchases.join(", ");
+    document.getElementById("pace").append(text);
+  }
+  document.getElementById("portraits").innerHTML=fields.map(id=>`<div class="tile">${cat(id)}<strong>#${id+1}</strong>${description(id)}</div>`).join("");
+}
