@@ -704,6 +704,18 @@ test("Album purchases preserve genes, cost coins and survive save reload",()=>{
   while(free(s)) expect(action(s,"buyAlbum",{id,sex:"male"}));
   unchanged(s,()=>action(s,"buyAlbum",{id,sex:"male"}));
 });
+test("Protected cats cannot be adopted until unlocked",()=>{
+  const s=fresh();
+  purchaseCat(s,"Miso","male");
+  expect(action(s,"lockCat",{id:3}));
+  expect(byId(s,3).locked);
+  unchanged(s,()=>moveHome(s,3));
+  unchanged(s,()=>moveHome(s,3,0));
+  const loaded=decode(JSON.stringify(s),clock);
+  expect(loaded && byId(loaded,3).locked);
+  expect(action(s,"lockCat",{id:3}));
+  expect(moveHome(s,3));
+});
 function paceTrials() {
   const cases=[
     ["One mother · standard adoptions",1,1,false,false],
