@@ -1,6 +1,7 @@
 "use strict";
 
-const storageKey="kitties.v2";
+const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
+const storageKey="kitties.v2"+(previewPath?":"+previewPath[1]:"");
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const items={
