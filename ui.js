@@ -107,7 +107,7 @@ function profile() {
     ${options?`<select id="move" aria-label="Move to Room"><option value="">Move to Room</option>${options}</select>`:""}
     ${btn("lockCat "+c.id,c.locked?"🔒 Unlock Cat":"🔓 Protect Cat",c.locked?"ready":"")}
     ${btn("adopt "+c.id,"Find a Home "+price(8),"home",!!error)}
-    ${error?`<small>${error}</small>`:""}`;
+    <small class="adoption-reason"><span aria-hidden="true">Keep one adult female until another grows up.</span><span>${error}</span></small>`;
 }
 function advice() {
   let text="";
