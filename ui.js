@@ -24,7 +24,7 @@ let confirmAction,lastBuy=null,nextDeadline=Infinity,shopTab="shop",archivePage=
 let catPage=0,filters=emptyFilters(),expanded=false,selectedSex={},bestCache=null;
 const queue=[], petSteps=new Map();
 let noticeTimer,holding=null,swipe=null;
-let nextVisit=Date.now()+visitMs,visitorIndex=0,visitorTimer;
+let nextVisit=Date.now()+visitMs,visitorTimer;
 function emptyFilters() {
   return {query:"",room:0,sex:"",age:"",genes:variants.map(()=>[])};
 }
@@ -391,7 +391,8 @@ function product(key) {
     if(key==="journal") action=btn("breed","Breeding");
     if(key==="night" || key==="golden") action=btn("sky "+key,s.sky===key?"Selected ✓":"Select",s.sky===key?"primary":"");
   }
-  return `<div class="product">${projects.includes(key)?projectArt(key):key==="regulars"?visitorPortrait(0):""}<div><strong>${name}</strong>
+  const guestSlot=regularUpgrades.indexOf(key);
+  return `<div class="product">${projects.includes(key)?projectArt(key):guestSlot>=0?visitorPortrait(activeGuests(s)[guestSlot]):""}<div><strong>${name}</strong>
     <small>${desc}</small><small>${photos?photos+" photos · ":""}${number(cost)} coins ${!owned && reason?"· "+reason:""}</small></div>${action}</div>`;
 }
 function shop() {
@@ -425,7 +426,7 @@ function shop() {
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
     <div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
-    ${product("tray")}${product("regulars")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
+    ${product("tray")}${regularUpgrades.map(product).join("")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);
 }
 function postcard(card) {
@@ -529,19 +530,22 @@ function selectCat(id) {
   profile();
   renderScene();
 }
-function showVisit({cat,fed,petted}) {
-  const guest=s.guests[activeGuests(s)[visitorIndex++%3]];
-  const verb=fed && petted?"is feeding and petting":fed?"is feeding":"is petting";
-  const here=roomOf(cat)===s.currentRoom;
-  if(panel.open) {
-    notify(guest.name+" "+verb+" "+cat.name);
-    return;
-  }
+function showVisits(visits) {
   const box=$("visitor");
-  box.innerHTML=visitorPortrait(guest.id)+`<span><strong>${label(guest)}</strong> ${verb} ${label(cat)}${here?"":" · Room "+roomOf(cat)}</span>`;
+  box.replaceChildren();
+  for(const {cat,guest,fed,petted} of visits) {
+    const visitor=s.guests[guest];
+    const verb=fed && petted?"is petting and feeding":fed?"is feeding":"is petting";
+    const here=roomOf(cat)===s.currentRoom;
+    if(panel.open) notify(visitor.name+" "+verb+" "+cat.name);
+    else {
+      const name=visits.length===1?`<strong>${label(visitor)}</strong> ${verb} `:"";
+      box.insertAdjacentHTML("beforeend",`<div aria-label="${label(visitor)} ${verb} ${label(cat)}">${visitorPortrait(guest)}<span>${name}${label(cat)}${here?"":" · Room "+roomOf(cat)}</span></div>`);
+      if(here && cat.id===selected) careFeedback(petted?"love":"food",petted?"Purr…":"Yum!");
+    }
+  }
   clearTimeout(visitorTimer);
   visitorTimer=setTimeout(()=>box.replaceChildren(),3400);
-  if(here && cat.id===selected) careFeedback(fed?"food":"love",fed?"Yum!":"Purr…");
 }
 function careFeedback(key,text) {
   const portrait=$("profile").querySelector(".portrait");
@@ -582,13 +586,13 @@ function dispatch(action,petHold=false) {
     s.currentRoom=roomOf(c);
   }
   if(type==="buy" && key==="regulars") nextVisit=Date.now()+visitMs;
-  if(result.visit?.petted) petSteps.delete(result.visit.cat.id);
+  for(const visit of result.visits||[]) if(visit.petted) petSteps.delete(visit.cat.id);
   if(type==="kit" || type==="pairCare") for(const c of s.cats) if(c.love) petSteps.delete(c.id);
   if(type==="kit") notify("All cats have been fed and petted.");
   if(type==="buy" && key==="room") notify(roomName(s.roomCount)+" is open!");
   save();
   render();
-  if(result.visit) showVisit(result.visit);
+  if(result.visits) showVisits(result.visits);
   if(result.matched) notify("You reached your breeding goal!");
   if(result.awards.length) achievementChime();
   for(const i of result.awards) notify(achievements[i][0],true);

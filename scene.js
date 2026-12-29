@@ -3,10 +3,12 @@
 // Four cats in front, five in the middle, four behind and two on the furniture.
 const slots=[[32,65],[68,65],[42,84],[24,82],[76,82],[50,62],[13,65],[87,65],
   [36,44],[64,44],[58,84],[9,45],[91,45]];
+const guestSlots=[[32,68],[68,68],[42,84],[24,84],[76,84],[50,68],[13,65],[87,65],
+  [27,52],[73,52],[58,84],[9,45],[91,45]];
 const localSeat=c=>c.seat%roomSize;
-function home(c,now,compact) {
+function home(c,now,compact,withGuests=false) {
   const seat=localSeat(c);
-  if(seat<slots.length) return slots[seat];
+  if(seat<slots.length) return (withGuests?guestSlots:slots)[seat];
   const target=roomSeats(roomOf(c))[seat-slots.length];
   return [target.x/9.6,target.y/5.7-widthFor(c,now,compact)*.45*960/570];
 }
@@ -15,7 +17,7 @@ const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>1-(1-clamp(t))**2;
 const widthFor=(c,now,compact=false)=>compact?(adult(c,now)?13.6:9.52):(adult(c,now)?17:11.9);
 const ballHome=[54,92];
-const eatingMs=2000, pettingMs=1250;
+const eatingMs=2000, pettingMs=1250, walkMs=540;
 const activityLabel={food:"Eating…",love:"Enjoying pets…",play:"Playing…"};
 class RoomActivity {
   constructor(random=Math.random) {
@@ -27,6 +29,7 @@ class RoomActivity {
     this.clear();
   }
   interval(min,max) { return 1000*(min+(max-min)*this.random()); }
+  home(c,now) { return home(c,now,this.compact,this.withGuests); }
   clear() {
     this.actions=new Map();
     this.reserved=new Set();
@@ -51,15 +54,21 @@ class RoomActivity {
     return this.carePhase(id,now)?.type ||
       (this.run && (this.run.id===id || this.run.passes?.some(p=>p.id===id))?"play":"");
   }
-  beginCare(id,types,now,hold=false,stationary=false) {
+  beginCare(id,types,now,hold=false,stationary=false,guestX=null) {
     if(!types.length || this.busy(id,now)) return false;
-    // The shared bowl can only host one cat; other diners eat at their own spot.
-    stationary ||= [...this.care.keys()].some(other=>this.carePhase(other,now)?.type==="food");
+    // Reserve the shared bowl even while the first cat is still being petted.
+    const bowlTaken=types.includes("food") && [...this.care.values()].some(phases=>phases.some(p=>
+      p.type==="food" && p.until>now && !p.portable));
     let end=now;
     this.care.set(id,types.map(type=>{
       const start=end;
       end=hold?Infinity:end+(type==="food"?eatingMs:pettingMs);
-      return {type,start,until:end,stationary};
+      const portable=type==="food" && (stationary || bowlTaken);
+      let target=null;
+      if(type==="love" && guestX!==null) target=[guestX/9.6+2,49];
+      if(type==="food" && !portable) target=[13,75];
+      if(portable && guestX!==null) target=[guestX/9.6,77];
+      return {type,start,until:end,guestX,target,portable,returnHome:type===types.at(-1)};
     }));
     return true;
   }
@@ -78,8 +87,8 @@ class RoomActivity {
       const phase=this.carePhase(c.id,now),a=this.actions.get(c.id);
       if(phase) {
         if(a?.phase!==phase) {
-          const from=this.position(c,now);
-          this.actions.set(c.id,{type:phase.type,phase,from,start:this.time-(now-phase.start),until:Infinity,instant:state.reduced||phase.stationary});
+          const from=a?.phase?.target||this.position(c,now);
+          this.actions.set(c.id,{type:phase.type,phase,from,start:this.time-(now-phase.start),until:Infinity,instant:state.reduced});
         }
         // Translate real-time expiry into the animation clock for the walking pose.
         this.actions.get(c.id).until=this.time+phase.until-now;
@@ -99,15 +108,18 @@ class RoomActivity {
     const result=act(state,action,now);
     if(!result) return null;
     if(type==="care" && !petHold) this.beginCare(id,[key],now);
-    if(result.visit) {
-      const {cat,fed,petted}=result.visit;
-      this.beginCare(cat.id,[...(fed?["food"]:[]),...(petted?["love"]:[])],now);
+    if(result.visits) {
+      const seats=guestSeats[regularCount(state)];
+      for(const {cat,slot,fed,petted} of result.visits) {
+        this.beginCare(cat.id,[...(petted?["love"]:[]),...(fed?["food"]:[])],now,false,false,seats[slot]);
+      }
     }
     for(const [id,types] of plans) this.beginCare(id,types,now,false,true);
     return result;
   }
-  arrange(cats) {
-    this.compact=cats.some(c=>localSeat(c)>=6);
+  arrange(cats,withGuests=false) {
+    this.withGuests=withGuests;
+    this.compact=withGuests || cats.some(c=>localSeat(c)>=6);
     this.reserved=new Set(cats.map(c=>localSeat(c)-slots.length).filter(i=>i>=0));
     for(const [id,a] of this.actions) if(this.reserved.has(a.seat)) this.actions.delete(id);
   }
@@ -153,7 +165,7 @@ class RoomActivity {
     }
     if(fast && !reduced && this.random()<.2) {
       const nearby=ready.find(p=>adult(p,now) && !this.actions.has(p.id) &&
-        this.time-(this.startled.get(p.id)??-Infinity)>=60000 && Math.abs(home(p,now,this.compact)[0]-start[0])<35);
+        this.time-(this.startled.get(p.id)??-Infinity)>=60000 && Math.abs(this.home(p,now)[0]-start[0])<35);
       if(nearby) {
         this.startled.set(nearby.id,this.time);
         this.actions.set(nearby.id,{type:"startled",start:this.time,until:this.time+760});
@@ -172,13 +184,13 @@ class RoomActivity {
       const relay=remaining.length && r.passes.length+1<limit;
       const to=relay?[50+dir*(18+this.random()*15),74+this.random()*14]:[50+dir*this.random()*20,91];
       const duration=relay?800+this.random()*250:1150;
-      const start=player===first?r.start:home(player,now,this.compact);
+      const start=player===first?r.start:this.home(player,now);
       if(player) this.actions.delete(player.id);
       r.passes.push({id:player?.id,start,at,dir,from,to,duration,hop:player && !adult(player,now)?11:5});
       at+=duration;
       if(!relay) break;
       // Prefer a receiver near the landing spot. Each cat gets one turn.
-      remaining.sort((a,b)=>Math.abs(home(a,now,this.compact)[0]-to[0])-Math.abs(home(b,now,this.compact)[0]-to[0]));
+      remaining.sort((a,b)=>Math.abs(this.home(a,now)[0]-to[0])-Math.abs(this.home(b,now)[0]-to[0]));
       player=remaining.shift();
       from=to;
       dir=-dir;
@@ -192,7 +204,7 @@ class RoomActivity {
     return r.passes.find(p=>p.id===id && elapsed>=p.at-650 && elapsed<=p.at+740);
   }
   position(c,now) {
-    const [x,y]=home(c,now,this.compact),a=this.actions.get(c.id);
+    const [x,y]=this.home(c,now),a=this.actions.get(c.id);
     const run=this.run;
     const pass=this.swat(c.id);
     if(pass) {
@@ -219,9 +231,12 @@ class RoomActivity {
     }
     if(!a) return [x,y];
     const elapsed=this.time-a.start;
-    if(a.type==="food" && !a.instant) {
-      const t=ease(Math.min(1,elapsed/540,(a.until-this.time)/540));
-      return [lerp(a.from[0],13,t),lerp(a.from[1],75,t)-Math.sin(t*Math.PI)*4];
+    if(a.phase?.target && !a.instant) {
+      const [tx,ty]=a.phase.target;
+      const returning=a.phase.returnHome && this.time>a.until-walkMs;
+      const t=ease(returning?(a.until-this.time)/walkMs:elapsed/walkMs);
+      const [sx,sy]=returning?[x,y]:a.from;
+      return [lerp(sx,tx,t),lerp(sy,ty,t)-Math.sin(t*Math.PI)*4];
     }
     if(a.type==="startled") return [x,y-Math.sin(elapsed/760*Math.PI)*4];
     if(a.seat===undefined) return [x,y];
@@ -304,7 +319,7 @@ const activity=new RoomActivity();
 let viewKey="",sceneRoom=0,lastFrame=null,frameId=null;
 function stopScene() {
   activity.clear();
-  activity.arrange(roomCats(s));
+  activity.arrange(roomCats(s),s.owned.includes("regulars"));
   lastFrame=null;
   if(frameId!==null) cancelAnimationFrame(frameId);
   frameId=null;
@@ -330,14 +345,15 @@ function renderScene() {
     if(!s.reduced) $("scene").classList.add("arrive");
     $("visitor").replaceChildren();
   }
-  const key=[s.currentRoom,total(s),s.owned.join(),s.active.join(),s.sky,s.rail.join()].join("/");
+  const key=[s.currentRoom,total(s),s.owned.join(),s.active.join(),s.sky,s.rail.join(),regulars(s).join()].join("/");
   if(viewKey!==key) {
     if(!change) $("scene").classList.remove("arrive");
     $("view").innerHTML=cafe(s);
     viewKey=key;
   }
   const cats=roomCats(s);
-  activity.arrange(cats);
+  activity.arrange(cats,s.owned.includes("regulars"));
+  $("meals").replaceChildren();
   for(const el of [...$("animals").children]) if(!cats.some(c=>el.id==="pet"+c.id)) {
     activity.release(Number(el.id.slice(3)));
     el.remove();
@@ -366,6 +382,7 @@ function paintScene() {
   const now=Date.now();
   activity.syncCare(s,now);
   syncCareControls(now);
+  const petting=new Set();
   for(const c of roomCats(s)) {
     const pet=$("pet"+c.id);
     if(!pet) continue;
@@ -376,16 +393,27 @@ function paintScene() {
     const sleep=type==="sleep";
     const [x,y]=activity.position(c,now);
     const width=widthFor(c,now,activity.compact);
-    const art=[field(c.g),c.wear,c.name,sleep,type==="food",type==="food" && a.instant].join("/");
+    const localMeal=type==="food" && (a.instant || !a.phase.target);
+    const visiting=a?.phase?.guestX!=null && !a.instant;
+    const walking=visiting && (activity.time-a.start<walkMs ||
+      a.phase.returnHome && a.until-activity.time<walkMs);
+    if(visiting && type==="love" && !walking) petting.add(a.phase.guestX);
+    const meal=activity.care.get(c.id)?.find(p=>p.portable && p.target);
+    const dish=$("dish"+c.id);
+    if(meal && !s.reduced && !dish) {
+      const [x,y]=meal.target;
+      $("meals").insertAdjacentHTML("beforeend",`<div id="dish${c.id}" style="left:${x+4}%;top:${y+9}%">${svg("0 0 48 48",bowl(true))}</div>`);
+    } else if(dish && (!meal || s.reduced)) dish.remove();
+    const art=[field(c.g),c.wear,c.name,sleep,type==="food",localMeal].join("/");
     if(pet.dataset.art!==art) {
       pet.dataset.art=art;
-      pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear):portrait(c,true)}<span class="prop">${type==="food" && a.instant?svg("0 0 48 48",bowl(true)):""}</span>
+      pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear):portrait(c,true)}<span class="prop">${localMeal?svg("0 0 48 48",bowl(true)):""}</span>
         <span class="reaction">${icon(type==="food"?"mad":"love")}</span></span><span class="nameTag">${label(c)}</span>`;
     }
     const contact=pass || (sprint?run:null);
     const elapsed=contact?activity.time-run.at-(pass?.at??run.contact):0;
     const pose=contact?(run.reduced || Math.abs(elapsed)<140?"pawing":elapsed< -470?"crouch":"running"):type;
-    const cls="pet habit"+c.id%3+" "+pose+(type==="food" && a.instant?" local-meal":"")+(selected===c.id?" chosen":"");
+    const cls="pet habit"+c.id%3+" "+pose+(localMeal?" local-meal":"")+(walking?" walking":"")+(selected===c.id?" chosen":"");
     if(pet.className!==cls) pet.className=cls;
     if(pet.style.left!==x+"%") pet.style.left=x+"%";
     if(pet.style.top!==y+"%") pet.style.top=y+"%";
@@ -397,6 +425,7 @@ function paintScene() {
     const direction=contact && !run.reduced?contact.dir:1;
     if(pet.style.getPropertyValue("--face")!==String(direction)) pet.style.setProperty("--face",direction);
   }
+  guestSeats[regularCount(s)].forEach((x,slot)=>$("regular"+slot)?.classList.toggle("petting",petting.has(x)));
   const ball=$("toy").firstElementChild;
   if(ball) {
     ball.style.left=activity.ball[0]+"%";

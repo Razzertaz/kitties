@@ -9,7 +9,9 @@ const visitMs=10000, standardPay=10;
 const items={
   brush:["Grooming Brush",44,"Fill all of a cat's hearts with one tap."],
   ball:["Yarn Ball",48,"Tap to start a passing game. Kittens love to pounce!"],
-  regulars:["Café Regulars",150,"Every 10s a guest feeds and pets one cat, starting in this room.",8],
+  regulars:["Café Regulars",150,"Seat one guest. Every 10s they pet and feed one cat, starting in this room.",8],
+  regulars2:["Second Guest",250,"Seat two guests. Each cares for a different cat every 10s.",8,"regulars"],
+  regulars3:["Third Guest",400,"Seat three guests. Each cares for a different cat every 10s.",8,"regulars2"],
   tray:["Pair Care Tray",140,"Feed and pet both parents.",8,"brush"],
   bench:["Window Bench",270,"Add a window perch and unlock rooms with 15 spaces each.",16],
   basket:["Large Basket",540,"Welcome up to three kittens at a time.",24],
@@ -348,6 +350,12 @@ function activeGuests(s) {
     return id;
   });
 }
+const regularUpgrades=["regulars","regulars2","regulars3"];
+const regularCount=s=>regularUpgrades.filter(key=>s.owned.includes(key)).length;
+function regulars(s) {
+  const count=regularCount(s);
+  return count?activeGuests(s).slice(0,count):[];
+}
 function offers(s,c) {
   return activeGuests(s).map(guest=>({guest,step:steps(s,guest)}))
     .filter(({guest,step})=>matches(c,s.guests[guest].requests[step]))
@@ -450,12 +458,16 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
   const c=byId(s,id),a=byId(s,action.a),b=byId(s,action.b);
   switch(type) {
     case "visit": {
-      if(!s.owned.includes("regulars")) return null;
+      const guests=regulars(s);
+      if(!guests.length) return null;
       const eligible=c=>missingCare(c) && !action.skip?.includes(c.id);
-      const cat=roomCats(s).find(eligible)||s.cats.find(eligible);
-      if(!cat) return null;
-      const fed=careFor(s,cat,"food"),petted=careFor(s,cat,"love");
-      return {...finish(s,now),visit:{cat,fed,petted}};
+      const targets=[...roomCats(s),...s.cats.filter(cat=>roomOf(cat)!==s.currentRoom)].filter(eligible);
+      const visits=targets.slice(0,guests.length).map((cat,slot)=>{
+        const petted=careFor(s,cat,"love"),fed=careFor(s,cat,"food");
+        return {cat,guest:guests[slot],slot,petted,fed};
+      });
+      if(!visits.length) return null;
+      return {...finish(s,now),visits,visit:visits[0]};
     }
     case "care":
       if(!c || !["food","love"].includes(key)) return null;

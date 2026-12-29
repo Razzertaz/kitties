@@ -383,9 +383,36 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   position:absolute;display:flex;align-items:center;gap:7px;pointer-events:none;
   background:var(--light);color:var(--green);border:1px solid #d5ad85;box-shadow:0 3px 6px #372b3e30;border-radius:24px;
 }
-#visitor:not(:empty) {left:2%;top:3%;z-index:210;font-size:clamp(11px,2cqw,16px);max-width:93%;padding:4px 12px 4px 5px}
+#visitor:not(:empty) {left:2%;top:2%;z-index:210;font-size:clamp(10px,1.7cqw,16px);max-width:96%;padding:3px 8px;align-items:flex-start}
+#visitor>div {display:flex;align-items:center;gap:4px;min-width:0}
+#visitor>div+div {border-left:1px solid var(--line);padding-left:6px}
+#visitor>div:only-child {max-width:100%}
 #visitor span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#visitor svg {width:clamp(28px,6cqw,54px);animation:wave .5s ease-out}
+#visitor svg {width:clamp(20px,4cqw,38px);flex:none;animation:wave .5s ease-out}
+.regular .coffee {animation:sip 7s ease-in-out infinite}
+#regular1 .coffee {animation-delay:-2.3s}
+#regular2 .coffee {animation-delay:-4.6s}
+@keyframes sip {
+  0%,65%,100% {transform:translate(0,0)}
+  75%,88% {transform:translate(9px,-32px)}
+}
+.regular.petting .coffee {animation:none}
+.regular .stroking,.regular.petting .guest-arm {display:none}
+.regular.petting .stroking {display:block;transform-origin:34px 140px;animation:strokeCat .35s ease-in-out infinite alternate}
+@keyframes strokeCat {
+  from {transform:rotate(6deg)}
+  to {transform:rotate(-5deg)}
+}
+.pet.walking .actor,.pet.walking .cat {animation:none}
+.pet.walking .foot {animation:step .22s infinite alternate}
+.pet.walking .foot+.foot {animation-delay:-.22s}
+.pet.walking .reaction,.pet.walking .prop {display:none!important}
+.pet.walking .eye {display:block}
+.pet.walking .closed {display:none}
+#meals>div {position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:201;width:8cqw}
+#meals svg {width:100%}
+.pet.food:not(.local-meal) .nameTag {bottom:90%}
+.pet.love .nameTag {bottom:-9%}
 @keyframes wave {from {transform:rotate(-14deg) scale(.5)}}
 .carePop {top:20%;left:61%;padding:5px 10px;font-size:14px;white-space:nowrap;font-weight:bold;animation:happy 1.25s both}
 .carePop svg {width:22px}

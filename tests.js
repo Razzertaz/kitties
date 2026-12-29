@@ -828,22 +828,61 @@ test("Care locks are per cat and survive scene changes",()=>{
   expect(!room.beginCare(1,["love"],clock+3549,true));
   expect(room.beginCare(1,["love"],clock+3550,true));
 });
-test("Guests skip busy cats and sequence food before petting",()=>{
+test("Guests skip busy cats and pet before feeding",()=>{
   const s=bigCafe(3),room=new RoomActivity();
   action(s,"buy",{key:"regulars"});
   expect(room.beginCare(1,["love"],clock,true));
   expect(room.perform(s,{type:"visit"},clock).visit.cat.id===2);
-  equal(room.busy(2,clock),"food");
-  equal(room.busy(2,clock+1999),"food");
+  equal(room.busy(2,clock),"love");
+  equal(room.busy(2,clock+1249),"love");
   room.clear();
-  room.syncCare(s,clock+2000);
-  equal(room.actions.get(2).type,"love");
-  equal(room.busy(2,clock+3249),"love");
+  room.syncCare(s,clock+1250);
+  equal(room.actions.get(2).type,"food");
+  equal(room.busy(2,clock+3249),"food");
   equal(room.busy(2,clock+3250),"");
   expect(room.perform(s,{type:"visit"},clock+100).visit.cat.id===3);
   unchanged(s,()=>room.perform(s,{type:"visit"},clock+101));
   room.finishPet(1,clock+200);
   expect(room.perform(s,{type:"visit"},clock+1450).visit.cat.id===1);
+});
+test("Guest upgrades unlock in order and survive a save round trip",()=>{
+  const s=bigCafe(5);
+  unchanged(s,()=>action(s,"buy",{key:"regulars2"}));
+  for(const [slot,key] of regularUpgrades.entries()) {
+    expect(action(s,"buy",{key}));
+    equal(regulars(s),activeGuests(s).slice(0,slot+1));
+    equal(decode(JSON.stringify(s),clock),s);
+    unchanged(s,()=>action(s,"buy",{key}));
+  }
+  const room=new RoomActivity();
+  const visits=room.perform(s,{type:"visit"},clock).visits;
+  equal(visits.map(v=>[v.guest,v.cat.id]),[[0,1],[1,2],[2,3]]);
+  equal([s.food,s.love],[3,3]);
+  room.frame(s,clock+540,540);
+  const seats=guestSeats[3];
+  for(const {cat,slot} of visits) {
+    equal(room.position(cat,clock+540),[seats[slot]/9.6+2,49]);
+  }
+  room.frame(s,clock+1250,710);
+  for(const {cat,slot} of visits) {
+    equal(room.position(cat,clock+1250),[seats[slot]/9.6+2,49]);
+  }
+  room.frame(s,clock+1790,540);
+  equal(room.position(visits[0].cat,clock+1790),[13,75]);
+  equal(new Set(visits.map(v=>room.position(v.cat,clock+1790).join())).size,3);
+  equal(room.perform(s,{type:"visit"},clock+10000).visits.length,2);
+});
+test("Guests only perform missing care and respect reduced motion",()=>{
+  const s=bigCafe(3),room=new RoomActivity();
+  for(const key of regularUpgrades) action(s,"buy",{key});
+  action(s,"care",{id:1,key:"food"});
+  action(s,"care",{id:2,key:"love"});
+  s.reduced=true;
+  room.perform(s,{type:"visit"},clock);
+  room.frame(s,clock+600,600);
+  equal(s.cats.map(c=>room.busy(c.id,clock+600)),["love","food","love"]);
+  for(const cat of s.cats) equal(room.position(cat,clock+600),home(cat,clock,false));
+  equal([s.food,s.love],[3,3]);
 });
 test("Rallies reserve every participant without blocking other cats",()=>{
   const s=bigCafe(10),room=new RoomActivity(()=>.6);
