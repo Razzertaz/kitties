@@ -129,7 +129,7 @@ function addBase(s,base,sex,now) {
   return c;
 }
 function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
-  const s={version:2,roomSize,seed,start:now,nextId:1,coins:30,target:null,wonAt:null,cats:[],album:{},
+  const s={version:2,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
@@ -176,7 +176,7 @@ function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
     s.born++;
     babies.push({cat,fresh:register(s,cat,now)});
   }
-  if(before && !s.album[s.target]) {
+  if(before && (s.targetSticky || !s.album[s.target])) {
     for(const baby of babies) {
       const pair=bestPair(grown,s.target,baby.cat,now);
       if(pair && pair.count>before.count) baby.tip={partner:pair.a.name,from:before.count,to:pair.count};
@@ -224,6 +224,8 @@ function decode(raw,now=Date.now()) {
       }
       data.roomSize=roomSize;
     }
+    // Older v2 saves only supported goals for missing album entries.
+    if(data.version===2 && data.targetSticky===undefined) data.targetSticky=false;
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
@@ -443,9 +445,14 @@ function finish(s,now,babies=[]) {
     if(parts(field(c.g))[0]===3) values[6]=[1,1];
   }
   result.awards=grantAwards(s,now,values);
-  if(s.target!==null && s.album[s.target]) {
-    result.matched=true;
-    s.target=null;
+  if(s.target!==null) {
+    if(s.targetSticky) {
+      // Only a matching litter counts as a repeat, not an already collected photo.
+      result.matched=babies.some(({cat})=>field(cat.g)===s.target);
+    } else if(s.album[s.target]) {
+      result.matched=true;
+      s.target=null;
+    }
   }
   if(total(s)===fields.length && s.wonAt===null) {
     s.wonAt=now;
@@ -517,8 +524,9 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       if(!adopt(s,c,now,guest,step)) return null;
       break;
     case "target":
-      if(!fields.includes(id) || s.album[id] || s.target===id) return null;
+      if(!fields.includes(id) || s.target===id) return null;
       s.target=id;
+      s.targetSticky=!!s.album[id];
       break;
     case "room": case "move":
       if(!natural(room) || room<1 || room>s.roomCount) return null;
@@ -600,7 +608,8 @@ function validGame(s,now=Date.now()) {
     !validList(s.usedNames,namePool(s.seed)) || s.nameIndex>namePool(s.seed).length || s.usedNames.length>s.nameIndex) return false;
   if(!Object.entries(s.album).every(([key,p])=>p && validGenes(p.g) && String(field(p.g))===key && validName(p.name) && time(p.at) && (p.depth===undefined || natural(p.depth))) ||
     !s.album[baseFields[0]] || !s.album[baseFields[1]] ||
-    s.target!==null && (!fields.includes(s.target) || s.album[s.target]) ||
+    typeof s.targetSticky!=="boolean" ||
+    (s.target===null?s.targetSticky:!fields.includes(s.target) || !!s.album[s.target]!==s.targetSticky) ||
     !Object.entries(s.awards).every(([k,v])=>achievements.some((_,i)=>awardId(i)===k) && time(v)) ||
     (total(s)===fields.length?!time(s.wonAt) || !s.awards["17"]:s.wonAt!==null || s.awards["17"])) return false;
   if(!s.cats.every(c=>validCat(c,s,now)) || !Object.keys(sexNames).every(sex=>adults(s,now).some(c=>c.sex===sex)) ||

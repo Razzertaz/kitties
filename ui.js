@@ -279,7 +279,10 @@ function showPhoto(id) {
   const c=s.album[id];
   const {cost,depth,reason}=albumOffer(s,id);
   showDialog(detail,heading(label(c),`<div class="center">${portrait(c)}<p>#${id+1} · ${description(id)}</p>${geneRow(c)}
-    <p>First photo · ${new Date(c.at).toLocaleString("en-US")}</p><p>Breeding depth · ${depth} · ${price(s.coins)} available</p><p>Buy an adult cat with the exact genes in this photo.</p>${btn("buyAlbum "+id+" male","Buy Male · "+price(cost),"primary",!!reason)} ${btn("buyAlbum "+id+" female","Buy Female · "+price(cost),"primary",!!reason)}<p>${reason}</p></div>`,"detailTitle"));
+    <p>First photo · ${new Date(c.at).toLocaleString("en-US")}</p>
+    ${btn("target "+id,s.target===id?"View Breeding Goal":"Set Breeding Goal","primary")}
+    <p>Breed this coat again. Your goal stays selected until you choose another.</p>
+    <p>Breeding depth · ${depth} · ${price(s.coins)} available</p><p>Buy an adult cat with the exact genes in this photo.</p>${btn("buyAlbum "+id+" male","Buy Male · "+price(cost),"primary",!!reason)} ${btn("buyAlbum "+id+" female","Buy Female · "+price(cost),"primary",!!reason)}<p>${reason}</p></div>`,"detailTitle"));
 }
 
 function recommendation() {
@@ -341,7 +344,7 @@ function breeding() {
       <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}"><div class="${s.album[id]?"":"silhouette"}">${cat(id)}</div>
         <strong>${percent(counts[id])} ${s.album[id]?"":"· Missing"}</strong><span>#${id+1} · ${description(id)}</span></div>`).join("")}</div>`;
   }
-  return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${guide()}`:""}
+  return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${s.targetSticky?"<p>Repeat goal · stays selected until you choose another.</p>":""}${guide()}`:""}
     <div class="parents">${parents}</div>
     <div class="actions">
       ${s.owned.includes("tray")?btn("pairCare","Care for Pair","",!!pairActivityError(now)||!valid||!missingCare(a)&&!missingCare(b)):""}
@@ -562,7 +565,7 @@ function dispatch(action,petHold=false) {
   const result=activity.perform(s,action,Date.now(),petHold);
   if(!result) return false;
   const {type,id,key,guest,step}=action;
-  if(!["room","move","target","hints","motion","ball","ballColor","sky","decorate","journal","forget","rail"].includes(type)) bestCache=null;
+  if(!["room","move","hints","motion","ball","ballColor","sky","decorate","journal","forget","rail"].includes(type)) bestCache=null;
   if(["room","move","adopt","motion","ball"].includes(type)) {
     cancelPet();
     stopScene();
@@ -596,7 +599,7 @@ function dispatch(action,petHold=false) {
   save();
   render();
   if(result.visits) showVisits(result.visits);
-  if(result.matched) notify("You reached your breeding goal!");
+  if(result.matched) notify(s.targetSticky?"A kitten matches your breeding goal!":"You reached your breeding goal!");
   if(result.awards.length) achievementChime();
   for(const i of result.awards) notify(achievements[i][0],true);
   if(result.awards.length && allAchievementsEarned(s)) notify("All achievements earned!",true);
@@ -810,7 +813,7 @@ document.addEventListener("click",event=>{
     case "buyAlbum":
       if(dispatch({type,id,sex:extra})) {detail.close();panel.close();}
       break;
-    case "target": showCarriers=false;dispatch({type,id});openPanel("breed");break;
+    case "target": showCarriers=false;dispatch({type,id});detail.close();openPanel("breed");break;
     case "best": {
       const best=recommendation();
       if(best) {pair=orderPair([best.a.id,best.b.id]);renderPanel();}
