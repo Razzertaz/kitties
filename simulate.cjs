@@ -44,7 +44,8 @@ function simulate(options) {
     : ["brush","regulars","tray","bench","basket","regulars2","regulars3","kit"];
   for(let step=0;step<maxSteps;step++) {
     if(total(s)===fields.length && albumAt===null) albumAt=now/1000;
-    if(allAchievementsEarned(s)) { awardsAt=now/1000; break; }
+    if(allAchievementsEarned(s) && awardsAt===null) awardsAt=now/1000;
+    if(goal==="all" && awardsAt!==null && albumAt!==null) break;
     if(goal==="album" && albumAt!==null) break;
     for(const key of priority) {
       if(["regulars2","regulars3","kit"].includes(key)&&!s.owned.includes("basket")) continue;
@@ -138,7 +139,7 @@ function stats(values) {
     mean:a.reduce((x,y)=>x+y,0)/a.length,p90:q(.9),max:a[a.length-1]};
 }
 function main(args) {
-  const defaults={runs:100,seed:123,pace:2500,strategy:"balanced",goal:"album",maxSteps:3500,priceScale:1,timeScale:1};
+  const defaults={runs:100,seed:123,pace:2500,strategy:"balanced",goal:"all",maxSteps:3500,priceScale:1,timeScale:1};
   const names={"runs":"runs","seed":"seed","pace":"pace","strategy":"strategy","goal":"goal","max-steps":"maxSteps","price-scale":"priceScale","time-scale":"timeScale"};
   let json=false;
   for(let i=0;i<args.length;i++) {
@@ -156,7 +157,7 @@ function main(args) {
     const summarize=key=>stats(results.map(r=>r[key]));
     const keys=[...new Set(results.flatMap(r=>Object.keys(r.purchases)))];
     groups.push({strategy,runs:results.length,album:summarize("albumAt"),allAchievements:summarize("awardsAt"),
-      births:summarize("born"),adoptions:summarize("adopted"),litters:summarize("litters"),earned:summarize("earned"),spent:summarize("spent"),
+      achievementCounts:summarize("achievements"), missingAchievements:Object.fromEntries([...new Set(results.flatMap(r=>r.missingAchievements))].map(name=>[name,results.filter(r=>r.missingAchievements.includes(name)).length])), births:summarize("born"),adoptions:summarize("adopted"),litters:summarize("litters"),earned:summarize("earned"),spent:summarize("spent"),
       purchases:Object.fromEntries(keys.map(k=>[k,stats(results.map(r=>r.purchases[k]))])),results});
   }
   if(json) console.log(JSON.stringify({options:defaults,groups},null,2));
