@@ -50,11 +50,19 @@ header {margin-bottom:24px;flex-wrap:wrap}
 .harbor {width:100%;height:100%}
 #view,#animals {position:absolute;inset:0}
 #profile {padding:clamp(16px,1.8vw,28px);display:flex;flex-direction:column;justify-content:center;text-align:center;gap:12px;min-width:0}
-.profileTop {text-align:left}
+.profileTop {flex-direction:column;justify-content:center;gap:4px;container-type:inline-size}
+#profile .profileTop h2 {
+  width:100%;height:38px;line-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:clamp(18px,calc(158cqw / var(--chars)),32px);
+}
+.profileTop .age {max-width:100%;font-size:13px;font-variant-numeric:tabular-nums;padding:4px 12px}
+.profileTop .rest:not(:empty) {display:inline}
+.profileTop .rest:not(:empty)::before {content:" · "}
 .age {flex-shrink:0;background:#f8e6c6;padding:6px 12px;border-radius:24px;font-size:14px;font-weight:bold}
-.portrait {display:flex;justify-content:center;background:radial-gradient(ellipse,#ffe2bb 0%,#fff2dc 50%,transparent 71%)}
-.portrait svg {width:clamp(145px,15vw,205px)}
+.portrait {position:relative;display:flex;justify-content:center;background:radial-gradient(ellipse,#ffe2bb 0%,#fff2dc 50%,transparent 71%)}
+.portrait>.cat {width:clamp(145px,15vw,205px)}
 .traits {font-weight:bold;font-size:15px}
+#profile .habit,#profile .traits {min-height:2lh;align-content:center;text-wrap:balance}
 .genes {display:flex;gap:5px;justify-content:center}
 .genes span {padding:5px 0;min-width:0;flex:1;background:#f7ebd8;border:1px solid #ead4b8;border-radius:9px;font:700 17px/1.4 monospace;text-align:center}
 .care,.parents {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -123,7 +131,7 @@ dialog::backdrop {background:#3022388c;backdrop-filter:blur(4px)}
 .win button,#confirm button {margin:6px}
 table {border-collapse:collapse;width:100%;font-size:14px}
 td,th {border:1px solid var(--line);padding:8px}
-#notice:not(:empty) {position:fixed;z-index:12;bottom:16px;left:50%;transform:translateX(-50%);background:var(--plum);color:white;border-radius:18px;padding:12px 18px;pointer-events:none;text-align:center;max-width:92vw}
+#notice:not(:empty) {position:fixed;z-index:300;bottom:16px;left:50%;transform:translateX(-50%);background:var(--plum);color:white;border-radius:18px;padding:12px 18px;pointer-events:none;text-align:center;max-width:92vw}
 #notice:empty {display:none}
 
 @media (max-width:1100px) {
@@ -147,7 +155,7 @@ td,th {border:1px solid var(--line);padding:8px}
   .layout {display:flex;flex-direction:column;gap:12px}
   #scene {width:100%;border-width:3px}
   #profile {padding:14px 18px;gap:8px}
-  .portrait svg {width:140px}
+  .portrait>.cat {width:140px}
   .habit {min-height:0}
   #menu {order:1}
   #advice {order:2}
@@ -185,7 +193,7 @@ td,th {border:1px solid var(--line);padding:8px}
 
 @media (min-width:1101px) {
   #profile {gap:9px;padding:20px 24px}
-  .portrait svg {width:clamp(152px,13vw,184px)}
+  .portrait>.cat {width:clamp(152px,13vw,184px)}
   .habit {min-height:0}
   #scene {align-self:center}
 }
@@ -243,7 +251,7 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .tile select {max-width:100%;font-size:14px}
 .product>svg {width:90px}
 .product button {max-width:100%}
-#profile .portrait svg {width:clamp(128px,12vw,175px)}
+#profile .portrait>.cat {width:clamp(128px,12vw,175px)}
 #menu button {padding:8px}
 #menu button:first-child {white-space:nowrap}
 #menu svg {width:27px}
@@ -258,7 +266,7 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   background:transparent;transform:translate(-50%,-50%)
 }
 .actor {display:block;width:var(--width);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
-.actor>.cat {width:100%;overflow:visible}
+.actor>.cat {width:100%;overflow:visible;scale:var(--face,1) 1}
 .actor .eye {transform-origin:center;transform-box:fill-box;animation:blink 7s var(--delay) infinite}
 @keyframes blink {0%,96%,100% {transform:scaleY(1)} 98% {transform:scaleY(.08)}}
 .actor .tail {transform-origin:117px 170px;animation:tail 13s var(--delay) infinite}
@@ -289,13 +297,24 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .pet.habit2 .prop {inset:83% 5% 1%;background:#65ac9e;border-radius:48%;border:2px solid #366962;z-index:-1}
 .pet.habit2.habit .foot+.foot {transform:translateY(-5px)}
 .pet.startled .eye {transform:scale(1.2);animation:none}
-.pet.pawing .foot+.foot {transform:translateY(-18px) rotate(-8deg)}
+.pet.pawing .foot+.foot {transform-origin:100px 137px;transform:rotate(-60deg)}
+.pet.crouch .cat {transform-origin:50% 92%;transform:scale(1.09,.79)}
+.pet.running .cat {animation:bound .24s ease-in-out infinite alternate;transform-origin:50% 90%}
+@keyframes bound {to {transform:rotate(5deg) scale(1.04,.94)}}
+.pet.pawing,.pet.crouch {z-index:176!important}
+.pet.crouch .nameTag {display:none}
+.rally {position:absolute;bottom:85%;left:50%;font:bold clamp(14px,3cqw,26px) Georgia,serif;color:#fff4af;
+  text-shadow:1px 2px 3px #442739,-1px -1px 2px #442739;pointer-events:none;animation:rally .74s both}
+@keyframes rally {0% {transform:scale(.4)} 30% {transform:translateY(-25%) scale(1.2)} 100% {transform:translateY(-65%);opacity:0}}
+.yarn::before {content:"";position:absolute;inset:79% 15% 6%;background:#36283a38;border-radius:50%}
 .yarn {width:6.5%;z-index:180}
 .yarn svg {width:6.5cqw;position:absolute;left:50%;top:50%;translate:-50% -50%}
 .reduced * {transition:none!important;animation:none!important}
 .reduced .pet.love .tail {transform:none}
-#scene.arrive #view {animation:roomIn .17s ease-out}
-@keyframes roomIn {from {transform:translateX(2%);opacity:.65}}
+#scene.arrive .pan {animation:panView .45s ease-out}
+@keyframes panView {from {translate:calc(var(--direction) * var(--drift)) 0}}
+#scene.arrive #animals {animation:roomIn .28s ease-out}
+@keyframes roomIn {from {transform:translateX(calc(var(--direction) * 3%));opacity:.5}}
 @media(max-width:1100px) {
   .bases {grid-template-columns:repeat(3,minmax(0,1fr))}
   #menu button {font-size:15px}
@@ -308,7 +327,7 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   .identity h1 {font-size:27px}
   #menu button {font-size:12px;padding:5px 1px}
   .product>svg {width:68px}
-  #profile .portrait svg {width:140px}
+  #profile .portrait>.cat {width:140px}
   .care button {font-size:14px;gap:5px}
   .heartSteps svg {width:14px}
   .genes span {font-size:14px}
@@ -334,8 +353,6 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .pet .nameTag {pointer-events:none}
 .pet.chosen {z-index:150!important}
 .pet.running {z-index:175!important}
-#scene.arrive #view {animation-duration:.16s}
-.reduced #scene.arrive #view {animation:none}
 .pet.running .nameTag,.pet.pawing .nameTag {display:none}
 .pet.love .actor .cat {transform-origin:center 85%}
 .pet.love .actor .cat .closed {display:block}
@@ -361,3 +378,35 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 #notice.achievement-notice span {font-size:20px;font-weight:700}
 @keyframes achievement-in {from {opacity:0;transform:translate(-50%,-12px)} to {opacity:1;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce) {#notice.achievement-notice:not(:empty) {animation:none}}
+
+#visitor:not(:empty),.carePop {
+  position:absolute;display:flex;align-items:center;gap:7px;pointer-events:none;
+  background:var(--light);color:var(--green);border:1px solid #d5ad85;box-shadow:0 3px 6px #372b3e30;border-radius:24px;
+}
+#visitor:not(:empty) {left:2%;top:3%;z-index:210;font-size:clamp(11px,2cqw,16px);max-width:93%;padding:4px 12px 4px 5px}
+#visitor span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#visitor svg {width:clamp(28px,6cqw,54px);animation:wave .5s ease-out}
+@keyframes wave {from {transform:rotate(-14deg) scale(.5)}}
+.carePop {top:20%;left:61%;padding:5px 10px;font-size:14px;white-space:nowrap;font-weight:bold;animation:happy 1.25s both}
+.carePop svg {width:22px}
+@keyframes happy {0% {transform:scale(.6);opacity:0} 20% {transform:translateY(-18%) scale(1.12)} 78% {opacity:1} 100% {transform:translateY(-80%);opacity:0}}
+.portrait:has(.carePop) .closed,.pet.food .closed {display:block}
+.portrait:has(.carePop) .eye,.pet.food .eye {display:none}
+.portrait:has(.love)>.cat {animation:nuzzle .48s ease-in-out alternate 2;transform-origin:50% 90%}
+@keyframes nuzzle {to {transform:rotate(-6deg) translateY(-4%)}}
+.portrait:has(.food)>.cat,.pet.food .cat {animation:nibble .32s ease-in-out alternate 4;transform-origin:50% 90%}
+@keyframes nibble {to {transform:scaleY(.91) rotate(3deg)}}
+.pet.food .cat {animation-delay:.54s}
+.pet.love .reaction,.pet.food .reaction {animation:happy 1s ease-out infinite}
+#petButton:active .heartSteps svg {animation:heartbeat .6s ease-out infinite}
+@keyframes heartbeat {40% {transform:scale(1.22)}}
+#profile .care button {white-space:nowrap;font-size:clamp(13px,1.35vw,16px);gap:4px}
+#profile .heartSteps svg {width:14px}
+@media (max-width:380px) {
+  #profile .traits,#profile .habit {font-size:13px}
+  #profile .care button {font-size:12px}
+  .carePop {left:54%}
+}
+@media (prefers-reduced-motion:reduce) {
+  #scene.arrive .pan,#scene.arrive #animals,.carePop,#visitor svg,.portrait>.cat,#petButton:active .heartSteps svg {animation:none!important}
+}

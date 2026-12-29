@@ -4,6 +4,14 @@
 
 A cozy, browser-based cat breeding and collection game. Care for cats, discover 120 coat combinations through six inherited genes, fulfill guest requests, and expand your harbor café.
 
+## Café tips
+
+- Each room holds 15 cats. The Window Bench unlocks room purchases, up to 10 rooms and 150 cats. Existing saves keep their room assignments.
+- Mothers rest for 20 seconds. Kittens grow up in 60 seconds. Hand-feed a kitten once to take 30 seconds off the timer, even if a guest or the care kit filled its bowl.
+- Café Regulars costs 150 coins at 8 photos. Every 10 seconds in the café or Breeding screen, a guest cares for one cat, prioritizing the current room. Visits pause while the tab is hidden.
+- A standard adoption pays 10 coins. Matching guest requests pay 18, 26 or 36 coins plus a bonus based on the visible coat’s chance from its parents. Each halving of the chance adds 4 coins, rounded to the nearest coin for intermediate chances.
+- Tap the yarn ball to start a rally. Up to five awake cats can join in. Reduced motion keeps the cats in place.
+
 ## Play locally
 
 Clone the repository and open `index.html` in a modern browser. No build step or npm dependencies are required. Game progress is stored locally in the browser.

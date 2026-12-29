@@ -24,6 +24,7 @@ let confirmAction,lastBuy=null,nextDeadline=Infinity,shopTab="shop",archivePage=
 let catPage=0,filters=emptyFilters(),expanded=false,selectedSex={},bestCache=null;
 const queue=[], petSteps=new Map();
 let noticeTimer,holding=null,swipe=null;
+let nextVisit=Date.now()+visitMs,visitorIndex=0,visitorTimer;
 function emptyFilters() {
   return {query:"",room:0,sex:"",age:"",genes:variants.map(()=>[])};
 }
@@ -100,7 +101,7 @@ function renderHeader() {
 }
 function roomOptions(move=false) {
   return Array.from({length:s.roomCount},(_,i)=>i+1).filter(r=>!move || r!==s.currentRoom && vacant(s,r).length)
-    .map(r=>`<option value="${r}" ${!move && s.currentRoom===r?"selected":""}>${roomName(r)} · ${roomCats(s,r).length}/${s.roomCount===1?capacity(s):10}</option>`).join("");
+    .map(r=>`<option value="${r}" ${!move && s.currentRoom===r?"selected":""}>${roomName(r)} · ${roomCats(s,r).length}/${roomSize}</option>`).join("");
 }
 function renderRoomNav() {
   $("roomNav").innerHTML=s.roomCount>1?`${btn("room "+(s.currentRoom-1),"←","",s.currentRoom===1,'aria-label="Previous room"')}
@@ -128,16 +129,18 @@ function profile() {
   const error=adoptionError(s,c,Date.now());
   const wardrobe=accessories.filter(k=>s.owned.includes(k));
   const options=roomOptions(true);
-  $("profile").innerHTML=`<div class="profileTop"><h2>${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
+  const boost=canBoost(c,Date.now());
+  const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
+  $("profile").innerHTML=`<div class="profileTop"><h2 title="${label(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
     <div class="portrait">${portrait(c,true)}</div>
     <div class="traits">${description(field(c.g))}</div>${geneRow(c)}
-    <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+(c.food?"Fed ✓":"Feed"),c.food?"ready":"primary")}
+    <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+feedLabel,c.food&&!boost?"ready":"primary",false,boost?'title="Hand-feed once to grow up 30 seconds sooner"':"")}
       ${petButton(c)}</div>
-    <p class="habit">${habits[c.id%3][0]}</p>
+    <p class="habit">${boost?"Hand-feed once to grow up 30 seconds sooner.":!adult(c,Date.now())?"A full tummy! Growing up 30 seconds sooner.":habits[c.id%3][0]}</p>
     ${wardrobe.length?`<label>Accessory <select id="wear"><option value="">None</option>${wardrobe.map(k=>`<option value="${k}" ${k===c.wear?"selected":""}>${items[k][0]}</option>`).join("")}</select></label>`:""}
     ${options?`<select id="move" aria-label="Move to Room"><option value="">Move to Room</option>${options}</select>`:""}
     ${btn("lockCat "+c.id,c.locked?"🔒 Unlock Cat":"🔓 Protect Cat",c.locked?"ready":"")}
-    ${btn("adopt "+c.id,"Find a Home "+price(8),"home",!!error)}
+    ${btn("adopt "+c.id,"Find a Home "+price(standardPay),"home",!!error)}
     <small class="adoption-reason"><span aria-hidden="true">Keep one adult female until another grows up.</span><span>${error}</span></small>`;
 }
 function advice() {
@@ -354,7 +357,7 @@ function product(key) {
     if(key==="journal") action=btn("breed","Breeding");
     if(key==="night" || key==="golden") action=btn("sky "+key,s.sky===key?"Selected ✓":"Select",s.sky===key?"primary":"");
   }
-  return `<div class="product">${projects.includes(key)?projectArt(key):""}<div><strong>${name}</strong>
+  return `<div class="product">${projects.includes(key)?projectArt(key):key==="regulars"?visitorPortrait(0):""}<div><strong>${name}</strong>
     <small>${desc}</small><small>${photos?photos+" photos · ":""}${number(cost)} coins ${!owned && reason?"· "+reason:""}</small></div>${action}</div>`;
 }
 function shop() {
@@ -380,7 +383,7 @@ function shop() {
       const {room,cost,photos}=offer;
       const {reason}=purchase(s,"room",room);
       expansion=`<div class="product">${roomArt(room)}<div><strong>${roomName(room)}</strong>
-        <small>${capacity(s)} → ${room*10} spaces · ${cost} coins · ${photos} photos</small><small>${reason}</small></div>
+        <small>${capacity(s)} → ${room*roomSize} spaces · ${cost} coins · ${photos} photos</small><small>${reason}</small></div>
         ${btn("buy room "+room,"Add a Room","primary",!!reason)}</div>`;
     }
   }
@@ -388,7 +391,7 @@ function shop() {
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
     <div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
-    ${product("tray")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
+    ${product("tray")}${product("regulars")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);
 }
 function postcard(card) {
@@ -397,7 +400,7 @@ function postcard(card) {
 }
 function guestPage() {
   const active=activeGuests(s);
-  const tabs=`<div class="tabs">${active.map((id,i)=>btn("guest "+i,label(s.guests[id])+" · "+steps(s,id)+"/3",guestTab===i?"primary":"")).join("")}
+  const tabs=`<div class="tabs">${active.map((id,i)=>btn("guest "+i,visitorPortrait(id)+label(s.guests[id])+" · "+steps(s,id)+"/3",guestTab===i?"primary":"")).join("")}
     ${btn("archive","Postcards",guestTab===3?"primary":"")}</div>`;
   if(guestTab===3) {
     const groups=Object.values(s.guests).filter(g=>steps(s,g.id)).sort((a,b)=>s.cards.findLastIndex(c=>c.guest===b.id)-s.cards.findLastIndex(c=>c.guest===a.id));
@@ -406,14 +409,16 @@ function guestPage() {
       s.cards.filter(c=>c.guest===g.id).map(postcard).join("")).join("")||"No postcards yet."));
   }
   const guest=active[guestTab],g=s.guests[guest],step=steps(s,guest),wish=g.requests[step];
-  const cats=[...s.cats].sort((a,b)=>Number(matches(b,wish))-Number(matches(a,wish)));
+  const values=new Map(s.cats.map(c=>[c.id,matches(c,wish)?guestPay(c,step):0]));
+  const cats=[...s.cats].sort((a,b)=>values.get(b.id)-values.get(a.id));
   guestPageIndex=Math.min(guestPageIndex,Math.ceil(cats.length/12)-1);
-  return heading("Guests",tabs+`<h3>${label(g)} · ${g.job}</h3><p>${wish} · ${rewards[step]} coins · Born in the café</p>
+  return heading("Guests",tabs+`<h3>${label(g)} · ${g.job}</h3><p>${wish} · ${rewards[step]} coins + rarity bonus · Born in the café</p>
+    <p>The rarer the coat for that pair of parents, the higher the bonus. Offers include the bonus.</p>
     ${pages("guestPage",guestPageIndex,cats.length)}
     <div class="matches">${cats.slice(guestPageIndex*12,guestPageIndex*12+12).map(c=>{
       const error=adoptionError(s,c,Date.now());
       return `<div class="product">${portrait(c,true)}<strong>${label(c)} · Room ${roomOf(c)}</strong>
-        ${!matches(c,wish)?c.origin!=="born"?"Must be born in the café":"Needs "+wish:error||btn("adopt "+c.id+" "+guest,"Adopt "+price(rewards[step]),"primary")}</div>`;
+        ${!matches(c,wish)?c.origin!=="born"?"Must be born in the café":"Needs "+wish:error||btn("adopt "+c.id+" "+guest,"Adopt "+price(values.get(c.id)),"primary")}</div>`;
     }).join("")}</div>
     ${s.cards.filter(c=>c.guest===guest).map(postcard).join("")}`);
 }
@@ -448,8 +453,8 @@ function showBirth() {
     <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g))}</p>${geneRow(c)}
     ${s.hints && tip?`<p class="guide">Once ${label(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
     <div class="actions">${btn("keep","Keep Kitten","primary")}
-    ${options.map(({guest,step})=>btn("adopt "+c.id+" "+guest,"Adopt · "+label(s.guests[guest])+" · "+rewards[step]+" coins")).join("")}
-    ${btn("adopt "+c.id,"Find a Home · 8 coins")}</div>
+    ${options.map(({guest,step})=>btn("adopt "+c.id+" "+guest,"Adopt · "+label(s.guests[guest])+" · "+guestPay(c,step)+" coins")).join("")}
+    ${btn("adopt "+c.id,"Find a Home · "+standardPay+" coins")}</div>
     ${birth.length>1?`<p>${birthIndex+1} of ${birth.length} kittens</p>`:""}</div>`,"detailTitle"));
 }
 function closeBirth() {
@@ -471,10 +476,12 @@ function confirmMove(c,guest) {
   const step=guest===null?null:steps(s,guest);
   const error=adoptionError(s,c,Date.now(),guest,step);
   if(error) return notify(error);
-  const pay=guest===null?8:rewards[step];
+  const pay=guest===null?standardPay:guestPay(c,step);
   const unique=s.cats.filter(p=>sameGenes(p.g,c.g)).length===1;
   confirmAction=()=>dispatch({type:"adopt",id:c.id,guest,step});
   showDialog(confirmBox,heading("Find a Home",`<p>Move ${label(c)}${guest===null?"":" to "+label(s.guests[guest])} for ${pay} coins?</p>
+    ${guest===null?offers(s,c).map(o=>btn("offer "+c.id+" "+o.guest,label(s.guests[o.guest])+" offers "+guestPay(c,o.step)+" coins")).join(""):
+      `<p>${rewards[step]} coins + ${rarityBonus(c)} rarity bonus</p>`}
     ${unique?"<p>This is the only cat with these genes in your café.</p>":""}
     ${btn("confirm","Confirm Adoption","primary")}${btn("close","Cancel")}`,"confirmTitle"));
 }
@@ -486,6 +493,31 @@ function selectCat(id) {
   selected=id;
   profile();
   renderScene();
+}
+function showVisit({cat,fed,petted}) {
+  const guest=s.guests[activeGuests(s)[visitorIndex++%3]];
+  const verb=fed && petted?"fed and petted":fed?"fed":"petted";
+  const here=roomOf(cat)===s.currentRoom;
+  if(panel.open) {
+    notify(guest.name+" "+verb+" "+cat.name);
+    return;
+  }
+  const box=$("visitor");
+  box.innerHTML=visitorPortrait(guest.id)+`<span><strong>${label(guest)}</strong> ${verb} ${label(cat)}${here?"":" · Room "+roomOf(cat)}</span>`;
+  clearTimeout(visitorTimer);
+  visitorTimer=setTimeout(()=>box.replaceChildren(),3400);
+  if(here) {
+    react(cat.id,petted?"love":"food",2100);
+    if(cat.id===selected) careFeedback(petted?"love":"food",fed && petted?"Fed & petted":petted?"Purr…":"Yum!");
+  }
+}
+function careFeedback(key,text) {
+  const portrait=$("profile").querySelector(".portrait");
+  if(!portrait) return;
+  portrait.querySelector(".carePop")?.remove();
+  portrait.insertAdjacentHTML("beforeend",`<span class="carePop ${key}" role="status">${icon(key==="food"?"mad":"love")}${text}</span>`);
+  const pop=portrait.lastElementChild;
+  setTimeout(()=>pop.remove(),1250);
 }
 function dispatch(action) {
   const result=act(s,action);
@@ -517,10 +549,13 @@ function dispatch(action) {
     selected=c.id;
     s.currentRoom=roomOf(c);
   }
+  if(type==="buy" && key==="regulars") nextVisit=Date.now()+visitMs;
+  if(result.visit?.petted) petSteps.delete(result.visit.cat.id);
   if(type==="kit") notify("All cats have been fed and petted.");
   if(type==="buy" && key==="room") notify(roomName(s.roomCount)+" is open!");
   save();
   render();
+  if(result.visit) showVisit(result.visit);
   if(result.matched) notify("You reached your breeding goal!");
   if(result.awards.length) achievementChime();
   for(const i of result.awards) notify(achievements[i][0],true);
@@ -538,6 +573,8 @@ function replaceGame(data) {
   cancelPet();
   stopScene();
   s=data;
+  nextVisit=Date.now()+visitMs;
+  $("visitor").replaceChildren();
   lastBuy=bestCache=null;
   queue.length=0;
   clearTimeout(noticeTimer);
@@ -588,6 +625,7 @@ $("importFile").addEventListener("change",async event=>{
 function petProgress(id,steps) {
   if(id!==selected || !byId(s,id)) return;
   const c=byId(s,id);
+  if(!c.love && steps>(petSteps.get(id)||0)) careFeedback("love",steps>=3?"Purr…":steps+" / 3");
   petSteps.set(id,Math.min(steps,3));
   if(steps>=3 && !c.love) dispatch({type:"care",id,key:"love"});
   const button=$("petButton");
@@ -710,10 +748,14 @@ document.addEventListener("click",event=>{
       break;
     case "room": dispatch({type,room:id}); break;
     case "pet": break;
-    case "care":
-      dispatch({type,id:selected,key});
-      react(selected,key);
+    case "care": {
+      const c=byId(s,selected),before=c.adultAt;
+      if(dispatch({type,id:selected,key})) {
+        react(selected,key);
+        careFeedback(key,before===c.adultAt?"Yum!":adult(c,Date.now())?"Grown up!":"−30s");
+      }
       break;
+    }
     case "breedNow": case "pairCare": case "journal":
       dispatch({type:type==="breedNow"?"breed":type,a:pair[0],b:pair[1],n:wanted});
       break;
@@ -754,6 +796,7 @@ document.addEventListener("click",event=>{
     case "roll": rollBall();break;
     case "motion": case "hints": case "decorate": case "ball": case "ballColor": case "kit": case "sky":
     case "lockCat": case "forget": case "rail": dispatch({type,key,id});break;
+    case "offer": confirmMove(byId(s,id),Number(extra));break;
     case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
     case "keep": nextBirth();break;
     case "confirm": confirmBox.close();confirmAction();break;
@@ -773,7 +816,13 @@ for(const dialog of [panel,detail,confirmBox]) {
   });
 }
 function tick() {
-  if(Date.now()>=nextDeadline) {
+  const now=Date.now();
+  if(!document.hidden && !holding && !activity.run && !detail.open && !confirmBox.open && (!panel.open || screen==="breed") &&
+    s.owned.includes("regulars") && now>=nextVisit && s.cats.some(missingCare)) {
+    nextVisit=now+visitMs;
+    dispatch({type:"visit"});
+  }
+  if(now>=nextDeadline) {
     bestCache=null;
     render();
   }

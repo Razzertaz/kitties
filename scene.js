@@ -1,11 +1,19 @@
 "use strict";
 
-const slots=[[33,68],[65,68],[49,79],[21,79],[79,79],[48,55],[11,61],[89,61],[34,45],[65,45]];
-const home=c=>slots[c.seat%10];
+// Four cats in front, five in the middle, four behind and two on the furniture.
+const slots=[[32,65],[68,65],[42,84],[24,82],[76,82],[50,62],[13,65],[87,65],
+  [36,44],[64,44],[58,84],[9,45],[91,45]];
+const localSeat=c=>c.seat%roomSize;
+function home(c,now,compact) {
+  const seat=localSeat(c);
+  if(seat<slots.length) return slots[seat];
+  const target=roomSeats(roomOf(c))[seat-slots.length];
+  return [target.x/9.6,target.y/5.7-widthFor(c,now,compact)*.45*960/570];
+}
 const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>1-(1-clamp(t))**2;
-const widthFor=(c,now)=>adult(c,now)?17:11.9;
+const widthFor=(c,now,compact=false)=>compact?(adult(c,now)?13.6:9.52):(adult(c,now)?17:11.9);
 const ballHome=[54,92];
 class RoomActivity {
   constructor(random=Math.random) {
@@ -18,6 +26,8 @@ class RoomActivity {
   interval(min,max) { return 1000*(min+(max-min)*this.random()); }
   clear() {
     this.actions=new Map();
+    this.reserved=new Set();
+    this.compact=false;
     this.litter=null;
     this.run=null;
     this.ball=[...ballHome];
@@ -26,19 +36,24 @@ class RoomActivity {
     this.nextSleep=this.time+this.interval(25,45);
     this.nextPlay=this.time+this.interval(75,120);
   }
+  arrange(cats) {
+    this.compact=cats.some(c=>localSeat(c)>=6);
+    this.reserved=new Set(cats.map(c=>localSeat(c)-slots.length).filter(i=>i>=0));
+    for(const [id,a] of this.actions) if(this.reserved.has(a.seat)) this.actions.delete(id);
+  }
   schedule(cats) {
     this.litter={ids:cats.map(c=>c.id),at:this.time+this.interval(3,7)};
   }
   release(id) {
     this.actions.delete(id);
-    if(this.run?.id===id) {
+    if(this.run?.id===id || this.run?.passes?.some(p=>p.id===id)) {
       this.run=null;
       this.ball=[...ballHome];
     }
   }
   sit(c,room,seat,asleep=false,instant=false) {
     this.room=room;
-    if([...this.actions.values()].some(a=>a.seat===seat) || this.actions.has(c.id)) return false;
+    if(this.reserved.has(seat) || [...this.actions.values()].some(a=>a.seat===seat) || this.actions.has(c.id)) return false;
     const target=seat===3?{x:475,y:260}:roomSeats(room)[seat];
     if(!target) return false;
     this.actions.set(c.id,{type:asleep?"sleep":"sit",seat,start:this.time,until:this.time+this.interval(asleep?30:20,asleep?80:60),instant});
@@ -50,7 +65,9 @@ class RoomActivity {
   play(cats,now,withBall,spontaneous=false,chosen=null,reduced=false) {
     if(this.run || spontaneous && this.time-this.lastPlay<20000) return false;
     const ready=cats.filter(c=>!["sleep","love","food","startled"].includes(this.actions.get(c.id)?.type));
-    const cat=chosen||ready.find(c=>!adult(c,now))||ready[0];
+    const kittens=ready.filter(c=>!adult(c,now));
+    const pool=kittens.length?kittens:ready;
+    const cat=chosen||pool[Math.floor(this.random()*pool.length)];
     const start=cat?this.position(cat,now):null;
     if(cat) this.actions.delete(cat.id);
     const fast=cat && !adult(cat,now);
@@ -59,9 +76,13 @@ class RoomActivity {
     const distance=fast?30:cat?17:24;
     this.run={id:cat?.id,start,at:this.time,duration,withBall,origin:[...this.ball],dir,distance,reduced,contact:cat?650:0};
     this.lastPlay=this.time;
+    if(withBall && !reduced) {
+      this.planPasses(ready,cat,now);
+      return true;
+    }
     if(fast && !reduced && this.random()<.2) {
       const nearby=ready.find(p=>adult(p,now) && !this.actions.has(p.id) &&
-        this.time-(this.startled.get(p.id)??-Infinity)>=60000 && Math.abs(home(p)[0]-start[0])<35);
+        this.time-(this.startled.get(p.id)??-Infinity)>=60000 && Math.abs(home(p,now,this.compact)[0]-start[0])<35);
       if(nearby) {
         this.startled.set(nearby.id,this.time);
         this.actions.set(nearby.id,{type:"startled",start:this.time,until:this.time+760});
@@ -69,14 +90,53 @@ class RoomActivity {
     }
     return true;
   }
+  planPasses(ready,first,now) {
+    const r=this.run;
+    r.passes=[];
+    let from=r.origin,dir=r.dir,at=r.contact,player=first;
+    const remaining=ready.filter(c=>c!==first);
+    const limit=3+Math.floor(this.random()*3);
+    // Each swat is both the end of one roll and the start of the next.
+    do {
+      const relay=remaining.length && r.passes.length+1<limit;
+      const to=relay?[50+dir*(18+this.random()*15),74+this.random()*14]:[50+dir*this.random()*20,91];
+      const duration=relay?800+this.random()*250:1150;
+      const start=player===first?r.start:home(player,now,this.compact);
+      if(player) this.actions.delete(player.id);
+      r.passes.push({id:player?.id,start,at,dir,from,to,duration,hop:player && !adult(player,now)?11:5});
+      at+=duration;
+      if(!relay) break;
+      // Prefer a receiver near the landing spot. Each cat gets one turn.
+      remaining.sort((a,b)=>Math.abs(home(a,now,this.compact)[0]-to[0])-Math.abs(home(b,now,this.compact)[0]-to[0]));
+      player=remaining.shift();
+      from=to;
+      dir=-dir;
+    } while(player);
+    r.duration=at;
+  }
+  swat(id) {
+    const r=this.run;
+    if(!r?.passes) return null;
+    const elapsed=this.time-r.at;
+    return r.passes.find(p=>p.id===id && elapsed>=p.at-650 && elapsed<=p.at+740);
+  }
   position(c,now) {
-    const [x,y]=home(c),a=this.actions.get(c.id);
+    const [x,y]=home(c,now,this.compact),a=this.actions.get(c.id);
     const run=this.run;
-    if(run?.id===c.id && !run.reduced) {
+    const pass=this.swat(c.id);
+    if(pass) {
+      const ms=this.time-run.at-pass.at;
+      const t=clamp(ms<0?1+ms/650:1-(ms-140)/600);
+      const reach=widthFor(c,now,this.compact)*.45;
+      const origin=ms<0?pass.start:[x,y];
+      return [lerp(origin[0],pass.from[0]-pass.dir*reach,t),
+        lerp(origin[1],pass.from[1]-reach,t)-Math.sin(t*Math.PI)*(pass.hop+3)];
+    }
+    if(run?.id===c.id && !run.reduced && !run.passes) {
       const elapsed=this.time-run.at;
       const [sx,sy]=run.start;
-      const [bx,by]=run.origin;
-      const contactX=run.withBall?bx-run.dir*7:Math.max(23,Math.min(77,sx));
+      const [,by]=run.origin;
+      const contactX=Math.max(23,Math.min(77,sx));
       const endX=Math.max(16,Math.min(84,contactX+run.dir*run.distance));
       if(elapsed<650) {
         const t=elapsed/650;
@@ -89,13 +149,13 @@ class RoomActivity {
     if(!a) return [x,y];
     const elapsed=this.time-a.start;
     if(a.type==="food" && !a.instant) {
-      const t=Math.min(1,elapsed/620,(a.until-this.time)/620);
-      return [lerp(x,15,t),lerp(y,73,t)];
+      const t=ease(Math.min(1,elapsed/540,(a.until-this.time)/540));
+      return [lerp(a.from[0],13,t),lerp(a.from[1],75,t)-Math.sin(t*Math.PI)*4];
     }
     if(a.type==="startled") return [x,y-Math.sin(elapsed/760*Math.PI)*4];
     if(a.seat===undefined) return [x,y];
     const target=a.seat===2?{x:475,y:324}:a.seat===3?{x:475,y:260}:roomSeats(this.room)[a.seat];
-    const px=target.x/9.6,py=target.y/5.7-widthFor(c,now)*.45*960/570;
+    const px=target.x/9.6,py=target.y/5.7-widthFor(c,now,this.compact)*.45*960/570;
     if(a.instant) return [px,py];
     const t=clamp(Math.min(elapsed,a.until-this.time)/900);
     return [lerp(x,px,t),lerp(y,py,t)-Math.sin(t*Math.PI)*9];
@@ -108,14 +168,17 @@ class RoomActivity {
     for(const [id,a] of this.actions) if(!visible.has(id) || this.time>=a.until) this.release(id);
     if(this.run) {
       const r=this.run,elapsed=this.time-r.at;
-      if(r.id && !visible.has(r.id) || !state.ballOut && r.withBall) {
+      if(r.id && !visible.has(r.id) || r.passes?.some(p=>p.id && !visible.has(p.id)) || !state.ballOut && r.withBall) {
         this.run=null;
         this.ball=[...ballHome];
       } else {
-        if(r.withBall && !r.reduced && elapsed>=r.contact) {
-          const t=ease((elapsed-r.contact)/1300);
-          this.ball[0]=r.origin[0]+r.dir*Math.min(r.distance,r.dir>0?80-r.origin[0]:r.origin[0]-20)*t;
-          this.angle=(this.ball[0]-ballHome[0])*32;
+        if(r.passes && elapsed>=r.contact) {
+          const p=r.passes.findLast(p=>elapsed>=p.at);
+          const t=clamp((elapsed-p.at)/p.duration);
+          const bounce=Math.abs(Math.sin(t*Math.PI*2))*(1-t)**2*p.hop;
+          this.ball=[lerp(p.from[0],p.to[0],ease(t)),lerp(p.from[1],p.to[1],t)-bounce];
+          this.angle=(this.ball[0]-ballHome[0])*18;
+          r.hits=p.id?r.passes.indexOf(p)+1:0;
         }
         if(elapsed>=r.duration) this.run=null;
       }
@@ -169,6 +232,7 @@ const activity=new RoomActivity();
 let viewKey="",sceneRoom=0,lastFrame=null,frameId=null;
 function stopScene() {
   activity.clear();
+  activity.arrange(roomCats(s));
   lastFrame=null;
   if(frameId!==null) cancelAnimationFrame(frameId);
   frameId=null;
@@ -179,9 +243,11 @@ function scheduleLitter(cats) { activity.schedule(cats); }
 function rollBall() {
   if(s.ballOut) activity.play(roomCats(s),Date.now(),true,false,null,s.reduced);
 }
-function react(id,type) {
-  activity.wake(byId(s,id));
-  activity.actions.set(id,{type,start:activity.time,until:type==="love"?Infinity:activity.time+2000,instant:s.reduced});
+function react(id,type,duration=type==="love"?Infinity:2000) {
+  const c=byId(s,id);
+  const from=activity.position(c,Date.now());
+  activity.wake(c);
+  activity.actions.set(id,{type,from,start:activity.time,until:activity.time+duration,instant:s.reduced});
   paintScene();
 }
 function finishPet() {
@@ -191,18 +257,22 @@ function renderScene() {
   const change=sceneRoom!==s.currentRoom;
   if(change) {
     activity.clear();
+    $("scene").style.setProperty("--direction",sceneRoom?Math.sign(s.currentRoom-sceneRoom):0);
     sceneRoom=s.currentRoom;
     activity.room=sceneRoom;
     $("scene").classList.remove("arrive");
     void $("scene").offsetWidth;
-    $("scene").classList.add("arrive");
+    if(!s.reduced) $("scene").classList.add("arrive");
+    $("visitor").replaceChildren();
   }
   const key=[s.currentRoom,total(s),s.owned.join(),s.active.join(),s.sky,s.rail.join()].join("/");
   if(viewKey!==key) {
+    if(!change) $("scene").classList.remove("arrive");
     $("view").innerHTML=cafe(s);
     viewKey=key;
   }
   const cats=roomCats(s);
+  activity.arrange(cats);
   for(const el of [...$("animals").children]) if(!cats.some(c=>el.id==="pet"+c.id)) {
     activity.release(Number(el.id.slice(3)));
     el.remove();
@@ -233,17 +303,21 @@ function paintScene() {
     const pet=$("pet"+c.id);
     if(!pet) continue;
     const a=activity.actions.get(c.id), type=a?.type||"";
-    const run=activity.run?.id===c.id?activity.run:null;
+    const pass=activity.swat(c.id);
+    const run=activity.run;
+    const sprint=run?.id===c.id && !run.passes;
     const sleep=type==="sleep";
     const [x,y]=activity.position(c,now);
-    const width=widthFor(c,now);
+    const width=widthFor(c,now,activity.compact);
     const art=[field(c.g),c.wear,c.name,sleep,type==="food"].join("/");
     if(pet.dataset.art!==art) {
       pet.dataset.art=art;
       pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear):portrait(c,true)}<span class="prop"></span>
         <span class="reaction">${icon(type==="food"?"mad":"love")}</span></span><span class="nameTag">${label(c)}</span>`;
     }
-    const pose=run?(run.reduced||Math.abs(activity.time-run.at-run.contact)<130?"pawing":"running"):type;
+    const contact=pass || (sprint?run:null);
+    const elapsed=contact?activity.time-run.at-(pass?.at??run.contact):0;
+    const pose=contact?(run.reduced || Math.abs(elapsed)<140?"pawing":elapsed< -470?"crouch":"running"):type;
     const cls="pet habit"+c.id%3+" "+pose+(selected===c.id?" chosen":"");
     if(pet.className!==cls) pet.className=cls;
     if(pet.style.left!==x+"%") pet.style.left=x+"%";
@@ -253,14 +327,20 @@ function paintScene() {
       pet.style.setProperty("--width",width+"%");
     }
     if(pet.firstChild.style.width!==width+"cqw") pet.firstChild.style.width=width+"cqw";
-    const direction=run && !run.reduced && activity.time-run.at<1650?run.dir:1;
-    if(pet.firstChild.style.scale!==direction+" 1") pet.firstChild.style.scale=direction+" 1";
+    const direction=contact && !run.reduced?contact.dir:1;
+    if(pet.style.getPropertyValue("--face")!==String(direction)) pet.style.setProperty("--face",direction);
   }
   const ball=$("toy").firstElementChild;
   if(ball) {
     ball.style.left=activity.ball[0]+"%";
     ball.style.top=activity.ball[1]+"%";
     ball.firstChild.style.rotate=activity.angle+"deg";
+    const hits=activity.run?.hits||0;
+    if(ball.dataset.hits!==String(hits)) {
+      ball.dataset.hits=hits;
+      ball.querySelector(".rally")?.remove();
+      if(hits) ball.insertAdjacentHTML("beforeend",`<span aria-hidden="true" class="rally">${hits>1?"×"+hits:"✦"}</span>`);
+    }
   }
 }
 function animateScene(time) {
