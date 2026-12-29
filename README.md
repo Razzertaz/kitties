@@ -48,10 +48,10 @@ Run the standalone seeded simulator with Node.js 24 (not part of normal CI):
 ```sh
 node simulate.cjs --runs 100
 node simulate.cjs --runs 20 --strategy both
-node simulate.cjs --runs 10 --goal all --max-steps 5000
+node simulate.cjs --runs 10 --goal album
 node simulate.cjs --runs 100 --price-scale 0.8 --time-scale 0.75 --json > balance.json
 ```
 
-Options: `--seed` (first seed, default 123), `--pace` (milliseconds per action, default 2500), `--strategy balanced|basket-first|both`, `--goal album|all`, `--max-steps` (default 3500), `--price-scale` (shop items only), `--time-scale` (care, growth, rest and guest timing), and `--json` (includes individual runs and milestones). Times are simulated seconds. Completion statistics exclude unfinished runs; always compare completion counts as well. The all-achievements strategy is experimental and may not finish within the step budget.
+Options: `--seed` (first seed, default 123), `--pace` (milliseconds per action, default 2500), `--strategy balanced|basket-first|both`, `--goal album|all`, `--max-steps` (default 3500), `--price-scale` (shop items only), `--time-scale` (care, growth, rest and guest timing), and `--json` (includes individual runs and milestones). Times are simulated seconds. Completion statistics exclude unfinished runs; always compare completion counts as well. The default goal is both the full album and all achievements. Use --goal album to stop at the album. The full-completion strategy is heuristic and may not finish within the step budget; the report includes achievement counts and missing achievement frequencies.
 
 The simulator executes the real genetics and game rules in a fresh VM per seed. It approximates UI action costs, ignores animation locks and does not model human decision time beyond the configured pace. It is a heuristic balance tool, not a proof of optimal play or a browser test.
