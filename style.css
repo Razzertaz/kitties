@@ -265,6 +265,14 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 #menu svg {width:27px}
 #notice:not(:empty) {overflow-wrap:anywhere}
 .cats button {overflow-wrap:anywhere}
+.bulk-move {background:#f7ebd8;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:12px 0}
+.bulk-move .actions {margin:0;gap:8px}
+.bulk-move .actions + .actions {margin-top:8px}
+.bulk-move select {min-width:0;max-width:100%;flex:1 1 200px}
+.bulk-move small {display:block;margin-top:8px}
+.move-tile {position:relative;padding-top:30px}
+.move-check {position:absolute;top:8px;right:8px;width:23px;height:23px;border:2px solid var(--green);border-radius:6px;display:grid;place-items:center;background:var(--light);color:var(--green);font-size:16px;line-height:1}
+.move-tile.marked .move-check {background:var(--green);color:white}
 .pet,.yarn {
   position:absolute;display:block;transform:translate(-50%,-50%);background:transparent;
   padding:0;border:0;box-shadow:none;pointer-events:auto;min-width:44px;min-height:44px;
