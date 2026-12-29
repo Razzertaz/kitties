@@ -13,6 +13,8 @@ A cozy, browser-based cat breeding and collection game. Care for cats, discover 
 - Tap the yarn ball to start a rally. Up to five awake cats can join in. Reduced motion keeps the cats in place.
 - Each cat can only eat, be petted, or play one activity at a time. Feeding takes 2 seconds and petting has a short finish after release. Guests skip busy cats. Other cats remain available, and care activities continue across room and dialog changes. Pair and café care fill their benefits immediately, with feeding and petting animations in sequence.
 
+- Earn 38 achievements across collection, breeding, care, adoption, guest stories, expansion and projects. The Achievements button turns gold with a medal when the full set is earned. Existing earned achievements keep their original IDs. New goals already evidenced by a save are awarded when it loads.
+
 ## Play locally
 
 Clone the repository and open `index.html` in a modern browser. No build step or npm dependencies are required. Game progress is stored locally in the browser.

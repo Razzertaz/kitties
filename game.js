@@ -32,6 +32,30 @@ const habits=[
   ["Watches seagulls from the windowsill.","Clover counted seven seagulls today. I think it was the same one."],
   ["Kneads a pillow with alternating paws.","Clover stretched my sweater a whole size."]
 ];
+// Append new goals after the original 17 so existing save IDs remain stable.
+const extraAchievements=[
+  ["Busy Nursery","Welcome 25 kittens.",s=>[s.born,25]],
+  ["A Hundred Whiskers","Welcome 100 kittens.",s=>[s.born,100]],
+  ["Generations of Love","Welcome 500 kittens.",s=>[s.born,500]],
+  ["Happy Tummies, Happy Hearts","Fill 100 bowls and 100 hearts.",s=>[Math.min(s.food,s.love),100]],
+  ["Endless Affection","Fill 500 bowls and 500 hearts.",s=>[Math.min(s.food,s.love),500]],
+  ["New Beginnings","Find homes for 25 cats.",s=>[s.adopted,25]],
+  ["A Hundred Happy Homes","Find homes for 100 cats.",s=>[s.adopted,100]],
+  ["Harbor Favorite","Complete 10 guest stories.",s=>[completed(s),10]],
+  ["Beloved by the Town","Complete 30 guest stories.",s=>[completed(s),30]],
+  ["Half the Harbor","Open five café rooms.",s=>[s.roomCount,5]],
+  ["Harbor Empire","Open all 10 café rooms.",s=>[s.roomCount,10]],
+  ["A Café Full of Paws","Have 15 cats at once.",s=>[s.cats.length,15]],
+  ["One Hundred and Fifty Purrs","Have 150 cats at once.",s=>[s.cats.length,150]],
+  ["The Usual, Please","Unlock Café Regulars.",s=>[Number(s.owned.includes("regulars")),1]],
+  ["A Harbor to Call Home","Complete all six Harbor Projects.",s=>[projects.filter(k=>s.owned.includes(k)).length,projects.length]],
+  ["Purrfectly Dressed","Have two cats wearing accessories at once.",s=>[s.cats.filter(c=>c.wear).length,2]],
+  ["Matchmaker","Save three pairs in the Pair Journal.",s=>[s.journal.length,3]],
+  ["Memories on the Wall","Display three postcards on the rail.",s=>[s.rail.length,3]],
+  ["A Familiar Face","Adopt a cat from your album.",s=>[s.albumPurchases||0,1]],
+  ["A Little Extra Care","Hand-feed a kitten to help it grow faster.",s=>[Number(s.cats.some(c=>c.handFed)),1]],
+  ["Forever Home","Protect a cat from adoption.",s=>[Number(s.cats.some(c=>c.locked)),1]]
+];
 const achievements=[
   ["Four Little Paws","Welcome a kitten."],["Gentle Hands","Fill 10 bowls and 10 hearts."],
   ["The First Five","Collect all five base coats."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
@@ -39,9 +63,13 @@ const achievements=[
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
   ["Room to Grow","Buy the brush, tray, bench, and basket."],["Picture Perfect","Dress a cat with a decoration on display."],
-  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,120][i]+" photos."])
+  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,120][i]+" photos."]),
+  ...extraAchievements.map(([name,desc])=>[name,desc])
 ];
 const awardId=i=>String(i+1).padStart(2,"0");
+const earnedAward=(s,i)=>Object.hasOwn(s.awards,awardId(i));
+const awardCount=s=>achievements.filter((_,i)=>earnedAward(s,i)).length;
+const allAchievementsEarned=s=>awardCount(s)===achievements.length;
 const milestones=[12,30,60,90,120];
 const natural=n=>Number.isSafeInteger(n) && n>=0;
 const time=n=>natural(n) && n<=8640000000000000;
@@ -50,6 +78,7 @@ const sexNames={male:"Male",female:"Female"};
 const byId=(s,id)=>s.cats.find(c=>c.id===id);
 const total=s=>Object.keys(s.album).length;
 const adults=(s,now)=>s.cats.filter(c=>adult(c,now));
+const breedingCandidates=(s,now)=>adults(s,now).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base",numeric:true}) || a.id-b.id);
 const capacity=s=>s.roomCount*roomSize;
 const free=s=>capacity(s)-s.cats.length;
 const roomOf=c=>1+Math.floor(c.seat/roomSize);
@@ -202,7 +231,9 @@ function loadGame(storage,now=Date.now()) {
     const raw=storage.getItem(storageKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
-    return state?{state}:{state:fresh,damaged:raw};
+    if(!state) return {state:fresh,damaged:raw};
+    // Award new goals that are already evidenced by the save, without replaying old notifications.
+    return backfillAchievements(state,now).length?{state,blocked:!saveGame(storage,state)}:{state};
   } catch { return {state:fresh,blocked:true}; }
 }
 function saveGame(storage,s) {
@@ -378,7 +409,20 @@ function progress(s) {
   return [[s.born,1],[Math.min(s.food,s.love),10],[baseFields.filter(id=>s.album[id]).length,5],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
-    ...milestones.map(n=>[photos,n])];
+    ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
+}
+function grantAwards(s,now,values,start=0) {
+  const awarded=[];
+  values.forEach((value,i)=>{
+    if(i>=start && value && value[0]>=value[1] && !earnedAward(s,i)) {
+      s.awards[awardId(i)]=now;
+      awarded.push(i);
+    }
+  });
+  return awarded;
+}
+function backfillAchievements(s,now) {
+  return grantAwards(s,now,progress(s),achievements.length-extraAchievements.length);
 }
 function finish(s,now,babies=[]) {
   const result={babies,awards:[],won:false,matched:false};
@@ -390,13 +434,7 @@ function finish(s,now,babies=[]) {
     if(c.g.every((pair,i)=>pair===variants[i][1])) values[5]=[1,1];
     if(parts(field(c.g))[0]===3) values[6]=[1,1];
   }
-  values.forEach((value,i)=>{
-    const id=awardId(i);
-    if(value && value[0]>=value[1] && !s.awards[id]) {
-      s.awards[id]=now;
-      result.awards.push(i);
-    }
-  });
+  result.awards=grantAwards(s,now,values);
   if(s.target!==null && s.album[s.target]) {
     result.matched=true;
     s.target=null;

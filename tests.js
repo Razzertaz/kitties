@@ -350,7 +350,7 @@ test("One victory at 120 by birth or purchase",()=>{
   expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6));
   for(const baby of result.babies) moveHome(all,baby.cat.id,null,clock+1000000);
   for(let i=0;i<9;i++) fulfill(all,i%3,clock+1020000+i*20000);
-  equal(Object.keys(all.awards).length,17);
+  expect(achievements.slice(0,17).every((_,i)=>earnedAward(all,i)));
   equal(finish(decode(JSON.stringify(all),clock+1200000),clock+1200000).awards,[]);
 });
 
@@ -879,6 +879,98 @@ test("Bulk care and breeding cannot interrupt locked cats",()=>{
   expect(room.perform(s,{type:"kit"},clock+2000));
   equal(room.busy(3,clock+4000),"love");
   expect(room.perform(s,{type:"breed",...pair},clock+4500));
+});
+test("Expanded achievement IDs and progress match the original save format",()=>{
+  const s=bigCafe(150);
+  equal(achievements.length,38);
+  equal(progress(s).length,achievements.length);
+  equal(achievements[16][0],"Every Color in the Harbor");
+  for(const id of ["27","28","29","30"]) expect(Object.hasOwn(s.awards,id));
+  const stats=fresh();
+  stats.born=500;
+  stats.adopted=100;
+  stats.food=500;
+  stats.love=499;
+  equal(progress(stats).slice(17,24),[[500,25],[500,100],[500,500],[499,100],[499,500],[100,25],[100,100]]);
+  const first=finish(stats,clock);
+  expect(first.awards.includes(17) && first.awards.includes(20) && !first.awards.includes(21));
+  stats.love++;
+  expect(finish(stats,clock+1).awards.includes(21));
+  equal(finish(stats,clock+2).awards,[]);
+});
+test("Saved games backfill new goals once without changing original awards",()=>{
+  const s=bigCafe(15);
+  action(s,"lockCat",{id:1});
+  s.awards=Object.fromEntries(Object.entries(s.awards).filter(([id])=>Number(id)<=17));
+  const original=structuredClone(s.awards);
+  const storage=storageFor(null);
+  storage.setItem(storageKey,JSON.stringify(s));
+  const loaded=loadGame(storage,clock+1000);
+  expect(!loaded.damaged && !loaded.blocked);
+  for(const [id,at] of Object.entries(original)) equal(loaded.state.awards[id],at);
+  for(const id of ["27","28","29","38"]) equal(loaded.state.awards[id],clock+1000);
+  equal(decode(storage.getItem(storageKey),clock+2000),loaded.state);
+  equal(loadGame(storage,clock+2000).state,loaded.state);
+  equal(backfillAchievements(loaded.state,clock+3000),[]);
+});
+test("New activity, project and collection achievements unlock permanently",()=>{
+  const s=bigCafe(4);
+  photos(s,120);
+  s.coins=25000;
+  for(const key of ["brush","tray","regulars","bow","scarf",...projects]) action(s,"buy",{key});
+  const now=clock+80000;
+  action(s,"wear",{id:1,key:"bow"},now);
+  expect(action(s,"wear",{id:2,key:"scarf"},now).awards.includes(32));
+  for(const [a,b] of [[1,2],[3,2],[3,4]]) action(s,"journal",{a,b},now);
+  expect(earnedAward(s,33));
+  const kitten=birthOf(s,1,2,()=>.5,1,now).babies[0].cat;
+  expect(action(s,"care",{id:kitten.id,key:"food"},now+1000).awards.includes(36));
+  expect(action(s,"buyAlbum",{id:baseFields[0],sex:"male"},now+1000).awards.includes(35));
+  expect(action(s,"lockCat",{id:1},now+1000).awards.includes(37));
+  action(s,"lockCat",{id:1},now+2000);
+  action(s,"wear",{id:2,key:""},now+2000);
+  action(s,"forget",{id:0},now+2000);
+  for(const i of [30,31,32,33,35,36,37]) expect(earnedAward(s,i));
+  equal(decode(JSON.stringify(s),now+2000),s);
+});
+test("Guest milestones and a full postcard rail earn their new achievements",()=>{
+  const s=storyCafe(30);
+  expect(earnedAward(s,24) && earnedAward(s,25));
+  action(s,"buy",{key:"rail"},clock+3000000);
+  for(const card of s.cards.slice(0,3)) action(s,"rail",{id:card.id},clock+3000000);
+  expect(earnedAward(s,34));
+  action(s,"rail",{id:s.rail[0]},clock+3000000);
+  expect(earnedAward(s,34));
+  equal(decode(JSON.stringify(s),clock+3000000),s);
+});
+test("The last achievement completes the medal and survives reload",()=>{
+  const s=fresh();
+  photos(s,120);
+  // Previously earned goals remain earned even if their live criteria no longer hold.
+  for(let i=0;i<achievements.length-1;i++) s.awards[awardId(i)]=clock;
+  equal(awardCount(s),achievements.length-1);
+  expect(!allAchievementsEarned(s));
+  const result=action(s,"lockCat",{id:1},clock+1);
+  equal(result.awards,[achievements.length-1]);
+  expect(allAchievementsEarned(s));
+  const loaded=decode(JSON.stringify(s),clock+2);
+  expect(loaded && allAchievementsEarned(loaded));
+  equal(awardCount(loaded),achievements.length);
+  action(loaded,"lockCat",{id:1},clock+3);
+  expect(allAchievementsEarned(loaded));
+  loaded.awards["99"]=clock;
+  equal(decode(JSON.stringify(loaded),clock+3),null);
+});
+test("Breeding candidates are alphabetical within each sex and omit kittens",()=>{
+  const s=bigCafe(5);
+  s.cats.forEach((c,i)=>c.name=["Zebra","zinnia","Alfie","Bella","Young"][i]);
+  s.cats[4].adultAt=clock+1000;
+  const before=s.cats.map(c=>c.id);
+  const sorted=breedingCandidates(s,clock);
+  equal(sorted.filter(c=>c.sex==="male").map(c=>c.name),["Alfie","Zebra"]);
+  equal(sorted.filter(c=>c.sex==="female").map(c=>c.name),["Bella","zinnia"]);
+  equal(s.cats.map(c=>c.id),before);
+  expect(breedingCandidates(s,clock+1000).some(c=>c.name==="Young"));
 });
 function paceTrials() {
   const cases=[

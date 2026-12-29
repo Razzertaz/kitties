@@ -20,6 +20,9 @@ const icons = {
     oval(24,24,15,15,"#ffe389")+path("M24 13L27 21L35 24L27 27L24 35L21 27L13 24L21 21Z","#cd8736"),
   album:path("M4 8Q16 4 24 11Q32 4 44 8V40Q32 36 24 43Q16 36 4 40Z","#ffdfa2",ink)+path("M24 11V43M10 17H17M10 23H17M31 17H38M31 23H38","none",ink),
   award:path("M13 25L8 45L17 40L23 45L25 29L30 45L36 40L43 44L35 24","#e27a62",ink)+oval(24,18,16,16,"#ffcd61",'stroke="#36283a" stroke-width="3"')+path("M24 8L27 15L35 16L29 21L30 28L24 24L18 28L19 21L13 16L21 15Z",cream),
+  medal:path("M7 3H20L28 21H15ZM28 3H41L33 21H20Z","#307b79",ink,2.5)+
+    oval(24,30,16,16,"#edab31",'stroke="#8e571c" stroke-width="2.5"')+
+    oval(24,30,12,12,"#ffe591",'stroke="#d49831" stroke-width="1.5"')+path("M24 21L27 27L34 28L29 32L30 39L24 36L18 39L19 32L14 28L21 27Z","#b77520"),
   settings:repeat(8,i=>rect(20,1,8,11,ink,2,`transform="rotate(${45*i} 24 24)"`))+oval(24,24,18,18,ink)+oval(24,24,9,9,cream),
   cats:path("M5 26L6 5L18 13Q24 11 30 13L42 5L43 26Q42 42 24 42Q6 42 5 26Z","#f3a36c",ink)+oval(16,26,2,3,ink)+oval(32,26,2,3,ink)+path("M21 31L24 34L27 31",ink,ink,2),
   guests:rect(3,9,42,30,"#faad82",4,'stroke="#36283a" stroke-width="3"')+path("M4 12L24 28L44 12","none",ink),

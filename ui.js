@@ -87,11 +87,12 @@ function save() {
   if(damaged===undefined) blocked=!saveGame(storage,s);
 }
 function renderHeader() {
+  const complete=allAchievementsEarned(s);
   $("top").innerHTML=`<div class="identity"><h1>${paw("#20695d")}Kitties</h1>
     <span class="balance">${price(s.coins)} coin${s.coins===1?"":"s"}</span><span class="balance">${icon("cats")}${s.cats.length}/${capacity(s)} cats</span></div>
     <div class="links">${s.wonAt?btn("win",paw("#ce8925")+" Winner","gold"):""}
       ${btn("album",icon("album")+" Album "+total(s)+"/120","albumButton")}
-      ${btn("awards",icon("award")+" Achievements")}
+      ${btn("awards",icon(complete?"medal":"award")+" Achievements",complete?"achievements-complete":"",false,complete?'aria-label="Achievements · All earned"':"")}
       ${btn("settings",icon("settings")+'<span>Settings</span>',"settings",false,'aria-label="Settings"')}
     </div>`;
   $("warning").hidden=!blocked && damaged===undefined;
@@ -314,7 +315,7 @@ function journal() {
     }).join("")}`;
 }
 function breeding() {
-  const now=Date.now(),grown=adults(s,now);
+  const now=Date.now(),grown=breedingCandidates(s,now);
   const [a,b]=pair.map(id=>byId(s,id));
   const error=pairActivityError(now)||pairError(s,a,b,now),valid=!pairError(s,a,b,now,false);
   const n=litterSize(s,wanted);
@@ -457,17 +458,18 @@ function guestPage() {
 }
 function awardPage() {
   const values=progress(s);
-  return heading("Achievements · "+Object.keys(s.awards).length+"/17",`<div class="grid awards">${achievements.map(([name,desc],i)=>{
-    const at=s.awards[awardId(i)],amount=values[i];
-    return `<div class="tile ${at?"":"locked"}"><div class="badge" style="--medal:${["#f1a674","#73bba7","#c4a4ca","#f5c765"][i%4]}">
+  return heading("Achievements · "+awardCount(s)+"/"+achievements.length,`
+    ${allAchievementsEarned(s)?'<div class="achievement-complete-summary">'+icon("medal")+'<strong>All achievements earned!</strong></div>':""}<div class="grid awards">${achievements.map(([name,desc],i)=>{
+    const at=s.awards[awardId(i)],earned=earnedAward(s,i),amount=values[i];
+    return `<div class="tile ${earned?"":"locked"}"><div class="badge" style="--medal:${["#f1a674","#73bba7","#c4a4ca","#f5c765"][i%4]}">
       ${icon(["paw","love","cats","album","award","guests","shop","mad"][i%8])}<span>${awardId(i)}</span></div>
       <strong>${name}</strong><span>${desc}</span>
-      <small>${at?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
+      <small>${earned?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
   }).join("")}</div>`);
 }
 function win() {
   return heading("You completed the album!",`<div class="center win">${paw("#d9a033")}
-    <p>${s.born} kitten${s.born===1?"":"s"} born · ${s.adopted} adoption${s.adopted===1?"":"s"} · ${Object.keys(s.awards).length}/17 achievements</p>
+    <p>${s.born} kitten${s.born===1?"":"s"} born · ${s.adopted} adoption${s.adopted===1?"":"s"} · ${awardCount(s)}/${achievements.length} achievements</p>
     <div class="family">${fields.map(id=>cat(id)).join("")}</div>
     ${btn("album","View Album","primary")}${btn("close","Keep Playing")}</div>`);
 }
@@ -590,6 +592,7 @@ function dispatch(action,petHold=false) {
   if(result.matched) notify("You reached your breeding goal!");
   if(result.awards.length) achievementChime();
   for(const i of result.awards) notify(achievements[i][0],true);
+  if(result.awards.length && allAchievementsEarned(s)) notify("All achievements earned!",true);
   if(type==="adopt" && birth.length) nextBirth();
   if(result.won) {
     detail.close();
@@ -605,6 +608,7 @@ function replaceGame(data) {
   stopScene();
   activity.care.clear();
   s=data;
+  backfillAchievements(s,Date.now());
   nextVisit=Date.now()+visitMs;
   $("visitor").replaceChildren();
   lastBuy=bestCache=null;
