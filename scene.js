@@ -15,6 +15,7 @@ const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>1-(1-clamp(t))**2;
 const widthFor=(c,now,compact=false)=>compact?(adult(c,now)?13.6:9.52):(adult(c,now)?17:11.9);
 const ballHome=[50,115];
+const spoonTap=1150, spoonLand=1750;
 const eatingMs=2000, pettingMs=1250, walkMs=540;
 const activityLabel={food:"Eating…",love:"Enjoying pets…",play:"Playing…"};
 class RoomActivity {
@@ -198,6 +199,45 @@ class RoomActivity {
     } while(player);
     r.duration=at;
   }
+  playWithSpoon(cats,kitten,now,count) {
+    if(!count || adult(kitten,now) || this.run || this.time-this.lastPlay<20000 || this.busy(kitten.id,now)) return false;
+    const players=cats.filter(c=>c!==kitten && !this.busy(c.id,now) &&
+      !["sleep","startled"].includes(this.actions.get(c.id)?.type)).slice(0,2);
+    if(players.length<2) return false;
+    const [x,y]=spoonHome(count);
+    const start=this.position(kitten,now);
+    const positions=players.map((c,i)=>({id:c.id,from:this.position(c,now),spot:[i?68:32,54]}));
+    for(const c of [kitten,...players]) this.actions.delete(c.id);
+    const passes=[];
+    let from=[x/9.6,59];
+    for(let i=0;i<4;i++) {
+      const side=i%2;
+      const to=[side?43:58,side?59:61];
+      passes.push({id:players[side].id,start:positions[side].spot,
+        from,to,dir:side?-1:1,at:spoonLand+550+i*900,duration:900,hop:2});
+      from=to;
+    }
+    this.run={id:kitten.id,start,at:this.time,duration:passes.at(-1).at+1550,passes,
+      spoon:{home:[x,y],x,y,angle:-8,positions}};
+    this.lastPlay=this.time;
+    return true;
+  }
+  moveSpoon(elapsed) {
+    const {spoon,passes}=this.run;
+    const [x,y]=spoon.home;
+    const fall=clamp((elapsed-spoonTap)/(spoonLand-spoonTap));
+    if(elapsed<passes[0].at) {
+      spoon.x=x;
+      spoon.y=lerp(y,passes[0].from[1]*5.7,fall**2);
+      spoon.angle=-8+fall*188;
+      return;
+    }
+    const pass=passes.findLast(p=>elapsed>=p.at);
+    const t=clamp((elapsed-pass.at)/pass.duration);
+    spoon.x=lerp(pass.from[0],pass.to[0],ease(t))*9.6;
+    spoon.y=lerp(pass.from[1],pass.to[1],ease(t))*5.7-Math.sin(t*Math.PI)*9;
+    spoon.angle=180+(passes.indexOf(pass)%2?1-ease(t):ease(t))*150;
+  }
   swat(id) {
     const r=this.run;
     if(!r?.passes) return null;
@@ -207,14 +247,28 @@ class RoomActivity {
   position(c,now) {
     const [x,y]=home(c,now,this.compact),a=this.actions.get(c.id);
     const run=this.run;
+    if(run?.spoon && run.id===c.id) {
+      const elapsed=this.time-run.at;
+      const t=clamp(Math.min(elapsed,run.duration-elapsed)/800);
+      const [sx,sy]=elapsed<800?run.start:[x,y];
+      const [spoonX]=run.spoon.home;
+      return [lerp(sx,(spoonX+22)/9.6,t),lerp(sy,27,t)-Math.sin(t*Math.PI)*10];
+    }
     const pass=this.swat(c.id);
     if(pass) {
       const ms=this.time-run.at-pass.at;
       const t=clamp(ms<0?1+ms/650:1-(ms-140)/600);
       const reach=widthFor(c,now,this.compact)*.45;
-      const origin=ms<0?pass.start:[x,y];
+      const origin=ms<0 || run.spoon?pass.start:[x,y];
       return [lerp(origin[0],pass.from[0]-pass.dir*reach,t),
         lerp(origin[1],pass.from[1]-reach,t)-Math.sin(t*Math.PI)*(pass.hop+3)];
+    }
+    const player=run?.spoon?.positions.find(p=>p.id===c.id);
+    if(player) {
+      const elapsed=this.time-run.at;
+      const t=clamp(Math.min(elapsed-spoonTap,run.duration-elapsed)/500);
+      const [sx,sy]=elapsed<spoonLand?player.from:[x,y];
+      return [lerp(sx,player.spot[0],t),lerp(sy,player.spot[1],t)-Math.sin(t*Math.PI)*5];
     }
     if(run?.id===c.id && !run.reduced && !run.passes) {
       const elapsed=this.time-run.at;
@@ -256,11 +310,13 @@ class RoomActivity {
     this.syncCare(state,now);
     if(this.run) {
       const r=this.run,elapsed=this.time-r.at;
-      if(r.id && !visible.has(r.id) || r.passes?.some(p=>p.id && !visible.has(p.id)) || !state.ballOut && r.withBall) {
+      if(r.id && !visible.has(r.id) || r.passes?.some(p=>p.id && !visible.has(p.id)) ||
+        !state.ballOut && r.withBall || r.spoon && (state.reduced || !state.owned.includes("regulars"))) {
         this.run=null;
         this.ball=[...ballHome];
       } else {
-        if(r.passes && elapsed>=r.contact) {
+        if(r.spoon) this.moveSpoon(elapsed);
+        else if(r.passes && elapsed>=r.contact) {
           const p=r.passes.findLast(p=>elapsed>=p.at);
           const t=clamp((elapsed-p.at)/p.duration);
           const bounce=Math.abs(Math.sin(t*Math.PI*2))*(1-t)**2*p.hop;
@@ -277,7 +333,11 @@ class RoomActivity {
       const candidates=cats.filter(c=>ids.includes(c.id) && c.adultAt>now+2600 &&
         (!this.actions.has(c.id) || this.actions.get(c.id).type==="sit"));
       if(candidates.length && !state.reduced && this.random()<.75) {
-        this.play(cats,now,state.ballOut && this.random()<.8,true,candidates[Math.floor(this.random()*candidates.length)]);
+        const kitten=candidates[Math.floor(this.random()*candidates.length)];
+        const count=regularCount(state);
+        if(!count || this.random()>=.35 || !this.playWithSpoon(cats,kitten,now,count)) {
+          this.play(cats,now,state.ballOut && this.random()<.8,true,kitten);
+        }
       }
     }
     const available=cats.filter(c=>!this.actions.has(c.id) && !this.busy(c.id,now));
@@ -411,10 +471,21 @@ function paintScene() {
       pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear):portrait(c,true)}<span class="prop">${localMeal?svg("0 0 48 48",bowl(true)):""}</span>
         <span class="reaction">${icon(type==="food"?"mad":"love")}</span></span><span class="nameTag">${label(c)}</span>`;
     }
+    const watching=run?.spoon && run.id===c.id;
+    const player=run?.spoon?.positions.find(p=>p.id===c.id);
     const contact=pass || (sprint?run:null);
     const elapsed=contact?activity.time-run.at-(pass?.at??run.contact):0;
-    const pose=contact?(run.reduced || Math.abs(elapsed)<140?"pawing":elapsed< -470?"crouch":"running"):type;
-    const cls="pet habit"+c.id%3+" "+pose+(localMeal?" local-meal":"")+(walking?" walking":"")+(selected===c.id?" chosen":"");
+    let pose=contact?(run.reduced || Math.abs(elapsed)<140?"pawing":elapsed< -470?"crouch":"running"):type;
+    if(watching) {
+      const ms=activity.time-run.at;
+      pose=ms<800 || ms>run.duration-800?"running":ms<spoonTap-170?"crouch":ms<spoonTap+160?"pawing":"watching";
+      pet.style.setProperty("--gaze",Math.max(-1,Math.min(1,(run.spoon.x-run.spoon.home[0]-22)/90)));
+    } else if(player && !pass) {
+      const ms=activity.time-run.at;
+      if(ms>=spoonTap && ms<run.duration-500) pose=ms<spoonTap+500?"running":"crouch";
+      else if(ms>=run.duration-500) pose="running";
+    }
+    const cls="pet habit"+c.id%3+" "+pose+(watching?" spoon-kitten":"")+(localMeal?" local-meal":"")+(walking?" walking":"")+(selected===c.id?" chosen":"");
     if(pet.className!==cls) pet.className=cls;
     if(pet.style.left!==x+"%") pet.style.left=x+"%";
     if(pet.style.top!==y+"%") pet.style.top=y+"%";
@@ -423,10 +494,22 @@ function paintScene() {
       pet.style.setProperty("--width",width+"%");
     }
     if(pet.firstChild.style.width!==width+"cqw") pet.firstChild.style.width=width+"cqw";
-    const direction=contact && !run.reduced?contact.dir:1;
+    const direction=watching?-1:contact && !run.reduced?contact.dir:player?.spot[0]>50?-1:1;
     if(pet.style.getPropertyValue("--face")!==String(direction)) pet.style.setProperty("--face",direction);
   }
   guestSeats[regularCount(s)].forEach((x,slot)=>$("regular"+slot)?.classList.toggle("petting",petting.has(x)));
+  const spoon=$("teaspoon");
+  if(spoon) {
+    const moving=activity.run?.spoon;
+    if(moving || spoon.dataset.moving) {
+      const remaining=moving?activity.run.duration-(activity.time-activity.run.at):0;
+      const onFloor=remaining>250;
+      const [x,y]=onFloor?[moving.x,moving.y]:spoonHome(regularCount(s));
+      spoon.setAttribute("transform",`translate(${x} ${y}) rotate(${onFloor?moving.angle:-8})`);
+      spoon.style.opacity=moving?clamp(Math.abs(remaining-250)/250):1;
+      spoon.dataset.moving=moving?"yes":"";
+    }
+  }
   const ball=$("toy").firstElementChild;
   if(ball) {
     ball.style.left=activity.ball[0]+"%";

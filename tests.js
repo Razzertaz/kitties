@@ -437,6 +437,55 @@ test("Zoomies, skipped play, startle and cooldown",()=>{
   late.frame(s,clock+29000,3000);
   expect(!late.run);
 });
+test("A kitten knocks down a teaspoon and watches two cats pass it under the table",()=>{
+  const s=bigCafe(4),room=new RoomActivity(()=>0);
+  action(s,"buy",{key:"regulars"});
+  action(s,"buy",{key:"ball"});
+  const kitten=birthOf(s).babies[0].cat;
+  expect(cafe(s).includes('id="teaspoon"'));
+  room.arrange(roomCats(s),true);
+  room.schedule([kitten]);
+  room.frame(s,clock+3000,3000);
+  const run=room.run;
+  equal(run.id,kitten.id);
+  equal(run.passes.map(p=>p.id),[1,2,1,2]);
+  const advance=ms=>room.frame(s,clock+3000+ms,ms-(room.time-run.at));
+  advance(spoonTap);
+  const seated=room.position(kitten,clock+3000+spoonTap);
+  equal([run.spoon.x,run.spoon.y],spoonHome(1));
+  advance(spoonLand);
+  expect(run.spoon.y>300);
+  for(const pass of run.passes) {
+    advance(pass.at);
+    equal(room.swat(pass.id),pass);
+    equal(room.position(kitten,clock+3000+pass.at),seated);
+    equal(room.busy(pass.id,clock+3000+pass.at),"play");
+    equal(room.busy(kitten.id,clock+3000+pass.at),"play");
+    expect(!room.play(s.cats,clock,true));
+  }
+  equal(room.ball,ballHome);
+  advance(run.duration);
+  expect(!room.run);
+  for(const c of s.cats) equal(room.busy(c.id,clock+10000),"");
+});
+test("Teaspoon play requires guests, two available cats and full motion",()=>{
+  const s=bigCafe(2),room=new RoomActivity(()=>0);
+  const kitten=birthOf(s).babies[0].cat;
+  expect(!cafe(s).includes('id="teaspoon"'));
+  expect(!room.playWithSpoon(s.cats,kitten,clock,0));
+  action(s,"buy",{key:"regulars"});
+  room.beginCare(1,["food"],clock);
+  expect(!room.playWithSpoon(s.cats,kitten,clock,1));
+  s.reduced=true;
+  room.schedule([kitten]);
+  room.frame(s,clock+3000,3000);
+  expect(!room.run);
+  s.reduced=false;
+  expect(room.playWithSpoon(s.cats,kitten,clock+3000,1));
+  room.release(2);
+  expect(!room.run);
+  equal(room.busy(kitten.id,clock+3000),"");
+});
 test("Sleep schedule, resting poses and wake-up",()=>{
   const s=bigCafe(),room=new RoomActivity(()=>.6);
   room.frame(s,clock,40000);

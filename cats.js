@@ -261,6 +261,15 @@ function projectArt(key) {
 const visitorColors=["#478f83","#cf6760","#568eb7"];
 const visitorSkin=["#ffcb9d","#c28360","#f4b994"];
 const guestSeats=[[],[480],[410,550],[350,480,610]];
+const spoonHome=count=>[count===2?458:518,200];
+function teaspoon(count) {
+  const [x,y]=spoonHome(count);
+  return `<g id="teaspoon" transform="translate(${x} ${y}) rotate(-8)">`+
+    oval(0,5,28,4,"#5d383733")+
+    path("M-15 -2L21 -3Q29 -3 29 0Q29 3 21 3L-15 2Z","#e6edf2","#4c5369",1.8)+
+    oval(-19,0,11,7,"#b8c5d3",'stroke="#4c5369" stroke-width="1.8"')+
+    path("M-26 1Q-22 -6 -14 -3M-9 -1H24","none","#fff",1.9)+"</g>";
+}
 function visitorPortrait(id) {
   return svg("0 0 64 64",oval(32,32,31,31,"#ffdf95")+visitorFace(id));
 }
@@ -319,7 +328,7 @@ function coffeeTable(guests) {
       oval(32,178,11,9,skin)+"</g>"+
       '<g class="stroking">'+path("M34 140Q56 185 19 222","none",shirt,22)+
       oval(19,222,14,10,skin)+"</g></g>";
-  }).join("");
+  }).join("")+teaspoon(guests.length);
 }
 function yarn(color) {
   const hue=["#d75a56","#458cbe","#ffb483","#aaa5db"][color];
