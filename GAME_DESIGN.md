@@ -75,7 +75,7 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 
 ## Interface and persistence
 
-My Cats supports searching and filtering by room, sex, age and genes. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 2 and localStorage; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
+My Cats supports searching and filtering by room, sex, age and genes. The Cosmetics shortcut above the café manages owned decorations (rug, plant, cozy corner and blanket), unlocked harbor skies, yarn ball visibility and colors, and opens the postcard rail controls without visiting the Shop. It uses the same saved choices as the Shop across all rooms; cat accessories remain in the individual cat profile. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 2 and localStorage; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
 
 ## Design guardrails
 

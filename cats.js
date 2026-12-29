@@ -23,6 +23,8 @@ const icons = {
   medal:path("M7 3H20L28 21H15ZM28 3H41L33 21H20Z","#307b79",ink,2.5)+
     oval(24,30,16,16,"#edab31",'stroke="#8e571c" stroke-width="2.5"')+
     oval(24,30,12,12,"#ffe591",'stroke="#d49831" stroke-width="1.5"')+path("M24 21L27 27L34 28L29 32L30 39L24 36L18 39L19 32L14 28L21 27Z","#b77520"),
+  cosmetics:path("M24 4C11 4 3 13 3 25S13 44 24 44C31 44 34 39 29 35S29 27 35 28C45 30 48 19 41 11C37 6 31 4 24 4Z","#f6d5a5",ink)+
+    oval(15,14,4,4,"#e97c60")+oval(28,11,4,4,"#559d8e")+oval(38,19,4,4,"#8596af")+oval(11,26,4,4,"#ceab58"),
   settings:repeat(8,i=>rect(20,1,8,11,ink,2,`transform="rotate(${45*i} 24 24)"`))+oval(24,24,18,18,ink)+oval(24,24,9,9,cream),
   cats:path("M5 26L6 5L18 13Q24 11 30 13L42 5L43 26Q42 42 24 42Q6 42 5 26Z","#f3a36c",ink)+oval(16,26,2,3,ink)+oval(32,26,2,3,ink)+path("M21 31L24 34L27 31",ink,ink,2),
   guests:rect(3,9,42,30,"#faad82",4,'stroke="#36283a" stroke-width="3"')+path("M4 12L24 28L44 12","none",ink),

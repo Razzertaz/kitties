@@ -472,6 +472,37 @@ test("Six project gates and permanent effects",()=>{
   expect(cafe(s).includes("url(#sky)"));
   equal(decode(JSON.stringify(s),now),s);
 });
+test("Cosmetics shortcut exposes only owned controls and preserves saved choices",()=>{
+  const s=fresh();
+  equal(cosmeticOptions(s),{decorations:[],skies:["day"],ball:false,rail:false});
+  unchanged(s,()=>action(s,"decorate",{key:"rug"}));
+  unchanged(s,()=>action(s,"decorate",{key:"blanket"}));
+  unchanged(s,()=>action(s,"sky",{key:"night"}));
+  unchanged(s,()=>action(s,"ball"));
+  photos(s,100);
+  s.coins=25000;
+  for(const key of ["rug","plant","cozy","golden","night","ball","rail"]) expect(action(s,"buy",{key}));
+  equal(cosmeticOptions(s),{decorations:["rug","plant","cozy","blanket"],skies:["day","golden","night"],ball:true,rail:true});
+  const coins=s.coins,owned=[...s.owned];
+  for(const key of ["rug","plant","cozy","blanket"]) {
+    const before=s.active.includes(key);
+    expect(action(s,"decorate",{key}));
+    equal(s.active.includes(key),!before);
+    expect(action(s,"decorate",{key}));
+    equal(s.active.includes(key),before);
+  }
+  expect(action(s,"decorate",{key:"rug"}));
+  expect(action(s,"decorate",{key:"blanket"}));
+  expect(action(s,"sky",{key:"day"}));
+  expect(action(s,"sky",{key:"golden"}));
+  expect(action(s,"ball"));
+  unchanged(s,()=>action(s,"ballColor",{id:1}));
+  equal([s.coins,s.owned],[coins,owned]);
+  const reloaded=decode(JSON.stringify(s),clock);
+  equal(reloaded,s);
+  equal([reloaded.active.includes("rug"),reloaded.active.includes("blanket"),reloaded.sky,reloaded.ballOut],[false,true,"golden",false]);
+  equal(cosmeticOptions(reloaded),cosmeticOptions(s));
+});
 test("Yarn ball, braking, repeat taps and color rewards",()=>{
   const s=fresh(),room=new RoomActivity(()=>.5);
   expect(!s.ballOut);

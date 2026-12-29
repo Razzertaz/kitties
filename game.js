@@ -29,6 +29,14 @@ const items={
 const upgrades=["brush","tray","bench","basket"], projects=["journal","rail","kit","golden","cozy","night"];
 const accessories=["bow","scarf"], decorations=["rug","plant","cozy","blanket"];
 const ballColors=["Coral","Harbor Blue","Peach","Moonlight"];
+function cosmeticOptions(s) {
+  return {
+    decorations:decorations.filter(key=>s.owned.includes(key==="blanket"?"cozy":key)),
+    skies:["day",...["golden","night"].filter(key=>s.owned.includes(key))],
+    ball:s.owned.includes("ball"),
+    rail:s.owned.includes("rail")
+  };
+}
 const habits=[
   ["Hides in a box with just the ears showing.","I bought Clover a bed. The box won."],
   ["Watches seagulls from the windowsill.","Clover counted seven seagulls today. I think it was the same one."],
