@@ -102,6 +102,17 @@ function vacant(s,room) {
   const start=(room-1)*roomSize;
   return Array.from({length:roomSize},(_,i)=>start+i).filter(i=>!occupied.has(i));
 }
+// Validate the entire move before changing any seat; cats already there stay put.
+function roomMovePlan(s,ids,room) {
+  if(!natural(room) || room<1 || room>s.roomCount) return {reason:"Choose a destination room."};
+  if(!Array.isArray(ids) || !ids.length) return {reason:"Select cats to move."};
+  const cats=ids.map(id=>byId(s,id));
+  if(new Set(ids).size!==ids.length || cats.some(c=>!c)) return {reason:"Invalid cat selection."};
+  const moving=cats.filter(c=>roomOf(c)!==room),seats=vacant(s,room);
+  if(!moving.length) return {reason:"All selected cats are already in this room."};
+  if(moving.length>seats.length) return {reason:`Needs ${moving.length} spaces; only ${seats.length} available.`};
+  return {moving,seats,reason:""};
+}
 function seatsFor(s,n) {
   const order=[s.currentRoom,...Array.from({length:s.roomCount},(_,i)=>i+1).filter(r=>r!==s.currentRoom)];
   const spaces=order.map(r=>vacant(s,r));
@@ -547,6 +558,13 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       s.target=null;
       s.targetSticky=false;
       break;
+    case "moveCats": {
+      const plan=roomMovePlan(s,action.ids,room);
+      if(plan.reason) return null;
+      plan.moving.forEach((cat,i)=>cat.seat=plan.seats[i]);
+      s.currentRoom=room;
+      break;
+    }
     case "room": case "move":
       if(!natural(room) || room<1 || room>s.roomCount) return null;
       if(type==="move") {

@@ -47,7 +47,7 @@ Ordinary adoption pays 10 coins. Protected cats cannot be adopted, and at least 
 
 ## Economy and progression
 
-One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional rooms. Room 2 costs 300 coins and requires 20 photos; each subsequent room adds 35 coins and five required photos. Cats can move between rooms with vacant seats.
+One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional rooms. Room 2 costs 300 coins and requires 20 photos; each subsequent room adds 35 coins and five required photos. Cats can move between rooms with vacant seats, individually from their profile or together from My Cats. Bulk moves are all-or-nothing if the destination lacks space; selected cats already in the destination stay in their seats.
 
 | Purchase | Coins | Photos | Prerequisite / effect |
 | --- | ---: | ---: | --- |
@@ -75,7 +75,7 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 
 ## Interface and persistence
 
-My Cats supports searching and filtering by room, sex, age and genes. The Cosmetics shortcut above the café manages owned decorations (rug, plant, cozy corner and blanket), unlocked harbor skies, yarn ball visibility and colors, and opens the postcard rail controls without visiting the Shop. It uses the same saved choices as the Shop across all rooms; cat accessories remain in the individual cat profile. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 2 and localStorage; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
+My Cats supports searching and filtering by room, sex, age and genes. Move cats mode supports selecting individual cards or all matches across pages, and choosing a destination with a live free-space check. The Cosmetics shortcut above the café manages owned decorations (rug, plant, cozy corner and blanket), unlocked harbor skies, yarn ball visibility and colors, and opens the postcard rail controls without visiting the Shop. It uses the same saved choices as the Shop across all rooms; cat accessories remain in the individual cat profile. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 2 and localStorage; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
 
 ## Design guardrails
 
