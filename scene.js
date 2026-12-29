@@ -1,14 +1,12 @@
 "use strict";
 
 // Four cats in front, five in the middle, four behind and two on the furniture.
-const slots=[[32,65],[68,65],[42,84],[24,82],[76,82],[50,62],[13,65],[87,65],
-  [36,44],[64,44],[58,84],[9,45],[91,45]];
-const guestSlots=[[32,68],[68,68],[42,84],[24,84],[76,84],[50,68],[13,65],[87,65],
-  [27,52],[73,52],[58,84],[9,45],[91,45]];
+const slots=[[30,76],[70,76],[40,102],[20,102],[80,102],[50,76],[8,76],[92,76],
+  [24,53],[76,53],[60,102],[-3,50],[103,50]];
 const localSeat=c=>c.seat%roomSize;
-function home(c,now,compact,withGuests=false) {
+function home(c,now,compact) {
   const seat=localSeat(c);
-  if(seat<slots.length) return (withGuests?guestSlots:slots)[seat];
+  if(seat<slots.length) return slots[seat];
   const target=roomSeats(roomOf(c))[seat-slots.length];
   return [target.x/9.6,target.y/5.7-widthFor(c,now,compact)*.45*960/570];
 }
@@ -16,7 +14,7 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>1-(1-clamp(t))**2;
 const widthFor=(c,now,compact=false)=>compact?(adult(c,now)?13.6:9.52):(adult(c,now)?17:11.9);
-const ballHome=[54,92];
+const ballHome=[50,115];
 const eatingMs=2000, pettingMs=1250, walkMs=540;
 const activityLabel={food:"Eating…",love:"Enjoying pets…",play:"Playing…"};
 class RoomActivity {
@@ -29,7 +27,6 @@ class RoomActivity {
     this.clear();
   }
   interval(min,max) { return 1000*(min+(max-min)*this.random()); }
-  home(c,now) { return home(c,now,this.compact,this.withGuests); }
   clear() {
     this.actions=new Map();
     this.reserved=new Set();
@@ -54,8 +51,9 @@ class RoomActivity {
     return this.carePhase(id,now)?.type ||
       (this.run && (this.run.id===id || this.run.passes?.some(p=>p.id===id))?"play":"");
   }
-  beginCare(id,types,now,hold=false,stationary=false,guestX=null) {
+  beginCare(id,types,now,hold=false,stationary=false,guest=null) {
     if(!types.length || this.busy(id,now)) return false;
+    const guestX=guest?.x??null;
     // Reserve the shared bowl even while the first cat is still being petted.
     const bowlTaken=types.includes("food") && [...this.care.values()].some(phases=>phases.some(p=>
       p.type==="food" && p.until>now && !p.portable));
@@ -66,8 +64,8 @@ class RoomActivity {
       const portable=type==="food" && (stationary || bowlTaken);
       let target=null;
       if(type==="love" && guestX!==null) target=[guestX/9.6+2,49];
-      if(type==="food" && !portable) target=[13,75];
-      if(portable && guestX!==null) target=[guestX/9.6,77];
+      if(type==="food" && !portable) target=[0,97];
+      if(portable && guest) target=guest.meal;
       return {type,start,until:end,guestX,target,portable,returnHome:type===types.at(-1)};
     }));
     return true;
@@ -110,15 +108,18 @@ class RoomActivity {
     if(type==="care" && !petHold) this.beginCare(id,[key],now);
     if(result.visits) {
       const seats=guestSeats[regularCount(state)];
+      const crowded=roomCats(state).length>8;
       for(const {cat,slot,fed,petted} of result.visits) {
-        this.beginCare(cat.id,[...(petted?["love"]:[]),...(fed?["food"]:[])],now,false,false,seats[slot]);
+        // The cat's own space is clear while it visits the table.
+        const [x,y]=home(cat,now,this.compact);
+        const meal=crowded && petted?[x,Math.min(y+4,105)]:[seats[slot]/9.6,94];
+        this.beginCare(cat.id,[...(petted?["love"]:[]),...(fed?["food"]:[])],now,false,false,{x:seats[slot],meal});
       }
     }
     for(const [id,types] of plans) this.beginCare(id,types,now,false,true);
     return result;
   }
   arrange(cats,withGuests=false) {
-    this.withGuests=withGuests;
     this.compact=withGuests || cats.some(c=>localSeat(c)>=6);
     this.reserved=new Set(cats.map(c=>localSeat(c)-slots.length).filter(i=>i>=0));
     for(const [id,a] of this.actions) if(this.reserved.has(a.seat)) this.actions.delete(id);
@@ -165,7 +166,7 @@ class RoomActivity {
     }
     if(fast && !reduced && this.random()<.2) {
       const nearby=ready.find(p=>adult(p,now) && !this.actions.has(p.id) &&
-        this.time-(this.startled.get(p.id)??-Infinity)>=60000 && Math.abs(this.home(p,now)[0]-start[0])<35);
+        this.time-(this.startled.get(p.id)??-Infinity)>=60000 && Math.abs(home(p,now,this.compact)[0]-start[0])<35);
       if(nearby) {
         this.startled.set(nearby.id,this.time);
         this.actions.set(nearby.id,{type:"startled",start:this.time,until:this.time+760});
@@ -182,15 +183,15 @@ class RoomActivity {
     // Each swat is both the end of one roll and the start of the next.
     do {
       const relay=remaining.length && r.passes.length+1<limit;
-      const to=relay?[50+dir*(18+this.random()*15),74+this.random()*14]:[50+dir*this.random()*20,91];
+      const to=relay?[50+dir*(18+this.random()*15),89+this.random()*18]:[50+dir*this.random()*20,115];
       const duration=relay?800+this.random()*250:1150;
-      const start=player===first?r.start:this.home(player,now);
+      const start=player===first?r.start:home(player,now,this.compact);
       if(player) this.actions.delete(player.id);
       r.passes.push({id:player?.id,start,at,dir,from,to,duration,hop:player && !adult(player,now)?11:5});
       at+=duration;
       if(!relay) break;
       // Prefer a receiver near the landing spot. Each cat gets one turn.
-      remaining.sort((a,b)=>Math.abs(this.home(a,now)[0]-to[0])-Math.abs(this.home(b,now)[0]-to[0]));
+      remaining.sort((a,b)=>Math.abs(home(a,now,this.compact)[0]-to[0])-Math.abs(home(b,now,this.compact)[0]-to[0]));
       player=remaining.shift();
       from=to;
       dir=-dir;
@@ -204,7 +205,7 @@ class RoomActivity {
     return r.passes.find(p=>p.id===id && elapsed>=p.at-650 && elapsed<=p.at+740);
   }
   position(c,now) {
-    const [x,y]=this.home(c,now),a=this.actions.get(c.id);
+    const [x,y]=home(c,now,this.compact),a=this.actions.get(c.id);
     const run=this.run;
     const pass=this.swat(c.id);
     if(pass) {
@@ -398,12 +399,12 @@ function paintScene() {
     const walking=visiting && (activity.time-a.start<walkMs ||
       a.phase.returnHome && a.until-activity.time<walkMs);
     if(visiting && type==="love" && !walking) petting.add(a.phase.guestX);
-    const meal=activity.care.get(c.id)?.find(p=>p.portable && p.target);
+    const meal=type==="food" && a.phase.portable && a.phase.target && !a.instant;
     const dish=$("dish"+c.id);
-    if(meal && !s.reduced && !dish) {
-      const [x,y]=meal.target;
+    if(meal && !dish) {
+      const [x,y]=a.phase.target;
       $("meals").insertAdjacentHTML("beforeend",`<div id="dish${c.id}" style="left:${x+4}%;top:${y+9}%">${svg("0 0 48 48",bowl(true))}</div>`);
-    } else if(dish && (!meal || s.reduced)) dish.remove();
+    } else if(dish && !meal) dish.remove();
     const art=[field(c.g),c.wear,c.name,sleep,type==="food",localMeal].join("/");
     if(pet.dataset.art!==art) {
       pet.dataset.art=art;

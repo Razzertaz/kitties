@@ -868,7 +868,7 @@ test("Guest upgrades unlock in order and survive a save round trip",()=>{
     equal(room.position(cat,clock+1250),[seats[slot]/9.6+2,49]);
   }
   room.frame(s,clock+1790,540);
-  equal(room.position(visits[0].cat,clock+1790),[13,75]);
+  equal(room.position(visits[0].cat,clock+1790),[0,97]);
   equal(new Set(visits.map(v=>room.position(v.cat,clock+1790).join())).size,3);
   equal(room.perform(s,{type:"visit"},clock+10000).visits.length,2);
 });
