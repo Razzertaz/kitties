@@ -1,0 +1,82 @@
+# Kitties — current game design
+
+This describes implemented gameplay, not a roadmap. Use it for brainstorming and design discussions; verify exact behavior against the source before implementing changes.
+
+## Experience and goals
+
+A cozy English-language, single-player harbor café with original SVG cats and scenery. The core loop is care → breed → discover coats → find homes → reinvest in upgrades. Start with 30 coins, Miso (male), Cinnamon (female), one 15-seat room and two album photos. Complete the 120-photo album to win; collecting all 38 achievements is a separate goal. Guest stories, room expansion and cosmetic projects provide additional progression.
+
+## Genetics and breeding
+
+Six independently inherited diploid loci, in order B D A L S O. Each parent contributes one random allele at each locus. Sex is independent of coat genetics; all coats are possible in both sexes.
+
+| Locus | Expression |
+| --- | --- |
+| B | B dominant black base; bb chocolate |
+| D | D normal intensity; dd dilute (blue/lilac/cream) |
+| A | A tabby; aa solid |
+| L | L short hair; ll long hair |
+| S | ss no white, Ss socks, SS blaze |
+| O | oo non-orange, OO red/cream (masks B), Oo tortoiseshell mix |
+
+Ten color groups × two patterns × two lengths × three white markings = 120 visible phenotypes. There are 729 possible six-locus genotypes. Tortoiseshell pattern names include torbie and calico. Five base cats are purchasable for 12 coins each, with selectable sex:
+
+| Base | Genotype |
+| --- | --- |
+| Miso | BB DD aa Ll ss oo |
+| Cinnamon | bb DD AA Ll Ss oo |
+| Truffle | bb DD aa Ll ss oo |
+| Mist | BB dd AA Ll Ss oo |
+| Saffron | bb DD aa Ll ss OO |
+
+Breeding requires two distinct adults of opposite sex, both fed and petted, a rested mother and available capacity. Parents lose both care flags after breeding. Mother rests 20 seconds; kittens mature in 60 seconds. One manual feeding can subtract 30 seconds from a born kitten's remaining growth time, even if its bowl was already filled automatically. Large Basket enables litters of up to three, constrained by capacity. Breeding selectors are alphabetical. Target hints rank available pairs by phenotype probability, compatible loci and missing care. Exact single-kitten odds use 4^6 equally weighted inheritance paths; chance of at least one match in n kittens is 1−(1−p)^n.
+
+## Care and room life
+
+Care flags are binary. Petting is a hold gesture until the brush upgrade allows one-tap completion. Feeding takes two seconds; petting has a short finish phase. A per-cat activity lock prevents overlapping eating, petting and playing, including guest and bulk care. Other cats remain available. Pair and café care grant benefits immediately and animate care sequentially. Room/dialog changes do not cancel care. Activity labels must not shift the profile layout.
+
+Café Regulars adds up to three seated guests. Every ten seconds during café or Breeding view, while the tab is visible, each guest cares for a different eligible cat, prioritizing the current room and skipping busy cats. Automatic care does not consume the kitten feeding boost.
+
+Yarn Ball starts a rally with up to five awake cats. A kitten can knock the teaspoon off the guests' table, prompting two other available awake cats to play; this can also occur spontaneously after a litter. Reduced motion is supported. Cats also rest and move around room furniture. Room changes shift the harbor view.
+
+## Collection, adoption and guests
+
+The album retains the first discovered genotype and breeding depth for each phenotype even after the cat leaves. Collected cats can be purchased again with selectable sex; cost = 80 + 60 × min(depth,16) + 25 × minimum number of differing gene pairs from any base genotype. Offspring depth is one plus the greater parental depth.
+
+Ordinary adoption pays 10 coins. Protected cats cannot be adopted, and at least one adult of each sex must remain. Three active guest story slots offer requests for cats born in the café. Each story has three steps, paying 18/26/36 coins plus a rarity bonus. Bonus = round(4 × log2(1/p)), where p is the actual probability of that visible phenotype from its parents. Matching offers are shown alongside ordinary adoption. Each fulfilled request creates a postcard. Completing a story replaces that guest; six initial scripted stories lead into seeded generated stories. Yarn colors unlock after 5, 15 and 30 completed stories.
+
+## Economy and progression
+
+One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional rooms. Room 2 costs 300 coins and requires 20 photos; each subsequent room adds 35 coins and five required photos. Cats can move between rooms with vacant seats.
+
+| Purchase | Coins | Photos | Prerequisite / effect |
+| --- | ---: | ---: | --- |
+| Base cat | 12 | 0 | Free seat |
+| Grooming Brush | 44 | 0 | One-tap petting |
+| Yarn Ball | 48 | 0 | Play rallies |
+| Café Regulars | 150 | 8 | One guest |
+| Second Guest | 250 | 8 | Café Regulars |
+| Third Guest | 400 | 8 | Second Guest |
+| Pair Care Tray | 140 | 8 | Brush; care for both parents |
+| Window Bench | 270 | 16 | Unlock room purchases |
+| Large Basket | 540 | 24 | Larger litters |
+| Red Bow / Mint Scarf | 6 each | 0 | Wearable, one cat per accessory |
+| Sun Rug / Hanging Plant | 10 each | 0 | Decoration |
+| Pair Journal | 180 | 12 | Save three breeding pairs |
+| Postcard Rail | 345 | 24 | Display three postcards |
+| Café Care Kit | 600 | 40 | Tray; care for all cats |
+| Golden Hour | 900 | 60 | Sunset |
+| Cozy Corner | 1350 | 80 | Bed and optional blanket |
+| Starlit Harbor | 1800 | 100 | Night scenery |
+
+## Achievements
+
+38 persistent achievements cover first litter, care counts (10/100/500), five base coats, recessive long hair and dilution, all six heterozygous loci, lilac, all white markings, guest requests and stories (3/10/30), four core upgrades, decoration/accessory combination, album milestones (12/30/60/90/120), births (25/100/500), adoptions (25/100), rooms (5/10), simultaneous cats (15/150), regulars, all six Harbor Projects, two dressed cats, three journal pairs, three displayed postcards, album purchase, manual kitten boost and protection. The achievements button becomes gold with a medal when all are earned. Existing IDs must remain stable; new achievements can be backfilled when save evidence supports them. Achievement notifications include a synthesized chime.
+
+## Interface and persistence
+
+My Cats supports searching and filtering by room, sex, age and genes. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 2 and localStorage; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
+
+## Design guardrails
+
+Preserve the cozy collection loop, meaningful breeding choices, visible genetic diversity, responsive stable layouts, local/offline play and existing saves. Treat these as design guidance, not a prohibition on new ideas. Avoid introducing dependencies or changing established rules accidentally. For exact implementation consult genetics.js, game.js, scene.js and ui.js; acceptance coverage is in tests.js.
