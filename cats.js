@@ -164,8 +164,8 @@ function cafe(s) {
     path("M-85 0Q0 42 85 0L72 40Q0 70 -72 40Z","#dd9e54",ink)+
     repeat(3,i=>path(`M-75 ${14+i*10}Q0 ${44+i*10} 75 ${14+i*10}`,"none","#9c5739",4))+"</g>";
   if(s.owned.includes("tray")) {
-    scene+=rect(-80,591,164,77,"#895141",26)+rect(-76,591,156,69,"#eeb879",24);
-    scene+=repeat(2,i=>`<g transform="translate(${-69+i*71} 590) scale(1.45)">`+bowl(true)+"</g>");
+    scene+='<g id="careTray">'+rect(-80,591,164,77,"#895141",26)+rect(-76,591,156,69,"#eeb879",24);
+    scene+=repeat(2,i=>`<g transform="translate(${-69+i*71} 590) scale(1.45)">`+bowl(true)+"</g>")+"</g>";
   } else {
     scene+=`<g transform="translate(-60 567) scale(2.6)">`+oval(24,38,25,6,"#39263a55")+bowl(true)+"</g>";
   }

@@ -2,60 +2,58 @@
 
 [![Tests](https://github.com/Razzertaz/kitties/actions/workflows/tests.yml/badge.svg)](https://github.com/Razzertaz/kitties/actions/workflows/tests.yml)
 
-A cozy, browser-based cat breeding and collection game. Care for cats, discover 120 coat combinations through six inherited genes, fulfill guest requests, and expand your harbor café.
+A cozy browser-based cat breeding and collection game. Discover 120 coat combinations through six inherited genes, find homes for kittens, collect 38 achievements and expand your café to 150 cats.
 
-## Café tips
-
-- Each room holds 15 cats. The Window Bench unlocks room purchases, up to 10 rooms and 150 cats. Existing saves keep their room assignments.
-- Mothers rest for 20 seconds. Kittens grow up in 60 seconds. Hand-feed a kitten once to take 30 seconds off the timer, even if a guest or the care kit filled its bowl.
-- Café Regulars seats one guest at the coffee table for 150 coins at 8 photos. Add a second guest for 250 coins and a third for 400. Every 10 seconds in the café or Breeding screen, each guest cares for a different cat, prioritizing the current room. Cats visit the guest for pets, then go to a bowl for food. Visits pause while the tab is hidden.
-- A standard adoption pays 10 coins. Matching guest requests pay 18, 26 or 36 coins plus a bonus based on the visible coat’s chance from its parents. Each halving of the chance adds 4 coins, rounded to the nearest coin for intermediate chances.
-- Tap the yarn ball to start a rally. Up to five awake cats can join in. Reduced motion keeps the cats in place.
-- Tap the teaspoon on the guests' table to let a kitten knock it down. Two other awake, available cats in the room play with it. This can also happen spontaneously after a litter arrives.
-- Each cat can only eat, be petted, or play one activity at a time. Feeding takes 2 seconds and petting has a short finish after release. Guests skip busy cats. Other cats remain available, and care activities continue across room and dialog changes. Pair and café care fill their benefits immediately, with feeding and petting animations in sequence.
-
-- Earn 38 achievements across collection, breeding, care, adoption, guest stories, expansion and projects. The Achievements button turns gold with a medal when the full set is earned. Existing earned achievements keep their original IDs. New goals already evidenced by a save are awarded when it loads.
+**[Play Kitties](https://razzertaz.github.io/kitties/)**
 
 ## Play locally
 
-Clone the repository and open `index.html` in a modern browser. No build step or npm dependencies are required. Game progress is stored locally in the browser.
+Clone the repository and open `index.html` in a modern browser. No server, build step or npm dependencies are required. Progress is stored in browser localStorage; use Settings to export or import a save.
 
-## Tests
+## Development
 
-The acceptance suite covers genetics, breeding, progression, economy, saved-game validation and room activity.
+- [Game design and mechanics](GAME_DESIGN.md) — current gameplay, progression and economy.
+- [Agent instructions](AGENTS.md) — development and documentation conventions.
 
-With Node.js 24 installed, run from the repository root:
+| File | Responsibility |
+| --- | --- |
+| `index.html` | Game entry point |
+| `genetics.js` | Inheritance, phenotypes and probabilities |
+| `game.js` | State, rules, economy and save validation |
+| `cats.js` | SVG artwork |
+| `scene.js` | Room animations and activity coordination |
+| `ui.js` | Interface, dialogs and browser interactions |
+| `style.css` | Responsive styling |
+| `tests.js`, `tests.html`, `run-tests.cjs` | Acceptance tests |
+| `.github/workflows/tests.yml` | CI and GitHub Pages deployment |
+
+## Testing
+
+With Node.js 24, run:
 
 ```sh
 node run-tests.cjs
 ```
 
-The runner prints each test result and exits with a non-zero status if any check fails.
+Open `tests.html` for browser acceptance results, gameplay simulations and all 120 portraits. Tests use isolated data. Visual layout and interactions require browser verification in addition to the Node suite.
 
-Alternatively, open `tests.html` in a browser to see the acceptance results, ten-minute gameplay simulations and all 120 cat portraits. The tests use isolated data and do not modify saved game progress.
+## Deployment and previews
 
-GitHub Actions runs the acceptance suite automatically on every push and pull request. It can also be started manually from the [Actions tab](https://github.com/Razzertaz/kitties/actions/workflows/tests.yml).
+GitHub Actions runs acceptance tests on pushes and pull requests. Production is published from `main` to GitHub Pages. Open same-repository PRs targeting main receive a preview at `https://razzertaz.github.io/kitties/previews/pr-<number>/` if their tests pass. Preview saves are isolated from production; closed previews are removed on the next deployment. Fork PRs are tested but not published as previews.
 
-The Node runner checks game logic; visual layout and browser interactions still require browser testing.
+## Balance simulation
 
-## Live game and previews
+Run the standalone seeded simulator with Node.js 24 (not part of normal CI):
 
-Play the production game at https://razzertaz.github.io/kitties/.
+```sh
+node simulate.cjs --runs 100
+node simulate.cjs --runs 20 --strategy both
+node simulate.cjs --runs 10 --goal album
+node simulate.cjs --runs 100 --price-scale 0.8 --time-scale 0.75 --json > balance.json
+```
 
-Open a pull request from a branch in this repository targeting main to publish a preview at `https://razzertaz.github.io/kitties/previews/pr-<number>/`. The workflow tests production and each open preview before assembling the Pages site. Failed previews are omitted; closed previews are removed on the next deployment. Preview saves use separate localStorage keys. Fork pull requests are tested but are not published as previews.
+Options: `--seed` (first seed, default 123), `--pace` (milliseconds per action, default 2500), `--strategy balanced|basket-first|both`, `--goal album|all`, `--max-steps` (default 3500), `--price-scale` (shop items only), `--time-scale` (care, growth, rest and guest timing), and `--json` (includes individual runs and milestones). Times are simulated seconds. Completion statistics exclude unfinished runs; always compare completion counts as well. The default goal is both the full album and all achievements. Use --goal album to stop at the album. The full-completion strategy is heuristic and may not finish within the step budget; the report includes achievement counts and missing achievement frequencies.
 
-## Project structure
+The simulator executes the real genetics and game rules in a fresh VM per seed. It approximates UI action costs, ignores animation locks and does not model human decision time beyond the configured pace. It is a heuristic balance tool, not a proof of optimal play or a browser test.
 
-| File | Purpose |
-| --- | --- |
-| `index.html` | Game entry point |
-| `genetics.js` | Inheritance, coat traits and breeding probabilities |
-| `game.js` | Game state, progression and actions |
-| `cats.js` | SVG cat portraits and café artwork |
-| `scene.js` | Room activity and animation |
-| `ui.js` | Game interface and dialogs |
-| `style.css` | Styling |
-| `tests.html`, `tests.js` | Browser acceptance suite |
-| `run-tests.cjs` | Command-line acceptance runner |
-| `.github/workflows/tests.yml` | Continuous integration |
-| `KITTIES-PLAN.md`, `KITTIES-PLAN-V2.md` | Design and development plans |
+Human playtime estimates are included for both album and achievement completion: focused experienced (1.5× active action time + 3 seconds per strategic decision), typical (2× + 8 seconds), and relaxed (3× + 15 seconds). Passive waits are not multiplied. These are uncalibrated scenario estimates based on the simulated strategy, not measured human performance. Use `--decision-scale 1.5` to increase assumed decision overhead by 50%. All statistics use seconds and exclude unfinished runs.
