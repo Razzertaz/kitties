@@ -553,7 +553,7 @@ test("English labels, wishes and descriptions",()=>{
   expect(cafe(s).includes("BAKERY"));
 });
 test("Economy and ten-minute simulations",()=>{
-  equal([...upgrades,"ball",...projects].reduce((n,k)=>n+items[k][1],0),6217);
+  equal([...upgrades,"ball",...projects].reduce((n,k)=>n+items[k][1],0),6887);
   equal(Array.from({length:9},(_,i)=>roomOffer({roomCount:i+1}).cost).reduce((a,b)=>a+b),3960);
   equal(9*standardPay+rewards.reduce((a,b)=>a+b),170);
   const runs=paceTrials();
