@@ -268,10 +268,11 @@ function album() {
     const count=fields.filter(id=>Math.floor(id/pageSize)===i && s.album[id]).length;
     return btn("color "+i,name+" "+count+"/12"+(count===12?" ✓":""),i===color?"primary":"");
   }).join("")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
+    ${s.target!==null?`<div class="actions"><strong>Breeding Goal #${s.target+1}</strong>${btn("clearTarget","Clear Breeding Goal")}</div>`:""}
     <div class="grid photos">${list.map(id=>{
       const c=s.album[id];
       return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${c?"Available to buy":baseFields.includes(id)?"Available in Shop":"Breeding only"}</small>
-        <div class="${c?"":"silhouette"}">${cat(id)}</div><strong>${c?label(c):"Set Breeding Goal"}</strong>
+        <div class="${c?"":"silhouette"}">${cat(id)}</div><strong>${c?label(c):s.target===id?"Clear Breeding Goal":"Set Breeding Goal"}</strong>
         <span>${description(id)}</span>`, "tile "+(s.target===id?"marked":""));
     }).join("")||"<p>All photos on this page are collected.</p>"}</div>`);
 }
@@ -280,8 +281,8 @@ function showPhoto(id) {
   const {cost,depth,reason}=albumOffer(s,id);
   showDialog(detail,heading(label(c),`<div class="center">${portrait(c)}<p>#${id+1} · ${description(id)}</p>${geneRow(c)}
     <p>First photo · ${new Date(c.at).toLocaleString("en-US")}</p>
-    ${btn("target "+id,s.target===id?"View Breeding Goal":"Set Breeding Goal","primary")}
-    <p>Breed this coat again. Your goal stays selected until you choose another.</p>
+    ${btn("target "+id,s.target===id?"Clear Breeding Goal":"Set Breeding Goal",s.target===id?"":"primary")}
+    <p>Breed this coat again. Your goal stays selected until you clear it or choose another.</p>
     <p>Breeding depth · ${depth} · ${price(s.coins)} available</p><p>Buy an adult cat with the exact genes in this photo.</p>${btn("buyAlbum "+id+" male","Buy Male · "+price(cost),"primary",!!reason)} ${btn("buyAlbum "+id+" female","Buy Female · "+price(cost),"primary",!!reason)}<p>${reason}</p></div>`,"detailTitle"));
 }
 
@@ -344,7 +345,8 @@ function breeding() {
       <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}"><div class="${s.album[id]?"":"silhouette"}">${cat(id)}</div>
         <strong>${percent(counts[id])} ${s.album[id]?"":"· Missing"}</strong><span>#${id+1} · ${description(id)}</span></div>`).join("")}</div>`;
   }
-  return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${s.targetSticky?"<p>Repeat goal · stays selected until you choose another.</p>":""}${guide()}`:""}
+  return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${s.targetSticky?"<p>Repeat goal · stays selected until you clear it or choose another.</p>":""}
+    <div class="actions">${btn("clearTarget","Clear Breeding Goal")}</div>${guide()}`:""}
     <div class="parents">${parents}</div>
     <div class="actions">
       ${s.owned.includes("tray")?btn("pairCare","Care for Pair","",!!pairActivityError(now)||!valid||!missingCare(a)&&!missingCare(b)):""}
@@ -488,10 +490,10 @@ function settings() {
 }
 
 function showBirth() {
-  const {cat:c,fresh,tip}=birth[birthIndex];
+  const {cat:c,fresh,tip,repeatGoalMatch}=birth[birthIndex];
   const options=offers(s,c);
   showDialog(detail,heading(label(c),`<div class="center"><div class="snapshot">${portrait(c)}
-    ${fresh?`<div class="stamp">${paw("#20695d")}New in Album</div>`:""}</div>
+    ${fresh||repeatGoalMatch?`<div class="stamp">${paw("#20695d")}${fresh?"New in Album":"Breeding Goal Met"}</div>`:""}</div>
     <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g))}</p>${geneRow(c)}
     ${s.hints && tip?`<p class="guide">Once ${label(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
     <div class="actions">${btn("keep","Keep Kitten","primary")}
@@ -813,7 +815,16 @@ document.addEventListener("click",event=>{
     case "buyAlbum":
       if(dispatch({type,id,sex:extra})) {detail.close();panel.close();}
       break;
-    case "target": showCarriers=false;dispatch({type,id});detail.close();openPanel("breed");break;
+    case "target": {
+      const clearing=s.target===id;
+      showCarriers=false;
+      if(dispatch({type,id})) {
+        detail.close();
+        if(!clearing) openPanel("breed");
+      }
+      break;
+    }
+    case "clearTarget": showCarriers=false;dispatch({type});break;
     case "best": {
       const best=recommendation();
       if(best) {pair=orderPair([best.a.id,best.b.id]);renderPanel();}
