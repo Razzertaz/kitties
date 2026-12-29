@@ -468,6 +468,40 @@ test("A kitten knocks down a teaspoon and watches two cats pass it under the tab
   expect(!room.run);
   for(const c of s.cats) equal(room.busy(c.id,clock+10000),"");
 });
+test("Tapping the teaspoon starts play immediately and lets the player replay it",()=>{
+  const s=bigCafe(4),room=new RoomActivity(()=>.99);
+  action(s,"buy",{key:"regulars"});
+  expect(room.tapSpoon(s,clock).includes("kitten"));
+  const kitten=birthOf(s).babies[0].cat;
+  room.lastPlay=room.time;
+  room.tapSpoon(s,clock);
+  equal(room.run.id,kitten.id);
+  const first=room.run;
+  room.tapSpoon(s,clock);
+  expect(room.run===first);
+  room.frame(s,clock+first.duration,first.duration);
+  expect(!room.run);
+  room.tapSpoon(s,clock+first.duration);
+  equal(room.run.id,kitten.id);
+  expect(room.run!==first);
+});
+test("Tapping the teaspoon only uses available cats in the current room",()=>{
+  const s=bigCafe(2),room=new RoomActivity();
+  action(s,"buy",{key:"regulars"});
+  const kitten=birthOf(s).babies[0].cat;
+  room.beginCare(kitten.id,["love"],clock,true);
+  expect(room.tapSpoon(s,clock).includes("free"));
+  room.finishPet(kitten.id,clock);
+  room.beginCare(1,["food"],clock);
+  expect(room.tapSpoon(s,clock+1250).includes("Two more cats"));
+  expect(!room.run);
+  s.reduced=true;
+  expect(room.tapSpoon(s,clock+2000).includes("Reduced Motion"));
+  s.reduced=false;
+  action(s,"move",{id:kitten.id,room:2},clock+2000);
+  expect(room.tapSpoon(s,clock+2000).includes("Two more cats"));
+  expect(!room.run);
+});
 test("Teaspoon play requires guests, two available cats and full motion",()=>{
   const s=bigCafe(2),room=new RoomActivity(()=>0);
   const kitten=birthOf(s).babies[0].cat;

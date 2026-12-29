@@ -199,8 +199,19 @@ class RoomActivity {
     } while(player);
     r.duration=at;
   }
-  playWithSpoon(cats,kitten,now,count) {
-    if(!count || adult(kitten,now) || this.run || this.time-this.lastPlay<20000 || this.busy(kitten.id,now)) return false;
+  tapSpoon(state,now) {
+    const count=regularCount(state);
+    if(!count || this.run) return;
+    if(state.reduced) return "Turn off Reduced Motion to play with the teaspoon.";
+    const cats=roomCats(state);
+    const kittens=cats.filter(c=>!adult(c,now));
+    if(!kittens.length) return "Bring a kitten into this room to play with the teaspoon.";
+    const kitten=kittens.find(c=>!this.busy(c.id,now));
+    if(!kitten) return "Wait until a kitten is free.";
+    if(!this.playWithSpoon(cats,kitten,now,count)) return "Two more cats need to be awake and free to play.";
+  }
+  playWithSpoon(cats,kitten,now,count,spontaneous=false) {
+    if(!count || adult(kitten,now) || this.run || spontaneous && this.time-this.lastPlay<20000 || this.busy(kitten.id,now)) return false;
     const players=cats.filter(c=>c!==kitten && !this.busy(c.id,now) &&
       !["sleep","startled"].includes(this.actions.get(c.id)?.type)).slice(0,2);
     if(players.length<2) return false;
@@ -335,7 +346,7 @@ class RoomActivity {
       if(candidates.length && !state.reduced && this.random()<.75) {
         const kitten=candidates[Math.floor(this.random()*candidates.length)];
         const count=regularCount(state);
-        if(!count || this.random()>=.35 || !this.playWithSpoon(cats,kitten,now,count)) {
+        if(!count || this.random()>=.35 || !this.playWithSpoon(cats,kitten,now,count,true)) {
           this.play(cats,now,state.ballOut && this.random()<.8,true,kitten);
         }
       }
@@ -431,7 +442,15 @@ function renderScene() {
     pet.setAttribute("aria-label",c.name+" · "+sex(c)+" · "+age(c));
   }
   if(change && cats.length && !activity.busy(cats[0].id,Date.now())) activity.sit(cats[0],s.currentRoom,0,false,true);
-  const toy=$("toy");
+  const toy=$("ball");
+  const count=regularCount(s);
+  const spoonButton=$("spoonButton");
+  spoonButton.hidden=!count;
+  if(count) {
+    const [x,y]=spoonHome(count);
+    spoonButton.style.left=x/9.6+"%";
+    spoonButton.style.top=y/5.7+"%";
+  }
   if(!s.ballOut) toy.replaceChildren();
   else if(!toy.firstChild || toy.dataset.color!==String(s.ballColor)) {
     toy.dataset.color=s.ballColor;
@@ -500,6 +519,7 @@ function paintScene() {
   guestSeats[regularCount(s)].forEach((x,slot)=>$("regular"+slot)?.classList.toggle("petting",petting.has(x)));
   const spoon=$("teaspoon");
   if(spoon) {
+    $("spoonButton").disabled=!!activity.run;
     const moving=activity.run?.spoon;
     if(moving || spoon.dataset.moving) {
       const remaining=moving?activity.run.duration-(activity.time-activity.run.at):0;
@@ -510,7 +530,7 @@ function paintScene() {
       spoon.dataset.moving=moving?"yes":"";
     }
   }
-  const ball=$("toy").firstElementChild;
+  const ball=$("ball").firstElementChild;
   if(ball) {
     ball.style.left=activity.ball[0]+"%";
     ball.style.top=activity.ball[1]+"%";

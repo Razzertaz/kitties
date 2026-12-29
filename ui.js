@@ -835,6 +835,12 @@ document.addEventListener("click",event=>{
       dispatch({type,key,sex:selectedSex[key]||suggestedSex(s),room:Number(extra)});
       break;
     case "roll": rollBall();break;
+    case "spoon": {
+      const message=activity.tapSpoon(s,Date.now());
+      if(message) notify(message);
+      else paintScene();
+      break;
+    }
     case "motion": case "hints": case "decorate": case "ball": case "ballColor": case "kit": case "sky":
     case "lockCat": case "forget": case "rail": dispatch({type,key,id});break;
     case "offer": confirmMove(byId(s,id),Number(extra));break;
