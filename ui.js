@@ -171,9 +171,12 @@ function syncCareControls(now) {
     const tray=panel.querySelector('[data-action="pairCare"]');
     if(tray) tray.disabled=!!pairActivityError(now)||!!pairError(s,a,b,now,false)||!missingCare(a)&&!missingCare(b);
   }
+  const careKit=$("careKitButton"),ready=activity.kitReady(s,now);
+  careKit.hidden=!s.owned.includes("kit");
+  careKit.disabled=!ready;
   if(panel.open && screen==="shop") {
     const kit=panel.querySelector('[data-action="kit"]');
-    if(kit) kit.disabled=!s.cats.some(missingCare)||s.cats.some(c=>missingCare(c) && activity.busy(c.id,now));
+    if(kit) kit.disabled=!ready;
   }
 }
 function advice() {
@@ -386,7 +389,7 @@ function product(key) {
     if(decorations.includes(key)) action=btn("decorate "+key,s.active.includes(key)?"Hide":"Show");
     if(key==="cozy") action+=btn("decorate blanket",s.active.includes("blanket")?"Remove Blanket":"Add Blanket");
     if(key==="ball") action=btn("ball",s.ballOut?"Put away":"Bring out");
-    if(key==="kit") action=btn("kit","Care for All","primary",!s.cats.some(missingCare)||s.cats.some(c=>missingCare(c) && activity.busy(c.id,Date.now())));
+    if(key==="kit") action=btn("kit","Care for All","primary",!activity.kitReady(s,Date.now()));
     if(key==="rail") action=btn("archive","Postcards");
     if(key==="journal") action=btn("breed","Breeding");
     if(key==="night" || key==="golden") action=btn("sky "+key,s.sky===key?"Selected ✓":"Select",s.sky===key?"primary":"");

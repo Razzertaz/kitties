@@ -33,7 +33,7 @@ Breeding requires two distinct adults of opposite sex, both fed and petted, a re
 
 ## Care and room life
 
-Care flags are binary. Petting is a hold gesture until the brush upgrade allows one-tap completion. Feeding takes two seconds; petting has a short finish phase. A per-cat activity lock prevents overlapping eating, petting and playing, including guest and bulk care. Other cats remain available. Pair and café care grant benefits immediately and animate care sequentially. Room/dialog changes do not cancel care. Activity labels must not shift the profile layout.
+Care flags are binary. Petting is a hold gesture until the brush upgrade allows one-tap completion. Feeding takes two seconds; petting has a short finish phase. A per-cat activity lock prevents overlapping eating, petting and playing, including guest and bulk care. Other cats remain available. Pair and café care grant benefits immediately and animate care sequentially. Room/dialog changes do not cancel care. Activity labels must not shift the profile layout. Once Café Care Kit is owned, the shared food bowls in any room activate café-wide care, just like Care for All in Harbor Projects. Both controls are unavailable when all cats are cared for or a cat needing care is busy.
 
 Café Regulars adds up to three seated guests. Every ten seconds during café or Breeding view, while the tab is visible, each guest cares for a different eligible cat, prioritizing the current room and skipping busy cats. Automatic care does not consume the kitten feeding boost.
 
@@ -64,7 +64,7 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 | Sun Rug / Hanging Plant | 10 each | 0 | Decoration |
 | Pair Journal | 180 | 12 | Save three breeding pairs |
 | Postcard Rail | 345 | 24 | Display three postcards |
-| Café Care Kit | 1000 | 40 | Tray; care for all cats |
+| Café Care Kit | 1000 | 40 | Tray; click the food bowls to care for all cats |
 | Golden Hour | 900 | 60 | Sunset |
 | Cozy Corner | 1350 | 80 | Bed and optional blanket |
 | Starlit Harbor | 1800 | 100 | Night scenery |

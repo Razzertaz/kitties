@@ -1002,6 +1002,27 @@ test("Bulk care and breeding cannot interrupt locked cats",()=>{
   equal(room.busy(3,clock+4000),"love");
   expect(room.perform(s,{type:"breed",...pair},clock+4500));
 });
+test("Café Care Kit availability matches bulk care across rooms",()=>{
+  const s=bigCafe(17),room=new RoomActivity();
+  expect(!room.kitReady(s,clock));
+  unchanged(s,()=>room.perform(s,{type:"kit"},clock));
+  for(const key of ["brush","tray","kit"]) expect(action(s,"buy",{key}));
+  expect(items.kit[2].includes("food bowls in any room"));
+  expect(cafe(s).includes('id="careTray"'));
+  const other=s.cats.find(c=>roomOf(c)!==s.currentRoom);
+  expect(other && missingCare(other));
+  expect(room.kitReady(s,clock));
+  expect(room.beginCare(other.id,["love"],clock,true));
+  expect(!room.kitReady(s,clock));
+  unchanged(s,()=>room.perform(s,{type:"kit"},clock));
+  room.finishPet(other.id,clock);
+  expect(!room.kitReady(s,clock+pettingMs-1));
+  expect(room.kitReady(s,clock+pettingMs));
+  expect(room.perform(s,{type:"kit"},clock+pettingMs));
+  expect(s.cats.every(c=>!missingCare(c)));
+  expect(!room.kitReady(s,clock+pettingMs));
+  unchanged(s,()=>room.perform(s,{type:"kit"},clock+pettingMs));
+});
 test("Expanded achievement IDs and progress match the original save format",()=>{
   const s=bigCafe(150);
   equal(achievements.length,38);

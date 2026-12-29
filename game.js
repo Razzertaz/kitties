@@ -21,7 +21,7 @@ const items={
   plant:["Hanging Plant",10,"Bring greenery to the window."],
   journal:["Pair Journal",180,"Save up to three pairs in Breeding.",12],
   rail:["Postcard Rail",345,"Display three cards from your archive.",24],
-  kit:["Café Care Kit",1000,"Feed and pet every cat in the café.",40,"tray"],
+  kit:["Café Care Kit",1000,"Click the food bowls in any room to feed and pet every cat in the café.",40,"tray"],
   golden:["Golden Hour",900,"Watch the sun set over the harbor.",60],
   cozy:["Cozy Corner",1350,"A padded bed with an optional blanket.",80],
   night:["Starlit Harbor",1800,"See the stars reflected in the water.",100]

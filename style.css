@@ -322,6 +322,16 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   position:absolute;transform:translate(-50%,-50%);width:7%;height:5%;padding:0;
   background:transparent;border:0;box-shadow:none;pointer-events:auto;touch-action:manipulation;
 }
+/* The shared tray spans x=-80..84, y=591..668 in the café SVG viewBox. */
+#careKitButton {
+  position:absolute;left:10.17%;top:88.35%;width:13.67%;height:10.81%;
+  transform:translate(-50%,-50%);padding:0;background:transparent;
+  border:0;box-shadow:none;touch-action:manipulation;
+}
+#careKitButton[hidden] {display:none}
+#careKitButton:disabled {pointer-events:none}
+#scene:has(#careKitButton:not([hidden]):not(:disabled)) #careTray {filter:drop-shadow(0 0 3px #fff4bd)}
+#scene:has(#careKitButton:not(:disabled):is(:hover,:focus-visible)) #careTray {filter:drop-shadow(0 0 6px white) brightness(1.15)}
 #spoonButton:disabled {pointer-events:none}
 #scene:has(#spoonButton:is(:hover,:focus-visible)) #teaspoon {filter:drop-shadow(0 0 4px white) brightness(1.15)}
 .reduced * {transition:none!important;animation:none!important}

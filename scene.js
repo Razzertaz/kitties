@@ -94,14 +94,20 @@ class RoomActivity {
       } else if(a?.phase) this.actions.delete(c.id);
     }
   }
+  kitReady(state,now) {
+    if(!state.owned.includes("kit")) return false;
+    const targets=state.cats.filter(missingCare);
+    return targets.length>0 && targets.every(c=>!this.busy(c.id,now));
+  }
   perform(state,action,now,petHold=false) {
     const {type,id,key}=action;
     const busy=id=>this.busy(id,now);
+    if(type==="kit" && !this.kitReady(state,now)) return null;
     const targets=type==="kit"?state.cats.filter(missingCare):
       type==="pairCare"?[byId(state,action.a),byId(state,action.b)].filter(c=>c && missingCare(c)):
       [];
     if(type==="care" && (petHold?key!=="love" || this.carePhase(id,now)?.until!==Infinity:busy(id))) return null;
-    if((["breed","pairCare"].includes(type) && [action.a,action.b].some(busy)) || targets.some(c=>busy(c.id))) return null;
+    if(["breed","pairCare"].includes(type) && [action.a,action.b].some(busy)) return null;
     if(type==="visit") action={...action,skip:state.cats.filter(c=>busy(c.id)).map(c=>c.id)};
     const plans=targets.map(c=>[c.id,["food","love"].filter(k=>!c[k])]);
     const result=act(state,action,now);
