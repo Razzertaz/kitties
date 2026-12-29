@@ -105,9 +105,10 @@ function roomOptions(move=false) {
     .map(r=>`<option value="${r}" ${!move && s.currentRoom===r?"selected":""}>${roomName(r)} · ${roomCats(s,r).length}/${roomSize}</option>`).join("");
 }
 function renderRoomNav() {
-  $("roomNav").innerHTML=s.roomCount>1?`${btn("room "+(s.currentRoom-1),"←","",s.currentRoom===1,'aria-label="Previous room"')}
+  const rooms=s.roomCount>1?`${btn("room "+(s.currentRoom-1),"←","",s.currentRoom===1,'aria-label="Previous room"')}
     <select id="room" aria-label="Select room">${roomOptions()}</select>
     ${btn("room "+(s.currentRoom+1),"→","",s.currentRoom===s.roomCount,'aria-label="Next room"')}`:"";
+  $("roomNav").innerHTML=rooms+btn("cosmetics",icon("cosmetics")+"<span>Cosmetics</span>","cosmeticsShortcut",false,'aria-label="Cosmetics" title="Cosmetics"');
 }
 function geneRow(c,highlight=false) {
   return `<div class="genes">${c.g.map((p,i)=>`<span class="${highlight && filters.genes[i].includes(p)?"marked":""}" title="${geneNames[i]}">${p}</span>`).join("")}</div>`;
@@ -231,7 +232,7 @@ function openPanel(key) {
   panel.scrollTop=0;
 }
 function renderPanel() {
-  const pages={cats:catList,breed:breeding,guests:guestPage,shop,album,awards:awardPage,settings,win};
+  const pages={cats:catList,breed:breeding,guests:guestPage,shop,album,awards:awardPage,settings,cosmetics,win};
   showDialog(panel,pages[screen]());
   syncCareControls(Date.now());
 }
@@ -401,6 +402,28 @@ function product(key) {
   return `<div class="product">${projects.includes(key)?projectArt(key):guestSlot>=0?visitorPortrait(activeGuests(s)[guestSlot]):""}<div><strong>${name}</strong>
     <small>${desc}</small><small>${photos?photos+" photos · ":""}${number(cost)} coins ${!owned && reason?"· "+reason:""}</small></div>${action}</div>`;
 }
+function yarnColors() {
+  return ballColors.map((name,i)=>btn("ballColor "+i,name+(s.ballColor===i?" ✓":""),s.ballColor===i?"primary":"",
+    !s.owned.includes("ball") || i>=availableColors(s),'aria-pressed="'+(s.ballColor===i)+'"')).join("");
+}
+function cosmetics() {
+  const options=cosmeticOptions(s);
+  const toggle=(action,name,on)=>btn(action,on?"Hide":"Show",on?"ready":"",false,'aria-label="'+name+'" aria-pressed="'+on+'"');
+  const decor=options.decorations.map(key=>{
+    const name=key==="blanket"?"Blanket":items[key][0];
+    return `<div class="product"><strong>${name}</strong>${toggle("decorate "+key,name,s.active.includes(key))}</div>`;
+  }).join("");
+  const skies=options.skies.map(key=>{
+    const name=key==="day"?"Daylight":items[key][0];
+    return btn("sky "+key,name+(s.sky===key?" ✓":""),s.sky===key?"primary":"",false,'aria-pressed="'+(s.sky===key)+'"');
+  }).join("");
+  const ball=options.ball?`<h3>Yarn Ball</h3><div class="product"><strong>Yarn Ball</strong>${toggle("ball","Yarn Ball",s.ballOut)}</div>
+    <div class="tabs">${yarnColors()}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>`:"";
+  const rail=options.rail?`<div class="product"><strong>Postcard Rail</strong>${btn("archive","Manage Postcards")}</div>`:"";
+  const content=(decor?"<h3>Decorations</h3>"+decor:"")+
+    (options.skies.length>1?`<h3>Harbor view</h3><div class="tabs">${skies}</div>`:"")+ball+rail;
+  return heading("Cosmetics",content||`<p>Buy decorations or cosmetic projects in the Shop to customize your café.</p>${btn("shop","Visit Shop","primary")}`);
+}
 function shop() {
   const tabs=`<div class="tabs">${btn("shopTab shop","Shop",shopTab==="shop"?"primary":"")}${btn("shopTab projects","Harbor Projects",shopTab==="projects"?"primary":"")}
     ${price(s.coins)} coins · ${total(s)} photos</div>`;
@@ -428,7 +451,7 @@ function shop() {
         ${btn("buy room "+room,"Add a Room","primary",!!reason)}</div>`;
     }
   }
-  const colors=ballColors.map((name,i)=>btn("ballColor "+i,name+(s.ballColor===i?" ✓":""),s.ballColor===i?"primary":"",!s.owned.includes("ball") || i>=availableColors(s))).join("");
+  const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
     <div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
@@ -788,7 +811,7 @@ document.addEventListener("click",event=>{
   switch(type) {
     case "close": button.closest("dialog").close(); break;
     case "cats": case "breed": case "shop": case "guests": case "album":
-    case "awards": case "settings": case "win": openPanel(type); break;
+    case "awards": case "settings": case "cosmetics": case "win": openPanel(type); break;
     case "cat":
       panel.close();
       selectCat(id);
