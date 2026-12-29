@@ -281,13 +281,15 @@ function coffeeTable(guests) {
   return scene+guests.map((id,slot)=>{
     const shirt=visitorColors[id%3],skin=visitorSkin[id%3];
     return `<g class="regular" id="regular${slot}" transform="translate(${seats[slot]} 0)">`+
-      path("M-34 141Q-49 178 -17 179","none",shirt,22)+
-      '<g class="coffee">'+oval(-10,183,29,6,"#d69464")+
+      oval(-10,183,29,6,"#d69464")+
+      path("M-34 141L-36 149","none",shirt,22)+
+      '<g class="coffee-arm">'+path("M-36 149Q-43 169 -24 169","none",shirt,21)+
+      '<g class="coffee">'+
       path("M8 163Q30 164 12 176","none",cream,6)+
       path("M-27 155H10L7 174Q-8 185 -23 174Z",cream,ink,2)+
       oval(-9,155,18,6,"#704435",'stroke="#fff8eb" stroke-width="3"')+
-      path("M-14 145Q-23 138 -14 129M-4 144Q-11 138 -3 131","none","#fff8ebbb",3)+
-      oval(-24,169,9,8,skin)+"</g>"+
+      path("M-14 145Q-23 138 -14 129M-4 144Q-11 138 -3 131","none","#fff8ebbb",3,'class="steam"')+
+      oval(-24,169,9,8,skin)+"</g></g>"+
       '<g class="guest-arm">'+path("M34 140Q48 162 25 176","none",shirt,22)+
       oval(25,176,12,10,skin)+"</g>"+
       '<g class="stroking">'+path("M34 140Q56 185 19 222","none",shirt,22)+
