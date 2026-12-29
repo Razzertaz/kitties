@@ -58,4 +58,3 @@ Open a pull request from a branch in this repository targeting main to publish a
 | `tests.html`, `tests.js` | Browser acceptance suite |
 | `run-tests.cjs` | Command-line acceptance runner |
 | `.github/workflows/tests.yml` | Continuous integration |
-| `KITTIES-PLAN.md`, `KITTIES-PLAN-V2.md` | Design and development plans |
