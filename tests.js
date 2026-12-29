@@ -276,6 +276,55 @@ test("Hints do not change genes, outcomes or goals",()=>{
   equal(duplicate.tip,{partner:"Truffle",from:0,to:256});
   equal(percent(duplicate.tip.to),"6.25%");
 });
+test("Collected breeding goals persist through matching births and reloads",()=>{
+  const s=carriers();
+  const id=baseFields[0],now=clock+80000;
+  const set=action(s,"target",{id},now);
+  expect(set && !set.matched);
+  equal([s.target,s.targetSticky],[id,true]);
+  unchanged(s,()=>action(s,"target",{id},now));
+  const saved=decode(JSON.stringify(s),now);
+  equal(saved,s);
+  const nonMatch=birthOf(s,5,6,drawFor(1),1,now);
+  expect(nonMatch && !nonMatch.matched);
+  equal(s.target,id);
+  const match=birthOf(s,5,6,drawFor(id),1,now+restMs);
+  expect(match.matched && !match.babies[0].fresh);
+  equal([s.target,s.targetSticky],[id,true]);
+  const again=birthOf(s,5,6,drawFor(id),1,now+2*restMs);
+  expect(again.matched);
+  expect(!finish(s,now+2*restMs).matched);
+  equal(decode(JSON.stringify(s),now+2*restMs),s);
+  const next=baseFields[1];
+  expect(!action(s,"target",{id:next},now+2*restMs).matched);
+  equal([s.target,s.targetSticky],[next,true]);
+  const missing=fields.find(id=>!s.album[id]);
+  expect(action(s,"target",{id:missing},now+2*restMs));
+  equal([s.target,s.targetSticky],[missing,false]);
+  const discover=birthOf(s,5,6,drawFor(missing),1,now+3*restMs);
+  expect(discover.matched && discover.babies[0].fresh);
+  equal([s.target,s.targetSticky],[null,false]);
+});
+test("Legacy saves and discovery goals remain compatible",()=>{
+  const s=fresh();
+  expect(action(s,"target",{id:9}));
+  const legacy=structuredClone(s);
+  delete legacy.targetSticky;
+  equal(decode(JSON.stringify(legacy),clock),{...legacy,targetSticky:false});
+  const discovered=birthOf(s);
+  expect(discovered.matched);
+  equal([s.target,s.targetSticky],[null,false]);
+  const known=baseFields[0];
+  expect(action(s,"target",{id:known}));
+  expect(!purchaseCat(s,"Miso").matched);
+  equal([s.target,s.targetSticky],[known,true]);
+  for(const mutate of [s=>s.targetSticky="true",s=>s.targetSticky=false,s=>s.target=null,s=>s.target=119]){
+    const invalid=structuredClone(s);
+    mutate(invalid);
+    equal(decode(JSON.stringify(invalid),clock),null);
+  }
+  unchanged(s,()=>action(s,"target",{id:120}));
+});
 test("Uniform adult and kitten sizes",()=>{
   const s=bigCafe();
   for(const c of s.cats) {
