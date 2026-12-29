@@ -231,7 +231,13 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 }
 
 #cafeArea {min-width:0;align-self:center}
-#roomNav:not(:empty) {display:flex;gap:8px;margin-bottom:10px}
+#roomNav:not(:empty) {display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:10px}
+#roomNav .cosmeticsShortcut {flex-shrink:0;padding:8px 12px}
+#roomNav .cosmeticsShortcut svg {width:24px}
+@media(max-width:600px) {
+  #roomNav:has(select) .cosmeticsShortcut {width:44px;padding:8px}
+  #roomNav:has(select) .cosmeticsShortcut span {display:none}
+}
 #roomNav select {flex:1;min-width:0}
 #scene {touch-action:pan-y}
 #animals {pointer-events:none}
