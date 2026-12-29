@@ -477,7 +477,7 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   #scene.arrive .pan,#scene.arrive #animals,.carePop,#visitor svg,.portrait>.cat,#petButton:active .heartSteps svg {animation:none!important}
 }
 
-.cat-activity {display:block;min-height:1.35em;text-align:center;color:#79513e;font-weight:600;margin:0}
+.cat-activity {display:block;flex:0 0 1.4em;height:1.4em;min-height:1.4em;line-height:1.4;white-space:nowrap;text-align:center;color:#79513e;font-weight:600;margin:0}
 #pairReason:empty {min-height:1.4em}
 
 .pet.food.local-meal .prop {display:block;left:62%;top:70%;width:32%;inset:auto 2% 7% auto;background:none;border:0;box-shadow:none;z-index:1}
