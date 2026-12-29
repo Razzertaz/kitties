@@ -751,6 +751,34 @@ test("Moving cats, stable seats and invalid saves",()=>{
   moveHome(s,1);
   equal(byId(s,2).seat,1);
 });
+test("Bulk room moves use distinct seats and preserve cat data",()=>{
+  const s=bigCafe(137);
+  const ids=[1,17,136,35];
+  const before=structuredClone(s.cats);
+  expect(action(s,"lockCat",{id:17}));
+  before.find(c=>c.id===17).locked=true;
+  const plan=roomMovePlan(s,ids,10);
+  equal(plan.moving.map(c=>c.id),[1,17,35]);
+  equal(plan.seats.slice(0,3),[137,138,139]);
+  expect(action(s,"moveCats",{ids,room:10}));
+  equal(s.currentRoom,10);
+  equal(ids.map(id=>byId(s,id).seat),[137,138,135,139]);
+  equal(s.cats.map(c=>({...c,seat:undefined})),before.map(c=>({...c,seat:undefined})));
+  equal(s.cats.filter(c=>!ids.includes(c.id)),before.filter(c=>!ids.includes(c.id)));
+  equal(decode(JSON.stringify(s),clock),s);
+});
+test("Bulk moves are atomic and validate capacity and selection",()=>{
+  const s=bigCafe(148);
+  for(const [ids,room] of [[[1,2,3],10],[[1],1],[[1],0],[[1],11],[[1],2.5],
+      [[1,1],10],[[1,999],10],[[],10],[null,10],[[1,136],1]]) {
+    unchanged(s,()=>action(s,"moveCats",{ids,room}));
+  }
+  expect(action(s,"moveCats",{ids:[1,2,136],room:10}));
+  equal(roomCats(s,10).length,15);
+  unchanged(s,()=>action(s,"moveCats",{ids:[3],room:10}));
+  unchanged(s,()=>action(s,"moveCats",{ids:[1,2,136],room:10}));
+  equal(decode(JSON.stringify(s),clock),s);
+});
 test("Cross-room breeding, guest match and café care",()=>{
   const s=bigCafe(135);
   action(s,"move",{id:2,room:10});
