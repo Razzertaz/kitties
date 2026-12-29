@@ -583,6 +583,20 @@ test("A kitten knocks down a teaspoon and watches two cats pass it under the tab
   expect(!room.run);
   for(const c of s.cats) equal(room.busy(c.id,clock+10000),"");
 });
+test("Concurrent manual feeding uses distinct destinations and preserves per-cat locks",()=>{
+  const s=newGame(clock),room=new RoomActivity();
+  expect(room.perform(s,{type:"care",id:1,key:"food"},clock));
+  expect(room.perform(s,{type:"care",id:2,key:"food"},clock+100));
+  const first=room.carePhase(1,clock+100),second=room.carePhase(2,clock+100);
+  expect(first.target && second.target);
+  expect(first.target.join()!==second.target.join());
+  expect(s.cats.every(c=>c.food));
+  expect(!room.beginCare(2,["love"],clock+100,true));
+  equal(room.busy(1,clock+2000),"");
+  equal(room.busy(2,clock+2000),"food");
+  expect(room.beginCare(3,["food"],clock+2000,false,false,null,1));
+  equal(room.carePhase(3,clock+2000).mealSlot,0);
+});
 test("Tapping the teaspoon starts play immediately and lets the player replay it",()=>{
   const s=bigCafe(4),room=new RoomActivity(()=>.99);
   action(s,"buy",{key:"regulars"});
