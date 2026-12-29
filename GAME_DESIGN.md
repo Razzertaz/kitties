@@ -57,14 +57,14 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 | Café Regulars | 150 | 8 | One guest |
 | Second Guest | 250 | 8 | Café Regulars |
 | Third Guest | 400 | 8 | Second Guest |
-| Pair Care Tray | 140 | 8 | Brush; care for both parents |
+| Pair Care Tray | 200 | 8 | Brush; care for both parents |
 | Window Bench | 270 | 16 | Unlock room purchases |
-| Large Basket | 540 | 24 | Larger litters |
+| Large Basket | 750 | 24 | Larger litters |
 | Red Bow / Mint Scarf | 6 each | 0 | Wearable, one cat per accessory |
 | Sun Rug / Hanging Plant | 10 each | 0 | Decoration |
 | Pair Journal | 180 | 12 | Save three breeding pairs |
 | Postcard Rail | 345 | 24 | Display three postcards |
-| Café Care Kit | 600 | 40 | Tray; care for all cats |
+| Café Care Kit | 1000 | 40 | Tray; care for all cats |
 | Golden Hour | 900 | 60 | Sunset |
 | Cozy Corner | 1350 | 80 | Bed and optional blanket |
 | Starlit Harbor | 1800 | 100 | Night scenery |
