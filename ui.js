@@ -22,6 +22,13 @@ let selected=roomCats(s)[0]?.id, pair=[], wanted=1;
 let screen="",color=0,onlyMissing=false,showCarriers=false,guestTab=0,birth=[],birthIndex=0;
 let confirmAction,lastBuy=null,nextDeadline=Infinity,shopTab="shop",archivePage=0,guestPageIndex=0;
 let catPage=0,filters=emptyFilters(),expanded=false,selectedSex={},bestCache=null;
+let movingCats=false,moveRoom=0;
+const moveSelection=new Set();
+function resetMoveSelection() {
+  movingCats=false;
+  moveRoom=0;
+  moveSelection.clear();
+}
 const queue=[], petSteps=new Map();
 let noticeTimer,holding=null,swipe=null;
 let nextVisit=Date.now()+visitMs,visitorTimer;
@@ -248,6 +255,21 @@ function catList() {
   const list=filterCats(s,filters,Date.now());
   catPage=Math.min(catPage,Math.max(0,Math.ceil(list.length/12)-1));
   const filtersText=filters.genes.flat().join(" · ");
+  for(const id of moveSelection) if(!byId(s,id)) moveSelection.delete(id);
+  const selectedCount=moveSelection.size;
+  const matchingSelected=list.filter(c=>moveSelection.has(c.id)).length;
+  const plan=roomMovePlan(s,[...moveSelection],moveRoom);
+  const moveControls=s.roomCount>1?`<div class="bulk-move">
+    <div class="actions">${btn("toggleMove",movingCats?"Cancel move":"Move cats",movingCats?"":"primary",false,'aria-pressed="'+movingCats+'"')}
+      ${movingCats?`<strong role="status">${selectedCount} selected${selectedCount>matchingSelected?` · ${selectedCount-matchingSelected} outside filter`:""}</strong>
+      ${btn("selectMatches","Select all matching ("+list.length+")","",matchingSelected===list.length)}
+      ${btn("clearSelection","Clear selection","",!selectedCount)}`:""}</div>
+    ${movingCats?`<div class="actions"><select id="bulkRoom" aria-label="Destination room">
+      <option value="0">Choose destination room</option>
+      ${Array.from({length:s.roomCount},(_,i)=>i+1).map(r=>`<option value="${r}" ${moveRoom===r?"selected":""}>${roomName(r)} · ${vacant(s,r).length} free</option>`).join("")}</select>
+      ${btn("moveCats",plan.moving?"Move "+plan.moving.length+" cat"+(plan.moving.length===1?"":"s"):"Move selected","primary",!!plan.reason)}
+      </div><small role="status">${plan.reason||`${plan.moving.length} cat${plan.moving.length===1?"":"s"} will move to ${roomName(moveRoom)}.`}</small>`:""}
+    </div>`:"";
   const geneControls=variants.map((row,i)=>`<div class="filterRow"><strong>${geneNames[i]}</strong>${row.map(p=>{
     const checked=filters.genes[i].includes(p);
     return btn("gene "+i+" "+p,p+(checked?" ✓":""),checked?"primary":"",false,'aria-pressed="'+checked+'"');
@@ -258,9 +280,14 @@ function catList() {
     ${selectFilter("sex",[["","All sexes"],["male","Male"],["female","Female"]])}
     ${btn("genes","Gene Filters","",false,'aria-expanded="'+expanded+'"')}${btn("clearGenes","Clear genes")}${btn("clearAll","Clear all")}</div>
     ${expanded?geneControls:""}<p>${list.length} of ${s.cats.length} cats${filtersText?" · "+filtersText:""}</p>
+    ${moveControls}
     ${pages("catPage",catPage,list.length)}
-    <div class="grid cats">${list.slice(catPage*12,catPage*12+12).map(c=>btn("cat "+c.id,
-      portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),"tile")).join("")}</div>
+    <div class="grid cats">${list.slice(catPage*12,catPage*12+12).map(c=>{
+      const checked=moveSelection.has(c.id);
+      return btn((movingCats?"selectMove ":"cat ")+c.id,
+        (movingCats?`<span class="move-check" aria-hidden="true">${checked?"✓":" "}</span>`:"")+portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),
+        "tile"+(movingCats?" move-tile"+(checked?" marked":""):""),false,movingCats?'aria-pressed="'+checked+'"':"");
+    }).join("")}</div>
     ${list.length?"":"No cats match these filters."}`);
 }
 function album() {
@@ -590,12 +617,13 @@ function dispatch(action,petHold=false) {
   const result=activity.perform(s,action,Date.now(),petHold);
   if(!result) return false;
   const {type,id,key,guest,step}=action;
-  if(!["room","move","hints","motion","ball","ballColor","sky","decorate","journal","forget","rail"].includes(type)) bestCache=null;
-  if(["room","move","adopt","motion","ball"].includes(type)) {
+  if(!["room","move","moveCats","hints","motion","ball","ballColor","sky","decorate","journal","forget","rail"].includes(type)) bestCache=null;
+  if(["room","move","moveCats","adopt","motion","ball"].includes(type)) {
     cancelPet();
     stopScene();
   }
   if(type==="room" || type==="move") selected=type==="move"?id:roomCats(s)[0]?.id;
+  if(type==="moveCats") selected=action.ids[0];
   if(type==="adopt") {
     petSteps.delete(id);
     ensurePair();
@@ -658,6 +686,7 @@ function replaceGame(data) {
   color=guestTab=catPage=archivePage=guestPageIndex=0;
   onlyMissing=showCarriers=expanded=false;
   filters=emptyFilters();
+  resetMoveSelection();
   selectedSex={};
   birth=[];
   petSteps.clear();
@@ -791,6 +820,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const input=e.target;
+  if(input.id==="bulkRoom") {moveRoom=Number(input.value);renderPanel();}
   if(input.id==="wear") dispatch({type:"wear",id:selected,key:input.value});
   if(input.id==="room" || input.id==="move") dispatch({type:input.id,id:selected,room:Number(input.value)});
   if(input.dataset.sex) selectedSex[input.dataset.sex]=input.value;
@@ -860,6 +890,31 @@ document.addEventListener("click",event=>{
     case "guestPage": guestPageIndex=id;renderPanel();break;
     case "archivePage": archivePage=id;renderPanel();break;
     case "catPage": catPage=id;renderPanel();break;
+    case "toggleMove":
+      if(movingCats) resetMoveSelection();
+      else movingCats=true;
+      renderPanel();
+      break;
+    case "selectMove":
+      if(moveSelection.has(id)) moveSelection.delete(id);
+      else moveSelection.add(id);
+      renderPanel();
+      break;
+    case "selectMatches":
+      for(const c of filterCats(s,filters,Date.now())) moveSelection.add(c.id);
+      renderPanel();
+      break;
+    case "clearSelection": moveSelection.clear();renderPanel();break;
+    case "moveCats": {
+      const ids=[...moveSelection],room=moveRoom,plan=roomMovePlan(s,ids,room);
+      if(plan.reason) break;
+      if(dispatch({type:"moveCats",ids,room})) {
+        resetMoveSelection();
+        renderPanel();
+        notify(`Moved ${plan.moving.length} cat${plan.moving.length===1?"":"s"} to ${roomName(room)}.`);
+      }
+      break;
+    }
     case "genes": expanded=!expanded;renderPanel();break;
     case "clearAll": filters=emptyFilters();catPage=0;renderPanel();break;
     case "clearGenes": filters.genes=variants.map(()=>[]);catPage=0;renderPanel();break;
@@ -893,6 +948,7 @@ document.addEventListener("click",event=>{
     case "import": $("importFile").click();break;
   }
 });
+panel.addEventListener("close",()=>{if(!panel.open) resetMoveSelection()});
 detail.addEventListener("close",()=>{if(!detail.open && birth.length) closeBirth()});
 for(const dialog of [panel,detail,confirmBox]) {
   dialog.addEventListener("close",placeNotice);
