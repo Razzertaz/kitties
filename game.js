@@ -4,22 +4,27 @@ const previewPath=typeof location!=="undefined" && location.pathname.match(/\/pr
 const storageKey="kitties.v2"+(previewPath?":"+previewPath[1]:"");
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
+const roomSize=15, restMs=20000, growthMs=60000, feedBoostMs=30000;
+const visitMs=10000, standardPay=10;
 const items={
   brush:["Grooming Brush",44,"Fill all of a cat's hearts with one tap."],
-  ball:["Yarn Ball",60,"Roll a shared toy across the floor."],
-  tray:["Pair Care Tray",180,"Feed and pet both parents.",8,"brush"],
-  bench:["Window Bench",360,"Add four spaces and unlock more rooms.",16],
-  basket:["Large Basket",720,"Welcome up to three kittens at a time.",24],
+  ball:["Yarn Ball",48,"Tap to start a passing game. Kittens love to pounce!"],
+  regulars:["Café Regulars",150,"Seat one guest. Every 10s they pet and feed one cat, starting in this room.",8],
+  regulars2:["Second Guest",250,"Seat two guests. Each cares for a different cat every 10s.",8,"regulars"],
+  regulars3:["Third Guest",400,"Seat three guests. Each cares for a different cat every 10s.",8,"regulars2"],
+  tray:["Pair Care Tray",140,"Feed and pet both parents.",8,"brush"],
+  bench:["Window Bench",270,"Add a window perch and unlock rooms with 15 spaces each.",16],
+  basket:["Large Basket",540,"Welcome up to three kittens at a time.",24],
   bow:["Red Bow",6,"Choose a cat to wear it."],
   scarf:["Mint Scarf",6,"Choose a cat to wear it."],
   rug:["Sun Rug",10,"Warm up the floor."],
   plant:["Hanging Plant",10,"Bring greenery to the window."],
-  journal:["Pair Journal",240,"Save up to three pairs in Breeding.",12],
-  rail:["Postcard Rail",460,"Display three cards from your archive.",24],
-  kit:["Café Care Kit",800,"Feed and pet every cat in the café.",40,"tray"],
-  golden:["Golden Hour",1200,"Watch the sun set over the harbor.",60],
-  cozy:["Cozy Corner",1800,"A padded bed with an optional blanket.",80],
-  night:["Starlit Harbor",2400,"See the stars reflected in the water.",100]
+  journal:["Pair Journal",180,"Save up to three pairs in Breeding.",12],
+  rail:["Postcard Rail",345,"Display three cards from your archive.",24],
+  kit:["Café Care Kit",600,"Feed and pet every cat in the café.",40,"tray"],
+  golden:["Golden Hour",900,"Watch the sun set over the harbor.",60],
+  cozy:["Cozy Corner",1350,"A padded bed with an optional blanket.",80],
+  night:["Starlit Harbor",1800,"See the stars reflected in the water.",100]
 };
 const upgrades=["brush","tray","bench","basket"], projects=["journal","rail","kit","golden","cozy","night"];
 const accessories=["bow","scarf"], decorations=["rug","plant","cozy","blanket"];
@@ -29,6 +34,30 @@ const habits=[
   ["Watches seagulls from the windowsill.","Clover counted seven seagulls today. I think it was the same one."],
   ["Kneads a pillow with alternating paws.","Clover stretched my sweater a whole size."]
 ];
+// Append new goals after the original 17 so existing save IDs remain stable.
+const extraAchievements=[
+  ["Busy Nursery","Welcome 25 kittens.",s=>[s.born,25]],
+  ["A Hundred Whiskers","Welcome 100 kittens.",s=>[s.born,100]],
+  ["Generations of Love","Welcome 500 kittens.",s=>[s.born,500]],
+  ["Happy Tummies, Happy Hearts","Fill 100 bowls and 100 hearts.",s=>[Math.min(s.food,s.love),100]],
+  ["Endless Affection","Fill 500 bowls and 500 hearts.",s=>[Math.min(s.food,s.love),500]],
+  ["New Beginnings","Find homes for 25 cats.",s=>[s.adopted,25]],
+  ["A Hundred Happy Homes","Find homes for 100 cats.",s=>[s.adopted,100]],
+  ["Harbor Favorite","Complete 10 guest stories.",s=>[completed(s),10]],
+  ["Beloved by the Town","Complete 30 guest stories.",s=>[completed(s),30]],
+  ["Half the Harbor","Open five café rooms.",s=>[s.roomCount,5]],
+  ["Harbor Empire","Open all 10 café rooms.",s=>[s.roomCount,10]],
+  ["A Café Full of Paws","Have 15 cats at once.",s=>[s.cats.length,15]],
+  ["One Hundred and Fifty Purrs","Have 150 cats at once.",s=>[s.cats.length,150]],
+  ["The Usual, Please","Unlock Café Regulars.",s=>[Number(s.owned.includes("regulars")),1]],
+  ["A Harbor to Call Home","Complete all six Harbor Projects.",s=>[projects.filter(k=>s.owned.includes(k)).length,projects.length]],
+  ["Purrfectly Dressed","Have two cats wearing accessories at once.",s=>[s.cats.filter(c=>c.wear).length,2]],
+  ["Matchmaker","Save three pairs in the Pair Journal.",s=>[s.journal.length,3]],
+  ["Memories on the Wall","Display three postcards on the rail.",s=>[s.rail.length,3]],
+  ["A Familiar Face","Adopt a cat from your album.",s=>[s.albumPurchases||0,1]],
+  ["A Little Extra Care","Hand-feed a kitten to help it grow faster.",s=>[Number(s.cats.some(c=>c.handFed)),1]],
+  ["Forever Home","Protect a cat from adoption.",s=>[Number(s.cats.some(c=>c.locked)),1]]
+];
 const achievements=[
   ["Four Little Paws","Welcome a kitten."],["Gentle Hands","Fill 10 bowls and 10 hearts."],
   ["The First Five","Collect all five base coats."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
@@ -36,9 +65,13 @@ const achievements=[
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
   ["Room to Grow","Buy the brush, tray, bench, and basket."],["Picture Perfect","Dress a cat with a decoration on display."],
-  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,120][i]+" photos."])
+  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,120][i]+" photos."]),
+  ...extraAchievements.map(([name,desc])=>[name,desc])
 ];
 const awardId=i=>String(i+1).padStart(2,"0");
+const earnedAward=(s,i)=>Object.hasOwn(s.awards,awardId(i));
+const awardCount=s=>achievements.filter((_,i)=>earnedAward(s,i)).length;
+const allAchievementsEarned=s=>awardCount(s)===achievements.length;
 const milestones=[12,30,60,90,120];
 const natural=n=>Number.isSafeInteger(n) && n>=0;
 const time=n=>natural(n) && n<=8640000000000000;
@@ -47,9 +80,10 @@ const sexNames={male:"Male",female:"Female"};
 const byId=(s,id)=>s.cats.find(c=>c.id===id);
 const total=s=>Object.keys(s.album).length;
 const adults=(s,now)=>s.cats.filter(c=>adult(c,now));
-const capacity=s=>s.owned.includes("bench")?s.roomCount*10:6;
+const breedingCandidates=(s,now)=>adults(s,now).sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base",numeric:true}) || a.id-b.id);
+const capacity=s=>s.roomCount*roomSize;
 const free=s=>capacity(s)-s.cats.length;
-const roomOf=c=>1+Math.floor(c.seat/10);
+const roomOf=c=>1+Math.floor(c.seat/roomSize);
 const roomCats=(s,room=s.currentRoom)=>s.cats.filter(c=>roomOf(c)===room);
 const litterSize=(s,n)=>Math.min(free(s),s.owned.includes("basket") && [2,3].includes(n)?n:1);
 const suggestedSex=s=>s.cats.filter(c=>c.sex==="male").length>s.cats.length/2?"female":"male";
@@ -57,8 +91,8 @@ const mother=(a,b)=>a.sex==="female"?a:b;
 const restSeconds=(c,now)=>Math.max(0,Math.ceil((c.restUntil-now)/1000));
 function vacant(s,room) {
   const occupied=new Set(s.cats.map(c=>c.seat));
-  const start=(room-1)*10;
-  return Array.from({length:Math.min(10,capacity(s)-start)},(_,i)=>start+i).filter(i=>!occupied.has(i));
+  const start=(room-1)*roomSize;
+  return Array.from({length:roomSize},(_,i)=>start+i).filter(i=>!occupied.has(i));
 }
 function seatsFor(s,n) {
   const order=[s.currentRoom,...Array.from({length:s.roomCount},(_,i)=>i+1).filter(r=>r!==s.currentRoom)];
@@ -73,7 +107,7 @@ function albumOffer(s,id) {
   if(!photo) return {reason:"Photo not collected"};
   const depth=breedingDepth(photo);
   const distance=Math.min(...Object.values(bases).map(g=>g.filter((pair,i)=>pair!==photo.g[i]).length));
-  const cost=100+100*2**Math.min(depth,16)+50*distance;
+  const cost=80+60*Math.min(depth,16)+25*distance;
   return {cost,depth,reason:!free(s)?fullMessage:s.coins<cost?"Not enough coins":""};
 }
 function register(s,c,now) {
@@ -83,7 +117,7 @@ function register(s,c,now) {
   return true;
 }
 function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
-  const c={id:s.nextId++,name,g:[...g],sex,seat,origin,parents,adultAt:now+(parents.length?30000:0),
+  const c={id:s.nextId++,name,g:[...g],sex,seat,origin,parents,adultAt:now+(parents.length?growthMs:0),
     restUntil:0,food:false,love:false,wear:""};
   s.cats.push(c);
   return c;
@@ -95,7 +129,7 @@ function addBase(s,base,sex,now) {
   return c;
 }
 function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
-  const s={version:2,seed,start:now,nextId:1,coins:30,target:null,wonAt:null,cats:[],album:{},
+  const s={version:2,roomSize,seed,start:now,nextId:1,coins:30,target:null,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
@@ -114,6 +148,7 @@ function pairError(s,a,b,now,care=true) {
   const needs=[a,b].filter(missingCare).map(c=>c.name+" needs "+[c.food?"":"food",c.love?"":"petting"].filter(Boolean).join(" and "));
   return needs.length?needs.join(". ")+".":"";
 }
+const canBoost=(c,now)=>!adult(c,now) && c.origin==="born" && !c.handFed;
 function careFor(s,c,key) {
   if(c[key]) return false;
   c[key]=true;
@@ -133,7 +168,7 @@ function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
   const before=s.hints && s.target!==null?bestPair(grown,s.target,null,now):null;
   const babies=[];
   for(const c of [a,b]) c.food=c.love=false;
-  mother(a,b).restUntil=now+15000;
+  mother(a,b).restUntil=now+restMs;
   for(const seat of seats) {
     const parents=[a,b].map(p=>({id:p.id,g:[...p.g],sex:p.sex}));
     const cat=addCat(s,nextName(s),inherit(a.g,b.g,random),sexRandom()<.5?"male":"female",seat,"born",now,parents);
@@ -163,10 +198,11 @@ const validName=n=>typeof n==="string" && n.trim().length>0 && n.length<=100;
 function validCat(c,s,now) {
   if(!c || !natural(c.id) || !c.id || c.id>=s.nextId || !validName(c.name) || !validGenes(c.g) ||
     !Object.hasOwn(sexNames,c.sex) || !natural(c.seat) || c.seat>=capacity(s) ||
-    !time(c.adultAt) || !natural(c.restUntil) || c.restUntil>now+15000 || c.restUntil>0 && (c.sex!=="female" || !adult(c,now)) ||
+    !time(c.adultAt) || !natural(c.restUntil) || c.restUntil>now+restMs || c.restUntil>0 && (c.sex!=="female" || !adult(c,now)) ||
     typeof c.food!=="boolean" || typeof c.love!=="boolean" ||
     c.wear!=="" && !(accessories.includes(c.wear) && s.owned.includes(c.wear)) ||
     !Array.isArray(c.parents) || !s.album[field(c.g)]) return false;
+  if(c.handFed!==undefined && (c.handFed!==true || c.origin!=="born" || !c.food && !adult(c,now))) return false;
   if(c.locked!==undefined && typeof c.locked!=="boolean") return false;
   if(c.depth!==undefined && !natural(c.depth)) return false;
   if(c.origin==="album") return !c.parents.length && sameGenes(c.g,s.album[field(c.g)].g);
@@ -180,6 +216,14 @@ function validCat(c,s,now) {
 function decode(raw,now=Date.now()) {
   try {
     const data=JSON.parse(raw);
+    // Preserve each room and local seat in saves made with ten seats per room.
+    if(data.version===2 && data.roomSize===undefined) {
+      for(const c of data.cats) {
+        if(!natural(c.seat) || c.seat>=(data.owned.includes("bench")?data.roomCount*10:6)) return null;
+        c.seat=Math.floor(c.seat/10)*roomSize+c.seat%10;
+      }
+      data.roomSize=roomSize;
+    }
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
@@ -189,7 +233,9 @@ function loadGame(storage,now=Date.now()) {
     const raw=storage.getItem(storageKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
-    return state?{state}:{state:fresh,damaged:raw};
+    if(!state) return {state:fresh,damaged:raw};
+    // Award new goals that are already evidenced by the save, without replaying old notifications.
+    return backfillAchievements(state,now).length?{state,blocked:!saveGame(storage,state)}:{state};
   } catch { return {state:fresh,blocked:true}; }
 }
 function saveGame(storage,s) {
@@ -237,7 +283,14 @@ function nextName(s) {
   s.usedNames.push(name);
   return name;
 }
-const rewards=[14,20,28];
+const rewards=[18,26,36];
+// Use the actual chance of this visible coat for this pair, including hidden alleles.
+function rarityBonus(c) {
+  const [a,b]=c.parents;
+  const {count}=targetCount(a.g,b.g,field(c.g));
+  return Math.round(4*Math.log2(ways/count));
+}
+const guestPay=(c,step)=>rewards[step]+rarityBonus(c);
 const guestStories=[
   ["Alma","Bookseller",["Tabby","Tabby with socks","Long-haired tabby"],["My empty reading chair has a new occupant.","We read together every afternoon.","The book club has a new member."]],
   ["Ben","Potter",["Short hair","Chocolate","Chocolate with a blaze"],["My new studio has a little helper.","Tiny paw prints cover the clay.","Our paw print exhibit opened today."]],
@@ -297,6 +350,12 @@ function activeGuests(s) {
     return id;
   });
 }
+const regularUpgrades=["regulars","regulars2","regulars3"];
+const regularCount=s=>regularUpgrades.filter(key=>s.owned.includes(key)).length;
+function regulars(s) {
+  const count=regularCount(s);
+  return count?activeGuests(s).slice(0,count):[];
+}
 function offers(s,c) {
   return activeGuests(s).map(guest=>({guest,step:steps(s,guest)}))
     .filter(({guest,step})=>matches(c,s.guests[guest].requests[step]))
@@ -304,11 +363,11 @@ function offers(s,c) {
 }
 function adopt(s,c,now,guest,step) {
   if(adoptionError(s,c,now,guest,step)) return false;
-  if(guest===null) s.coins+=8;
+  if(guest===null) s.coins+=standardPay;
   else {
     const story=s.guests[guest].story[step];
     s.cards.push({guest,step,name:c.name,g:[...c.g],id:c.id,text:story+" "+habits[c.id%3][1].replace("Clover",()=>c.name)});
-    s.coins+=rewards[step];
+    s.coins+=guestPay(c,step);
     if(step===2) s.guests[guest+3]=makeGuest(s,guest+3);
   }
   s.cats=s.cats.filter(p=>p!==c);
@@ -317,7 +376,7 @@ function adopt(s,c,now,guest,step) {
 }
 function roomOffer(s) {
   const room=s.roomCount+1;
-  return room>10?null:{room,cost:400+(room-2)*50,photos:20+(room-2)*5};
+  return room>10?null:{room,cost:300+(room-2)*35,photos:20+(room-2)*5};
 }
 function purchase(s,key,room=null) {
   let cost,photos=0,reason="";
@@ -358,7 +417,20 @@ function progress(s) {
   return [[s.born,1],[Math.min(s.food,s.love),10],[baseFields.filter(id=>s.album[id]).length,5],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
-    ...milestones.map(n=>[photos,n])];
+    ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
+}
+function grantAwards(s,now,values,start=0) {
+  const awarded=[];
+  values.forEach((value,i)=>{
+    if(i>=start && value && value[0]>=value[1] && !earnedAward(s,i)) {
+      s.awards[awardId(i)]=now;
+      awarded.push(i);
+    }
+  });
+  return awarded;
+}
+function backfillAchievements(s,now) {
+  return grantAwards(s,now,progress(s),achievements.length-extraAchievements.length);
 }
 function finish(s,now,babies=[]) {
   const result={babies,awards:[],won:false,matched:false};
@@ -370,13 +442,7 @@ function finish(s,now,babies=[]) {
     if(c.g.every((pair,i)=>pair===variants[i][1])) values[5]=[1,1];
     if(parts(field(c.g))[0]===3) values[6]=[1,1];
   }
-  values.forEach((value,i)=>{
-    const id=awardId(i);
-    if(value && value[0]>=value[1] && !s.awards[id]) {
-      s.awards[id]=now;
-      result.awards.push(i);
-    }
-  });
+  result.awards=grantAwards(s,now,values);
   if(s.target!==null && s.album[s.target]) {
     result.matched=true;
     s.target=null;
@@ -391,8 +457,26 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
   const {type,id,key,guest=null,step,room}=action;
   const c=byId(s,id),a=byId(s,action.a),b=byId(s,action.b);
   switch(type) {
+    case "visit": {
+      const guests=regulars(s);
+      if(!guests.length) return null;
+      const eligible=c=>missingCare(c) && !action.skip?.includes(c.id);
+      const targets=[...roomCats(s),...s.cats.filter(cat=>roomOf(cat)!==s.currentRoom)].filter(eligible);
+      const visits=targets.slice(0,guests.length).map((cat,slot)=>{
+        const petted=careFor(s,cat,"love"),fed=careFor(s,cat,"food");
+        return {cat,guest:guests[slot],slot,petted,fed};
+      });
+      if(!visits.length) return null;
+      return {...finish(s,now),visits,visit:visits[0]};
+    }
     case "care":
-      if(!c || !["food","love"].includes(key) || !careFor(s,c,key)) return null;
+      if(!c || !["food","love"].includes(key)) return null;
+      // A kit or a guest can fill the bowl without consuming the hand-feeding bonus.
+      if(key==="food" && canBoost(c,now)) {
+        c.adultAt=Math.max(now,c.adultAt-feedBoostMs);
+        c.handFed=true;
+      } else if(c[key]) return null;
+      careFor(s,c,key);
       break;
     case "pairCare":
       if(!s.owned.includes("tray") || pairError(s,a,b,now,false) || !missingCare(a) && !missingCare(b)) return null;
@@ -500,9 +584,9 @@ function validStories(s) {
     });
 }
 function validGame(s,now=Date.now()) {
-  if(!s || s.version!==2 || !time(s.start) || typeof s.reduced!=="boolean" || typeof s.hints!=="boolean" ||
+  if(!s || s.version!==2 || s.roomSize!==roomSize || !time(s.start) || typeof s.reduced!=="boolean" || typeof s.hints!=="boolean" ||
     ![s.nextId,s.seed,s.coins,s.food,s.love,s.born,s.adopted,s.nameIndex,s.roomCount,s.currentRoom,s.ballColor].every(natural) ||
-    s.seed>4294967295 || s.coins>Number.MAX_SAFE_INTEGER-28 || s.roomCount<1 || s.roomCount>10 ||
+    s.seed>4294967295 || s.coins>Number.MAX_SAFE_INTEGER-(Math.max(...rewards)+4*loci.length*2) || s.roomCount<1 || s.roomCount>10 ||
     !s.currentRoom || s.currentRoom>s.roomCount || !s.purchases || !Object.keys(bases).every(k=>natural(s.purchases[k])) ||
     !validList(s.owned,Object.keys(items)) || !validList(s.active,decorations) || !s.active.every(k=>s.owned.includes(k==="blanket"?"cozy":k)) ||
     !s.album || Array.isArray(s.album) || !s.awards || Array.isArray(s.awards) ||
