@@ -445,7 +445,10 @@ function backfillAchievements(s,now) {
 function finish(s,now,babies=[]) {
   const result={babies,awards:[],won:false,matched:false};
   const values=progress(s);
-  for(const {cat:c} of babies) {
+  for(const baby of babies) {
+    const c=baby.cat;
+    // Keep the result with each kitten, independent of later goal changes.
+    baby.repeatGoalMatch=s.targetSticky && s.target===field(c.g);
     const parents=c.parents.map(p=>p.g);
     if(c.g[3]==="ll" && parents.every(g=>g[3]!=="ll")) values[3]=[1,1];
     if(c.g[1]==="dd" && parents.every(g=>g[1]==="Dd")) values[4]=[1,1];
@@ -456,7 +459,7 @@ function finish(s,now,babies=[]) {
   if(s.target!==null) {
     if(s.targetSticky) {
       // Only a matching litter counts as a repeat, not an already collected photo.
-      result.matched=babies.some(({cat})=>field(cat.g)===s.target);
+      result.matched=babies.some(baby=>baby.repeatGoalMatch);
     } else if(s.album[s.target]) {
       result.matched=true;
       s.target=null;
@@ -532,9 +535,17 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       if(!adopt(s,c,now,guest,step)) return null;
       break;
     case "target":
-      if(!fields.includes(id) || s.target===id) return null;
-      s.target=id;
-      s.targetSticky=!!s.album[id];
+      if(!fields.includes(id)) return null;
+      if(s.target!==id) {
+        s.target=id;
+        s.targetSticky=!!s.album[id];
+        break;
+      }
+      // Selecting the active goal again clears it.
+    case "clearTarget":
+      if(s.target===null) return null;
+      s.target=null;
+      s.targetSticky=false;
       break;
     case "room": case "move":
       if(!natural(room) || room<1 || room>s.roomCount) return null;

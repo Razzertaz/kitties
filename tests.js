@@ -282,14 +282,13 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   const set=action(s,"target",{id},now);
   expect(set && !set.matched);
   equal([s.target,s.targetSticky],[id,true]);
-  unchanged(s,()=>action(s,"target",{id},now));
   const saved=decode(JSON.stringify(s),now);
   equal(saved,s);
   const nonMatch=birthOf(s,5,6,drawFor(1),1,now);
-  expect(nonMatch && !nonMatch.matched);
+  expect(nonMatch && !nonMatch.matched && !nonMatch.babies[0].repeatGoalMatch);
   equal(s.target,id);
   const match=birthOf(s,5,6,drawFor(id),1,now+restMs);
-  expect(match.matched && !match.babies[0].fresh);
+  expect(match.matched && !match.babies[0].fresh && match.babies[0].repeatGoalMatch);
   equal([s.target,s.targetSticky],[id,true]);
   const again=birthOf(s,5,6,drawFor(id),1,now+2*restMs);
   expect(again.matched);
@@ -302,8 +301,44 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   expect(action(s,"target",{id:missing},now+2*restMs));
   equal([s.target,s.targetSticky],[missing,false]);
   const discover=birthOf(s,5,6,drawFor(missing),1,now+3*restMs);
-  expect(discover.matched && discover.babies[0].fresh);
+  expect(discover.matched && discover.babies[0].fresh && !discover.babies[0].repeatGoalMatch);
   equal([s.target,s.targetSticky],[null,false]);
+});
+test("Repeat goal matches are recorded separately for each kitten in a litter",()=>{
+  const s=carriers(),now=clock+80000,id=baseFields[0],other=1;
+  photos(s,24);
+  s.coins=25000;
+  expect(action(s,"buy",{key:"basket"},now));
+  expect(action(s,"target",{id},now));
+  const draws=[drawFor(id),drawFor(other),drawFor(id)];
+  let draw=0;
+  const litter=birthOf(s,5,6,()=>draws[Math.floor(draw++/12)](),3,now);
+  expect(litter.matched);
+  equal(litter.babies.map(b=>field(b.cat.g)),[id,other,id]);
+  equal(litter.babies.map(b=>b.repeatGoalMatch),[true,false,true]);
+  expect(litter.babies.every(b=>!b.fresh));
+  expect(action(s,"clearTarget",{},now));
+  equal(litter.babies.map(b=>b.repeatGoalMatch),[true,false,true]);
+  equal([s.target,s.targetSticky],[null,false]);
+});
+test("Either type of breeding goal can be cleared or toggled off and stays cleared",()=>{
+  const s=fresh();
+  unchanged(s,()=>action(s,"clearTarget"));
+  for(const id of [baseFields[0],9]) {
+    expect(action(s,"target",{id}));
+    expect(!action(s,"target",{id}).matched);
+    equal([s.target,s.targetSticky],[null,false]);
+    equal(decode(JSON.stringify(s),clock),s);
+    expect(action(s,"target",{id}));
+    expect(!action(s,"clearTarget").matched);
+    equal([s.target,s.targetSticky],[null,false]);
+    unchanged(s,()=>action(s,"clearTarget"));
+  }
+  expect(action(s,"target",{id:baseFields[0]}));
+  expect(action(s,"clearTarget"));
+  const litter=birthOf(s);
+  expect(!litter.matched && litter.babies[0].fresh && !litter.babies[0].repeatGoalMatch);
+  equal(decode(JSON.stringify(s),clock),s);
 });
 test("Legacy saves and discovery goals remain compatible",()=>{
   const s=fresh();
