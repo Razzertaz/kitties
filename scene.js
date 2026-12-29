@@ -64,12 +64,12 @@ class RoomActivity {
     this.care.set(id,types.map(type=>{
       const start=end;
       end=hold?Infinity:end+(type==="food"?eatingMs:pettingMs);
-      const portable=type==="food" && (stationary || !!guest || mealSlot>0);
+      const portable=type==="food" && (stationary || mealSlot>0);
       let target=null;
       if(type==="love" && guestX!==null) target=[guestX/9.6+2,49];
       if(type==="food" && !stationary && !guest) target=[(mealSlot%5)*15,97-Math.floor(mealSlot/5)*17];
-      if(type==="food" && guest) target=guest.meal;
-      return {type,start,until:end,guestX,target,portable,room,mealSlot:type==="food" && !stationary && !guest?mealSlot:null,returnHome:type===types.at(-1)};
+      if(type==="food" && guest) target=portable?guest.meal:[0,97];
+      return {type,start,until:end,guestX,target,portable,room,mealSlot:type==="food" && !stationary?mealSlot:null,returnHome:type===types.at(-1)};
     }));
     return true;
   }
@@ -122,7 +122,7 @@ class RoomActivity {
         // The cat's own space is clear while it visits the table.
         const [x,y]=home(cat,now,this.compact);
         const meal=crowded && petted?[x,Math.min(y+4,105)]:[seats[slot]/9.6,94];
-        this.beginCare(cat.id,[...(petted?["love"]:[]),...(fed?["food"]:[])],now,false,false,{x:seats[slot],meal});
+        this.beginCare(cat.id,[...(petted?["love"]:[]),...(fed?["food"]:[])],now,false,false,{x:seats[slot],meal},roomOf(cat));
       }
     }
     for(const [id,types] of plans) this.beginCare(id,types,now,false,true);
