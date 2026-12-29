@@ -11,6 +11,8 @@ function simulate(options) {
   for (const item of Object.values(items)) item[1] = Math.round(item[1]*priceScale);
   let now=0, nextVisit=visitMs, litters=0, albumAt=null, awardsAt=null, earned=0, spent=0;
   const purchases={}, milestones={}, cache=new Map();
+  let activeMs=0, decisions=0, albumWork=null, awardsWork=null;
+  const work=()=>({activeSeconds:activeMs/1000,decisions});
   function tick(ms) {
     now+=ms;
     while(nextVisit<=now) { act(s,{type:"visit"},nextVisit,random,random); nextVisit+=visitMs; }
@@ -20,6 +22,8 @@ function simulate(options) {
     const result=act(s,action,now,random,random);
     if(result) {
       earned+=Math.max(0,s.coins-before); spent+=Math.max(0,before-s.coins);
+      activeMs+=ms;
+      if(['breed','adopt','buy','buyAlbum'].includes(action.type)) decisions++;
       tick(ms);
     }
     return result;
@@ -43,8 +47,8 @@ function simulate(options) {
     ? ["brush","tray","basket","regulars","bench","regulars2","regulars3","kit"]
     : ["brush","regulars","tray","bench","basket","regulars2","regulars3","kit"];
   for(let step=0;step<maxSteps;step++) {
-    if(total(s)===fields.length && albumAt===null) albumAt=now/1000;
-    if(allAchievementsEarned(s) && awardsAt===null) awardsAt=now/1000;
+    if(total(s)===fields.length && albumAt===null) { albumAt=now/1000; albumWork=work(); }
+    if(allAchievementsEarned(s) && awardsAt===null) { awardsAt=now/1000; awardsWork=work(); }
     if(goal==="all" && awardsAt!==null && albumAt!==null) break;
     if(goal==="album" && albumAt!==null) break;
     for(const key of priority) {
@@ -118,9 +122,9 @@ function simulate(options) {
       perform({type:"care",id:c.id,key:"food"},Math.max(pace,2000*timeScale));
     for(const m of [12,24,40,60,90,110,120]) if(total(s)>=m&&milestones[m]===undefined) milestones[m]=now/1000;
   }
-  if(total(s)===fields.length&&albumAt===null) albumAt=now/1000;
-  if(allAchievementsEarned(s)&&awardsAt===null) awardsAt=now/1000;
-  return {seed,strategy,seconds:now/1000,albumAt,awardsAt,photos:total(s),achievements:awardCount(s),
+  if(total(s)===fields.length&&albumAt===null) { albumAt=now/1000; albumWork=work(); }
+  if(allAchievementsEarned(s)&&awardsAt===null) { awardsAt=now/1000; awardsWork=work(); }
+  return {seed,strategy,seconds:now/1000,albumAt,awardsAt,albumWork,awardsWork,photos:total(s),achievements:awardCount(s),
     missingAchievements:achievements.filter((_,i)=>!earnedAward(s,i)).map(a=>a[0]),
     litters,born:s.born,adopted:s.adopted,coins:s.coins,earned,spent,purchases,milestones};
 }
@@ -138,9 +142,27 @@ function stats(values) {
   return {count:a.length,min:a[0],median:a.length%2?q(.5):(a[a.length/2-1]+a[a.length/2])/2,
     mean:a.reduce((x,y)=>x+y,0)/a.length,p90:q(.9),max:a[a.length-1]};
 }
+// Scenario assumptions, not measured player telemetry. Extra time is added
+// only to active interactions and strategic decisions, not passive waits.
+function humanEstimates(results, decisionScale=1) {
+  const profiles=[
+    {name:"Focused experienced",actionMultiplier:1.5,decisionSeconds:3},
+    {name:"Typical",actionMultiplier:2,decisionSeconds:8},
+    {name:"Relaxed",actionMultiplier:3,decisionSeconds:15}
+  ];
+  return profiles.map(profile=>{
+    const estimate=(r,timeKey,workKey)=>{
+      const w=r[workKey];
+      if(r[timeKey]===null||!w) return null;
+      return r[timeKey]+w.activeSeconds*(profile.actionMultiplier-1)+w.decisions*profile.decisionSeconds*decisionScale;
+    };
+    return {...profile,decisionScale,album:stats(results.map(r=>estimate(r,"albumAt","albumWork"))),
+      allAchievements:stats(results.map(r=>estimate(r,"awardsAt","awardsWork")))};
+  });
+}
 function main(args) {
-  const defaults={runs:100,seed:123,pace:2500,strategy:"balanced",goal:"all",maxSteps:3500,priceScale:1,timeScale:1};
-  const names={"runs":"runs","seed":"seed","pace":"pace","strategy":"strategy","goal":"goal","max-steps":"maxSteps","price-scale":"priceScale","time-scale":"timeScale"};
+  const defaults={runs:100,seed:123,pace:2500,strategy:"balanced",goal:"all",maxSteps:3500,priceScale:1,timeScale:1,decisionScale:1};
+  const names={"runs":"runs","seed":"seed","pace":"pace","strategy":"strategy","goal":"goal","max-steps":"maxSteps","price-scale":"priceScale","time-scale":"timeScale","decision-scale":"decisionScale"};
   let json=false;
   for(let i=0;i<args.length;i++) {
     if(args[i]==="--json") { json=true; continue; }
@@ -149,14 +171,14 @@ function main(args) {
     defaults[key]=typeof defaults[key]==="number"?Number(args[++i]):args[++i];
   }
   for(const key of ["runs","seed","maxSteps"]) if(!Number.isSafeInteger(defaults[key])||defaults[key]<(key==="seed"?0:1)) throw Error("Invalid "+key);
-  for(const key of ["pace","priceScale","timeScale"]) if(!Number.isFinite(defaults[key])||defaults[key]<=0) throw Error("Invalid "+key);
+  for(const key of ["pace","priceScale","timeScale","decisionScale"]) if(!Number.isFinite(defaults[key])||defaults[key]<=0) throw Error("Invalid "+key);
   if(!["balanced","basket-first","both"].includes(defaults.strategy)||!["album","all"].includes(defaults.goal)) throw Error("Invalid strategy or goal");
   const groups=[];
   for(const strategy of defaults.strategy==="both"?["balanced","basket-first"]:[defaults.strategy]) {
     const results=Array.from({length:defaults.runs},(_,i)=>run({...defaults,strategy,seed:(defaults.seed+i)>>>0}));
     const summarize=key=>stats(results.map(r=>r[key]));
     const keys=[...new Set(results.flatMap(r=>Object.keys(r.purchases)))];
-    groups.push({strategy,runs:results.length,album:summarize("albumAt"),allAchievements:summarize("awardsAt"),
+    groups.push({strategy,runs:results.length,humanEstimates:humanEstimates(results,defaults.decisionScale),album:summarize("albumAt"),allAchievements:summarize("awardsAt"),
       achievementCounts:summarize("achievements"), missingAchievements:Object.fromEntries([...new Set(results.flatMap(r=>r.missingAchievements))].map(name=>[name,results.filter(r=>r.missingAchievements.includes(name)).length])), births:summarize("born"),adoptions:summarize("adopted"),litters:summarize("litters"),earned:summarize("earned"),spent:summarize("spent"),
       purchases:Object.fromEntries(keys.map(k=>[k,stats(results.map(r=>r.purchases[k]))])),results});
   }
@@ -168,5 +190,5 @@ function main(args) {
     console.log("Times in seconds; incomplete runs excluded from completion-time statistics.");
   }
 }
-module.exports={run,stats};
+module.exports={run,stats,humanEstimates};
 if(require.main===module) main(process.argv.slice(2));
