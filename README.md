@@ -11,6 +11,7 @@ A cozy, browser-based cat breeding and collection game. Care for cats, discover 
 - Café Regulars costs 150 coins at 8 photos. Every 10 seconds in the café or Breeding screen, a guest cares for one cat, prioritizing the current room. Visits pause while the tab is hidden.
 - A standard adoption pays 10 coins. Matching guest requests pay 18, 26 or 36 coins plus a bonus based on the visible coat’s chance from its parents. Each halving of the chance adds 4 coins, rounded to the nearest coin for intermediate chances.
 - Tap the yarn ball to start a rally. Up to five awake cats can join in. Reduced motion keeps the cats in place.
+- Each cat can only eat, be petted, or play one activity at a time. Feeding takes 2 seconds and petting has a short finish after release. Guests skip busy cats. Other cats remain available, and care activities continue across room and dialog changes. Pair and café care fill their benefits immediately, with feeding and petting animations in sequence.
 
 ## Play locally
 

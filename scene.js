@@ -15,12 +15,15 @@ const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>1-(1-clamp(t))**2;
 const widthFor=(c,now,compact=false)=>compact?(adult(c,now)?13.6:9.52):(adult(c,now)?17:11.9);
 const ballHome=[54,92];
+const eatingMs=2000, pettingMs=1250;
+const activityLabel={food:"Eating…",love:"Enjoying pets…",play:"Playing…"};
 class RoomActivity {
   constructor(random=Math.random) {
     this.random=random;
     this.time=0;
     this.lastPlay=-Infinity;
     this.startled=new Map();
+    this.care=new Map();
     this.clear();
   }
   interval(min,max) { return 1000*(min+(max-min)*this.random()); }
@@ -35,6 +38,73 @@ class RoomActivity {
     this.nextQuiet=this.time+this.interval(15,30);
     this.nextSleep=this.time+this.interval(25,45);
     this.nextPlay=this.time+this.interval(75,120);
+  }
+  // Care uses real time and survives scene changes, unlike ambient animations.
+  carePhase(id,now) {
+    const phases=this.care.get(id);
+    if(!phases) return null;
+    const phase=phases.find(p=>now<p.until);
+    if(!phase) this.care.delete(id);
+    return phase||null;
+  }
+  busy(id,now) {
+    return this.carePhase(id,now)?.type ||
+      (this.run && (this.run.id===id || this.run.passes?.some(p=>p.id===id))?"play":"");
+  }
+  beginCare(id,types,now,hold=false,stationary=false) {
+    if(!types.length || this.busy(id,now)) return false;
+    // The shared bowl can only host one cat; other diners eat at their own spot.
+    stationary ||= [...this.care.keys()].some(other=>this.carePhase(other,now)?.type==="food");
+    let end=now;
+    this.care.set(id,types.map(type=>{
+      const start=end;
+      end=hold?Infinity:end+(type==="food"?eatingMs:pettingMs);
+      return {type,start,until:end,stationary};
+    }));
+    return true;
+  }
+  finishPet(id,now) {
+    const phase=this.carePhase(id,now);
+    if(phase?.type==="love" && phase.until===Infinity) phase.until=now+pettingMs;
+  }
+  syncCare(state,now) {
+    // Drop expired/departed cats even if they are in another room.
+    const ids=new Set(state.cats.map(c=>c.id));
+    for(const id of this.care.keys()) {
+      if(!ids.has(id)) this.care.delete(id);
+      else this.carePhase(id,now);
+    }
+    for(const c of roomCats(state)) {
+      const phase=this.carePhase(c.id,now),a=this.actions.get(c.id);
+      if(phase) {
+        if(a?.phase!==phase) {
+          const from=this.position(c,now);
+          this.actions.set(c.id,{type:phase.type,phase,from,start:this.time-(now-phase.start),until:Infinity,instant:state.reduced||phase.stationary});
+        }
+        // Translate real-time expiry into the animation clock for the walking pose.
+        this.actions.get(c.id).until=this.time+phase.until-now;
+      } else if(a?.phase) this.actions.delete(c.id);
+    }
+  }
+  perform(state,action,now,petHold=false) {
+    const {type,id,key}=action;
+    const busy=id=>this.busy(id,now);
+    const targets=type==="kit"?state.cats.filter(missingCare):
+      type==="pairCare"?[byId(state,action.a),byId(state,action.b)].filter(c=>c && missingCare(c)):
+      [];
+    if(type==="care" && (petHold?key!=="love" || this.carePhase(id,now)?.until!==Infinity:busy(id))) return null;
+    if((["breed","pairCare"].includes(type) && [action.a,action.b].some(busy)) || targets.some(c=>busy(c.id))) return null;
+    if(type==="visit") action={...action,skip:state.cats.filter(c=>busy(c.id)).map(c=>c.id)};
+    const plans=targets.map(c=>[c.id,["food","love"].filter(k=>!c[k])]);
+    const result=act(state,action,now);
+    if(!result) return null;
+    if(type==="care" && !petHold) this.beginCare(id,[key],now);
+    if(result.visit) {
+      const {cat,fed,petted}=result.visit;
+      this.beginCare(cat.id,[...(fed?["food"]:[]),...(petted?["love"]:[])],now);
+    }
+    for(const [id,types] of plans) this.beginCare(id,types,now,false,true);
+    return result;
   }
   arrange(cats) {
     this.compact=cats.some(c=>localSeat(c)>=6);
@@ -64,7 +134,8 @@ class RoomActivity {
   }
   play(cats,now,withBall,spontaneous=false,chosen=null,reduced=false) {
     if(this.run || spontaneous && this.time-this.lastPlay<20000) return false;
-    const ready=cats.filter(c=>!["sleep","love","food","startled"].includes(this.actions.get(c.id)?.type));
+    const ready=cats.filter(c=>!this.busy(c.id,now) && !["sleep","startled"].includes(this.actions.get(c.id)?.type));
+    if(chosen && !ready.includes(chosen) || !ready.length) return false;
     const kittens=ready.filter(c=>!adult(c,now));
     const pool=kittens.length?kittens:ready;
     const cat=chosen||pool[Math.floor(this.random()*pool.length)];
@@ -165,7 +236,8 @@ class RoomActivity {
     this.room=state.currentRoom;
     const cats=roomCats(state);
     const visible=new Set(cats.map(c=>c.id));
-    for(const [id,a] of this.actions) if(!visible.has(id) || this.time>=a.until) this.release(id);
+    for(const [id,a] of this.actions) if(!visible.has(id) || (!a.phase && this.time>=a.until)) this.release(id);
+    this.syncCare(state,now);
     if(this.run) {
       const r=this.run,elapsed=this.time-r.at;
       if(r.id && !visible.has(r.id) || r.passes?.some(p=>p.id && !visible.has(p.id)) || !state.ballOut && r.withBall) {
@@ -192,7 +264,7 @@ class RoomActivity {
         this.play(cats,now,state.ballOut && this.random()<.8,true,candidates[Math.floor(this.random()*candidates.length)]);
       }
     }
-    const available=cats.filter(c=>!this.actions.has(c.id));
+    const available=cats.filter(c=>!this.actions.has(c.id) && !this.busy(c.id,now));
     const awake=available.filter(c=>adult(c,now));
     if(this.time>=this.nextPlay) {
       this.nextPlay=this.time+this.interval(75,120);
@@ -212,7 +284,7 @@ class RoomActivity {
     if(this.time>=this.nextSleep) {
       this.nextSleep=this.time+this.interval(25,45);
       const sleeping=[...this.actions.values()].filter(a=>a.type==="sleep").length;
-      const candidates=cats.filter(c=>adult(c,now) && (!this.actions.has(c.id) || this.actions.get(c.id).type==="sit"));
+      const candidates=cats.filter(c=>adult(c,now) && !this.busy(c.id,now) && (!this.actions.has(c.id) || this.actions.get(c.id).type==="sit"));
       if(!this.run && sleeping<Math.floor(cats.length/2) && candidates.length) {
         const c=candidates[Math.floor(this.random()*candidates.length)];
         const a=this.actions.get(c.id);
@@ -241,17 +313,10 @@ function stopScene() {
 }
 function scheduleLitter(cats) { activity.schedule(cats); }
 function rollBall() {
-  if(s.ballOut) activity.play(roomCats(s),Date.now(),true,false,null,s.reduced);
-}
-function react(id,type,duration=type==="love"?Infinity:2000) {
-  const c=byId(s,id);
-  const from=activity.position(c,Date.now());
-  activity.wake(c);
-  activity.actions.set(id,{type,from,start:activity.time,until:activity.time+duration,instant:s.reduced});
-  paintScene();
-}
-function finishPet() {
-  for(const a of activity.actions.values()) if(a.type==="love") a.until=activity.time+500;
+  if(s.ballOut) {
+    activity.play(roomCats(s),Date.now(),true,false,null,s.reduced);
+    paintScene();
+  }
 }
 function renderScene() {
   const change=sceneRoom!==s.currentRoom;
@@ -288,7 +353,7 @@ function renderScene() {
     }
     pet.setAttribute("aria-label",c.name+" · "+sex(c)+" · "+age(c));
   }
-  if(change && cats.length) activity.sit(cats[0],s.currentRoom,0,false,true);
+  if(change && cats.length && !activity.busy(cats[0].id,Date.now())) activity.sit(cats[0],s.currentRoom,0,false,true);
   const toy=$("toy");
   if(!s.ballOut) toy.replaceChildren();
   else if(!toy.firstChild || toy.dataset.color!==String(s.ballColor)) {
@@ -299,6 +364,8 @@ function renderScene() {
 }
 function paintScene() {
   const now=Date.now();
+  activity.syncCare(s,now);
+  syncCareControls(now);
   for(const c of roomCats(s)) {
     const pet=$("pet"+c.id);
     if(!pet) continue;
@@ -309,16 +376,16 @@ function paintScene() {
     const sleep=type==="sleep";
     const [x,y]=activity.position(c,now);
     const width=widthFor(c,now,activity.compact);
-    const art=[field(c.g),c.wear,c.name,sleep,type==="food"].join("/");
+    const art=[field(c.g),c.wear,c.name,sleep,type==="food",type==="food" && a.instant].join("/");
     if(pet.dataset.art!==art) {
       pet.dataset.art=art;
-      pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear):portrait(c,true)}<span class="prop"></span>
+      pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear):portrait(c,true)}<span class="prop">${type==="food" && a.instant?svg("0 0 48 48",bowl(true)):""}</span>
         <span class="reaction">${icon(type==="food"?"mad":"love")}</span></span><span class="nameTag">${label(c)}</span>`;
     }
     const contact=pass || (sprint?run:null);
     const elapsed=contact?activity.time-run.at-(pass?.at??run.contact):0;
     const pose=contact?(run.reduced || Math.abs(elapsed)<140?"pawing":elapsed< -470?"crouch":"running"):type;
-    const cls="pet habit"+c.id%3+" "+pose+(selected===c.id?" chosen":"");
+    const cls="pet habit"+c.id%3+" "+pose+(type==="food" && a.instant?" local-meal":"")+(selected===c.id?" chosen":"");
     if(pet.className!==cls) pet.className=cls;
     if(pet.style.left!==x+"%") pet.style.left=x+"%";
     if(pet.style.top!==y+"%") pet.style.top=y+"%";

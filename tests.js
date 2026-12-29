@@ -805,6 +805,81 @@ test("All seats are distinct and the window shifts independently of furniture",(
   }
   equal(new Set(rooms.map((_,i)=>harbor(60,"day",i+1))).size,10);
 });
+test("Care locks are per cat and survive scene changes",()=>{
+  const s=fresh(),room=new RoomActivity();
+  expect(room.perform(s,{type:"care",id:1,key:"food"},clock));
+  equal(room.busy(1,clock),"food");
+  expect(!room.beginCare(1,["love"],clock,true));
+  unchanged(s,()=>room.perform(s,{type:"care",id:1,key:"love"},clock+1999));
+  expect(room.beginCare(2,["love"],clock,true));
+  expect(room.perform(s,{type:"care",key:"love",id:2},clock,true));
+  room.clear();
+  room.syncCare(s,clock+1000);
+  equal(room.actions.get(1).type,"food");
+  equal(room.actions.get(2).type,"love");
+  room.finishPet(2,clock+1000);
+  equal(room.busy(1,clock+1999),"food");
+  equal(room.busy(1,clock+2000),"");
+  equal(room.busy(2,clock+2249),"love");
+  equal(room.busy(2,clock+2250),"");
+  expect(room.beginCare(1,["love"],clock+2000,true));
+  expect(!room.beginCare(1,["food"],clock+2001));
+  room.finishPet(1,clock+2300);
+  expect(!room.beginCare(1,["love"],clock+3549,true));
+  expect(room.beginCare(1,["love"],clock+3550,true));
+});
+test("Guests skip busy cats and sequence food before petting",()=>{
+  const s=bigCafe(3),room=new RoomActivity();
+  action(s,"buy",{key:"regulars"});
+  expect(room.beginCare(1,["love"],clock,true));
+  expect(room.perform(s,{type:"visit"},clock).visit.cat.id===2);
+  equal(room.busy(2,clock),"food");
+  equal(room.busy(2,clock+1999),"food");
+  room.clear();
+  room.syncCare(s,clock+2000);
+  equal(room.actions.get(2).type,"love");
+  equal(room.busy(2,clock+3249),"love");
+  equal(room.busy(2,clock+3250),"");
+  expect(room.perform(s,{type:"visit"},clock+100).visit.cat.id===3);
+  unchanged(s,()=>room.perform(s,{type:"visit"},clock+101));
+  room.finishPet(1,clock+200);
+  expect(room.perform(s,{type:"visit"},clock+1450).visit.cat.id===1);
+});
+test("Rallies reserve every participant without blocking other cats",()=>{
+  const s=bigCafe(10),room=new RoomActivity(()=>.6);
+  action(s,"buy",{key:"ball"});
+  action(s,"buy",{key:"regulars"});
+  expect(room.perform(s,{type:"care",id:1,key:"food"},clock));
+  expect(room.beginCare(2,["love"],clock,true));
+  expect(!room.play(s.cats,clock,true,false,s.cats[0]));
+  expect(room.play(s.cats,clock,true));
+  const players=room.run.passes.map(p=>p.id);
+  expect(!players.some(id=>id===1||id===2));
+  for(const id of players) {
+    equal(room.busy(id,clock),"play");
+    unchanged(s,()=>room.perform(s,{type:"care",id,key:"food"},clock));
+    expect(!room.beginCare(id,["love"],clock,true));
+  }
+  const guest=room.perform(s,{type:"visit"},clock).visit.cat;
+  expect(!players.includes(guest.id) && guest.id!==1 && guest.id!==2);
+  room.frame(s,clock+room.run.duration,room.run.duration);
+  for(const id of players) equal(room.busy(id,clock+6000),"");
+});
+test("Bulk care and breeding cannot interrupt locked cats",()=>{
+  const s=bigCafe(3),room=new RoomActivity();
+  for(const key of ["brush","tray","kit"]) action(s,"buy",{key});
+  const pair={a:1,b:2,n:1};
+  expect(room.beginCare(1,["love"],clock,true));
+  unchanged(s,()=>room.perform(s,{type:"pairCare",...pair},clock));
+  unchanged(s,()=>room.perform(s,{type:"kit"},clock));
+  room.finishPet(1,clock);
+  expect(room.perform(s,{type:"pairCare",...pair},clock+1250));
+  equal([room.busy(1,clock+1250),room.busy(2,clock+1250)],["food","food"]);
+  unchanged(s,()=>room.perform(s,{type:"breed",...pair},clock+2000));
+  expect(room.perform(s,{type:"kit"},clock+2000));
+  equal(room.busy(3,clock+4000),"love");
+  expect(room.perform(s,{type:"breed",...pair},clock+4500));
+});
 function paceTrials() {
   const cases=[
     ["One mother · standard adoptions",1,1,false,false],

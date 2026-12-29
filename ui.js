@@ -130,18 +130,50 @@ function profile() {
   const wardrobe=accessories.filter(k=>s.owned.includes(k));
   const options=roomOptions(true);
   const boost=canBoost(c,Date.now());
+  const busy=activity.busy(c.id,Date.now());
   const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
   $("profile").innerHTML=`<div class="profileTop"><h2 title="${label(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
     <div class="portrait">${portrait(c,true)}</div>
     <div class="traits">${description(field(c.g))}</div>${geneRow(c)}
-    <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+feedLabel,c.food&&!boost?"ready":"primary",false,boost?'title="Hand-feed once to grow up 30 seconds sooner"':"")}
+    <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+feedLabel,c.food&&!boost?"ready":"primary",!!busy,boost?'title="Hand-feed once to grow up 30 seconds sooner"':"")}
       ${petButton(c)}</div>
+    <small id="catActivity" class="cat-activity" role="status">${activityLabel[busy]||""}</small>
     <p class="habit">${boost?"Hand-feed once to grow up 30 seconds sooner.":!adult(c,Date.now())?"A full tummy! Growing up 30 seconds sooner.":habits[c.id%3][0]}</p>
     ${wardrobe.length?`<label>Accessory <select id="wear"><option value="">None</option>${wardrobe.map(k=>`<option value="${k}" ${k===c.wear?"selected":""}>${items[k][0]}</option>`).join("")}</select></label>`:""}
     ${options?`<select id="move" aria-label="Move to Room"><option value="">Move to Room</option>${options}</select>`:""}
     ${btn("lockCat "+c.id,c.locked?"🔒 Unlock Cat":"🔓 Protect Cat",c.locked?"ready":"")}
     ${btn("adopt "+c.id,"Find a Home "+price(standardPay),"home",!!error)}
     <small class="adoption-reason"><span aria-hidden="true">Keep one adult female until another grows up.</span><span>${error}</span></small>`;
+  syncCareControls(Date.now());
+}
+function pairActivityError(now) {
+  const cat=pair.map(id=>byId(s,id)).find(c=>c && activity.busy(c.id,now));
+  return cat?cat.name+" is busy. Wait until the activity is finished.":"";
+}
+function syncCareControls(now) {
+  const busy=activity.busy(selected,now);
+  const feed=$("profile").querySelector('[data-action="care food"]');
+  const pet=$("petButton"),status=$("catActivity");
+  if(feed) feed.disabled=!!busy;
+  // Do not disable the captured button mid-gesture: it must receive release.
+  if(pet) {
+    pet.disabled=!!busy && holding?.id!==selected;
+    if(pet.getAttribute("aria-disabled")!==String(!!busy)) pet.setAttribute("aria-disabled",String(!!busy));
+  }
+  if(status && status.textContent!==(activityLabel[busy]||"")) status.textContent=activityLabel[busy]||"";
+  if(panel.open && screen==="breed") {
+    const [a,b]=pair.map(id=>byId(s,id));
+    const error=pairActivityError(now)||pairError(s,a,b,now);
+    const reason=$("pairReason"),breedButton=panel.querySelector('[data-action="breedNow"]');
+    if(reason && reason.textContent!==error) reason.textContent=error;
+    if(breedButton) breedButton.disabled=!!error;
+    const tray=panel.querySelector('[data-action="pairCare"]');
+    if(tray) tray.disabled=!!pairActivityError(now)||!!pairError(s,a,b,now,false)||!missingCare(a)&&!missingCare(b);
+  }
+  if(panel.open && screen==="shop") {
+    const kit=panel.querySelector('[data-action="kit"]');
+    if(kit) kit.disabled=!s.cats.some(missingCare)||s.cats.some(c=>missingCare(c) && activity.busy(c.id,now));
+  }
 }
 function advice() {
   let text="";
@@ -197,6 +229,7 @@ function openPanel(key) {
 function renderPanel() {
   const pages={cats:catList,breed:breeding,guests:guestPage,shop,album,awards:awardPage,settings,win};
   showDialog(panel,pages[screen]());
+  syncCareControls(Date.now());
 }
 function pages(type,index,count,size=12) {
   const max=Math.ceil(count/size);
@@ -283,7 +316,7 @@ function journal() {
 function breeding() {
   const now=Date.now(),grown=adults(s,now);
   const [a,b]=pair.map(id=>byId(s,id));
-  const error=pairError(s,a,b,now),valid=!pairError(s,a,b,now,false);
+  const error=pairActivityError(now)||pairError(s,a,b,now),valid=!pairError(s,a,b,now,false);
   const n=litterSize(s,wanted);
   const goal=s.target!==null;
   const parents=pair.map((id,i)=>{
@@ -307,12 +340,12 @@ function breeding() {
   return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${guide()}`:""}
     <div class="parents">${parents}</div>
     <div class="actions">
-      ${s.owned.includes("tray")?btn("pairCare","Care for Pair","",!valid||!missingCare(a)&&!missingCare(b)):""}
+      ${s.owned.includes("tray")?btn("pairCare","Care for Pair","",!!pairActivityError(now)||!valid||!missingCare(a)&&!missingCare(b)):""}
       ${s.owned.includes("basket")?`<select id="litter" aria-label="Litter size"><option value="1">One kitten</option>
         <option value="3" ${wanted===3?"selected":""}>Up to three</option></select>`:""}
       ${btn("breedNow",n===1?"Have a Kitten":"Have "+n+" Kittens","primary",!!error)}
       <span>${n} kitten${n===1?"":"s"} · ${free(s)} free space${free(s)===1?"":"s"}</span></div>
-    ${error?`<p class="reason" id="pairReason">${escapeText(error)}</p>`:""}
+    <p class="reason" id="pairReason">${escapeText(error)}</p>
     ${journal()}${forecast}${btn("help","Genetics Help")}`);
 }
 function help() {
@@ -352,7 +385,7 @@ function product(key) {
     if(decorations.includes(key)) action=btn("decorate "+key,s.active.includes(key)?"Hide":"Show");
     if(key==="cozy") action+=btn("decorate blanket",s.active.includes("blanket")?"Remove Blanket":"Add Blanket");
     if(key==="ball") action=btn("ball",s.ballOut?"Put away":"Bring out");
-    if(key==="kit") action=btn("kit","Care for All","primary",!s.cats.some(missingCare));
+    if(key==="kit") action=btn("kit","Care for All","primary",!s.cats.some(missingCare)||s.cats.some(c=>missingCare(c) && activity.busy(c.id,Date.now())));
     if(key==="rail") action=btn("archive","Postcards");
     if(key==="journal") action=btn("breed","Breeding");
     if(key==="night" || key==="golden") action=btn("sky "+key,s.sky===key?"Selected ✓":"Select",s.sky===key?"primary":"");
@@ -496,7 +529,7 @@ function selectCat(id) {
 }
 function showVisit({cat,fed,petted}) {
   const guest=s.guests[activeGuests(s)[visitorIndex++%3]];
-  const verb=fed && petted?"fed and petted":fed?"fed":"petted";
+  const verb=fed && petted?"is feeding and petting":fed?"is feeding":"is petting";
   const here=roomOf(cat)===s.currentRoom;
   if(panel.open) {
     notify(guest.name+" "+verb+" "+cat.name);
@@ -506,10 +539,7 @@ function showVisit({cat,fed,petted}) {
   box.innerHTML=visitorPortrait(guest.id)+`<span><strong>${label(guest)}</strong> ${verb} ${label(cat)}${here?"":" · Room "+roomOf(cat)}</span>`;
   clearTimeout(visitorTimer);
   visitorTimer=setTimeout(()=>box.replaceChildren(),3400);
-  if(here) {
-    react(cat.id,petted?"love":"food",2100);
-    if(cat.id===selected) careFeedback(petted?"love":"food",fed && petted?"Fed & petted":petted?"Purr…":"Yum!");
-  }
+  if(here && cat.id===selected) careFeedback(fed?"food":"love",fed?"Yum!":"Purr…");
 }
 function careFeedback(key,text) {
   const portrait=$("profile").querySelector(".portrait");
@@ -519,8 +549,8 @@ function careFeedback(key,text) {
   const pop=portrait.lastElementChild;
   setTimeout(()=>pop.remove(),1250);
 }
-function dispatch(action) {
-  const result=act(s,action);
+function dispatch(action,petHold=false) {
+  const result=activity.perform(s,action,Date.now(),petHold);
   if(!result) return false;
   const {type,id,key,guest,step}=action;
   if(!["room","move","target","hints","motion","ball","ballColor","sky","decorate","journal","forget","rail"].includes(type)) bestCache=null;
@@ -551,6 +581,7 @@ function dispatch(action) {
   }
   if(type==="buy" && key==="regulars") nextVisit=Date.now()+visitMs;
   if(result.visit?.petted) petSteps.delete(result.visit.cat.id);
+  if(type==="kit" || type==="pairCare") for(const c of s.cats) if(c.love) petSteps.delete(c.id);
   if(type==="kit") notify("All cats have been fed and petted.");
   if(type==="buy" && key==="room") notify(roomName(s.roomCount)+" is open!");
   save();
@@ -572,6 +603,7 @@ function replaceGame(data) {
   if(!validGame(data)) return notify("Invalid save.");
   cancelPet();
   stopScene();
+  activity.care.clear();
   s=data;
   nextVisit=Date.now()+visitMs;
   $("visitor").replaceChildren();
@@ -627,7 +659,7 @@ function petProgress(id,steps) {
   const c=byId(s,id);
   if(!c.love && steps>(petSteps.get(id)||0)) careFeedback("love",steps>=3?"Purr…":steps+" / 3");
   petSteps.set(id,Math.min(steps,3));
-  if(steps>=3 && !c.love) dispatch({type:"care",id,key:"love"});
+  if(steps>=3 && !c.love) dispatch({type:"care",id,key:"love"},true);
   const button=$("petButton");
   if(button) {
     button.innerHTML=petContents(c);
@@ -638,8 +670,10 @@ function petProgress(id,steps) {
 function cancelPet() {
   if(!holding) return;
   clearTimeout(holding.timer);
+  const id=holding.id;
   holding=null;
-  finishPet();
+  activity.finishPet(id,Date.now());
+  paintScene();
   const c=byId(s,selected);
   if(c && !document.hidden) {
     const tag=$("profile").querySelector("[data-age]");
@@ -657,9 +691,9 @@ function advancePet(now) {
   if(h.initial+steps>=3) clearTimeout(h.timer);
 }
 function startPet(input) {
-  if(holding || !byId(s,selected)) return;
+  if(holding || !byId(s,selected) || !activity.beginCare(selected,["love"],Date.now(),true)) return;
   const h=holding={id:selected,input,start:performance.now(),initial:petSteps.get(selected)||0,steps:0};
-  react(selected,"love");
+  paintScene();
   if(s.owned.includes("brush") || byId(s,selected).love) petProgress(selected,3);
   else {
     const tickPet=()=>{
@@ -677,7 +711,7 @@ function releasePet(input) {
   cancelPet();
 }
 document.addEventListener("pointerdown",e=>{
-  if(e.target.closest("#petButton") && e.button===0) {
+  if(e.target.closest("#petButton:not(:disabled)") && e.button===0) {
     e.target.closest("button").setPointerCapture(e.pointerId);
     startPet(e.pointerId);
   }
@@ -751,7 +785,6 @@ document.addEventListener("click",event=>{
     case "care": {
       const c=byId(s,selected),before=c.adultAt;
       if(dispatch({type,id:selected,key})) {
-        react(selected,key);
         careFeedback(key,before===c.adultAt?"Yum!":adult(c,Date.now())?"Grown up!":"−30s");
       }
       break;
@@ -817,10 +850,9 @@ for(const dialog of [panel,detail,confirmBox]) {
 }
 function tick() {
   const now=Date.now();
-  if(!document.hidden && !holding && !activity.run && !detail.open && !confirmBox.open && (!panel.open || screen==="breed") &&
+  if(!document.hidden && !detail.open && !confirmBox.open && (!panel.open || screen==="breed") &&
     s.owned.includes("regulars") && now>=nextVisit && s.cats.some(missingCare)) {
-    nextVisit=now+visitMs;
-    dispatch({type:"visit"});
+    nextVisit=now+(dispatch({type:"visit"})?visitMs:500);
   }
   if(now>=nextDeadline) {
     bestCache=null;
@@ -830,7 +862,7 @@ function tick() {
     const c=byId(s,Number(el.dataset.age||el.dataset.rest));
     if(c) el.textContent=el.dataset.age?age(c):rest(c);
   }
-  if(panel.open && screen==="breed" && $("pairReason")) $("pairReason").textContent=pairError(s,...pair.map(id=>byId(s,id)),Date.now());
+  syncCareControls(now);
 }
 setInterval(tick,500);
 document.addEventListener("visibilitychange",()=>{

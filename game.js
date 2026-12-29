@@ -413,7 +413,8 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
   switch(type) {
     case "visit": {
       if(!s.owned.includes("regulars")) return null;
-      const cat=roomCats(s).find(missingCare)||s.cats.find(missingCare);
+      const eligible=c=>missingCare(c) && !action.skip?.includes(c.id);
+      const cat=roomCats(s).find(eligible)||s.cats.find(eligible);
       if(!cat) return null;
       const fed=careFor(s,cat,"food"),petted=careFor(s,cat,"love");
       return {...finish(s,now),visit:{cat,fed,petted}};
