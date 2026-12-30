@@ -2,40 +2,43 @@
 
 const genes = g => g.split(" ");
 const bases = {
-  Miso: genes("BB DD aa Ll ss oo Pp"),
-  Cinnamon: genes("bb DD AA Ll Ss oo Pp"),
-  Truffle: genes("bb DD aa Ll ss oo Pp"),
-  Mist: genes("BB Dd AA Ll Ss oo Pp"),
-  Saffron: genes("bb DD aa Ll ss OO Pp")
+  Miso: genes("BB DD aa Ll ss oo Pp Cc"),
+  Cinnamon: genes("bb DD AA Ll Ss oo Pp Cc"),
+  Truffle: genes("bb DD aa Ll ss oo Pp Cc"),
+  Mist: genes("BB Dd AA Ll Ss oo Pp Cc"),
+  Saffron: genes("bb DD aa Ll ss OO Pp Cc")
 };
 const traits = [
   ["Black","Chocolate","Blue","Lilac","Red","Cream","Black & Red","Chocolate & Red","Blue & Cream","Lilac & Cream"],
   ["Solid","Tabby"], ["Striped","Marbled","Spotted"], ["Short hair","Long hair"], ["No white","Socks","Blaze"]
 ];
-const loci = "BDALSOP";
-const geneNames = ["Coat Color","Dilution","Agouti","Coat Length","White Markings","Orange","Tabby Pattern"];
+const loci = "BDALSOPC";
+const geneNames = ["Coat Color","Dilution","Agouti","Coat Length","White Markings","Orange","Tabby Pattern","Colorpoint"];
 const variants = [...loci].map(u=>[u+u,u+u.toLowerCase(),u.toLowerCase().repeat(2)]);
 const validGenes = g => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>variants[i].includes(pair));
 const ways = 4**loci.length;
 // Each color has four visible coats: solid, striped, marbled and spotted.
 const coatSize=traits[3].length*traits[4].length;
 const pageSize=(1+traits[2].length)*coatSize;
-const fields=Array.from({length:traits[0].length*pageSize},(_,id)=>id);
+const baseFieldCount=traits[0].length*pageSize;
+const fields=Array.from({length:baseFieldCount*2},(_,id)=>id);
 function parts(id) {
-  const coat=Math.floor(id%pageSize/coatSize);
-  return [Math.floor(id/pageSize),Number(coat>0),coat-1,Math.floor(id/3)%2,id%3];
+  const colorpoint=Number(id>=baseFieldCount);
+  const baseId=id%baseFieldCount;
+  const coat=Math.floor(baseId%pageSize/coatSize);
+  return [Math.floor(baseId/pageSize),Number(coat>0),coat-1,Math.floor(baseId/3)%2,baseId%3,colorpoint];
 }
 function description(id) {
-  const [col,agouti,pattern,length,white]=parts(id);
+  const [col,agouti,pattern,length,white,colorpoint]=parts(id);
   const coat=col<6 ? traits[1][agouti] : white===2 ? (agouti?"Patched Tabby & White":"Calico") : agouti?"Torbie":"Tortoiseshell";
-  return [traits[0][col],agouti?traits[2][pattern]+" "+coat:coat,traits[3][length],traits[4][white]].join(" · ");
+  return [traits[0][col],agouti?traits[2][pattern]+" "+coat:coat,traits[3][length],traits[4][white],colorpoint?"Colorpoint":""].filter(Boolean).join(" · ");
 }
 function field(g) {
   const dilute=Number(g[1]==="dd");
   const base=Number(g[0]==="bb")+2*dilute;
   const color=g[5]==="OO"?4+dilute:g[5]==="Oo"?6+base:base;
   const coat=g[2]==="aa"?0:1+variants[6].indexOf(g[6]);
-  return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4]);
+  return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4])+baseFieldCount*Number(g[7]==="cc");
 }
 const baseFields = Object.values(bases).map(field);
 // Opposite entries complement each other at both D and P. Buying Saffron
@@ -43,7 +46,7 @@ const baseFields = Object.values(bases).map(field);
 const shopPairs=[["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]];
 const shopOffset={Miso:0,Cinnamon:1,Truffle:0,Mist:3,Saffron:2};
 const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>[
-  name,shopPairs.map(([d,p])=>[g[0],d,g[2],g[3],g[4],g[5],p])
+  name,shopPairs.map(([d,p])=>[g[0],d,g[2],g[3],g[4],g[5],p,g[7]])
 ]));
 const shopGenotypes=Object.values(shopLines).flat();
 const baseCoats=Object.values(shopLines).map(line=>[...new Set(line.map(field))]);
@@ -67,7 +70,17 @@ function odds(a,b) {
   const key=[a.join(""),b.join("")].sort().join("/");
   if(!oddsCache.has(key)) {
     const counts=fields.map(()=>0);
-    paths(a,b,g=>counts[field(g)]++);
+    // Count each parental allele pairing once per locus, then multiply the
+    // independent probabilities. Hidden loci accept all four outcomes.
+    const rolls=a.map((pair,i)=>[...pair].flatMap(x=>[...b[i]].map(y=>combine(x,y))));
+    for(const id of fields) {
+      let count=1;
+      for(let i=0;i<loci.length && count;i++) {
+        const allowed=targets[id][i];
+        count*=allowed?rolls[i].filter(pair=>allowed.includes(pair)).length:4;
+      }
+      counts[id]=count;
+    }
     if(oddsCache.size>=256) oddsCache.delete(oddsCache.keys().next().value);
     oddsCache.set(key,counts);
   }
@@ -75,13 +88,14 @@ function odds(a,b) {
 }
 // Each requirement is a list of acceptable allele pairs. A null list leaves a hidden locus unrestricted.
 function requirements(id) {
-  const [color,agouti,pattern,length,white]=parts(id);
+  const [color,agouti,pattern,length,white,colorpoint]=parts(id);
   const orange=color===4 || color===5;
   const base=color>=6?color-6:color;
   const dominant=(i,yes)=>yes?variants[i].slice(0,2):[variants[i][2]];
   return [orange?null:dominant(0,base%2===0),dominant(1,orange?color===4:base<2),
     dominant(2,agouti),dominant(3,!length),[variants[4][2-white]],
-    [variants[5][orange?0:color>=6?1:2]],agouti?[variants[6][pattern]]:null];
+    [variants[5][orange?0:color>=6?1:2]],agouti?[variants[6][pattern]]:null,
+    colorpoint?[variants[7][2]]:variants[7].slice(0,2)];
 }
 const targets=fields.map(requirements);
 function targetCount(a,b,id) {
@@ -120,5 +134,5 @@ function bestPair(cats,id,kitten=null,now=Date.now()) {
 const number=n=>n.toLocaleString("en-US");
 function percent(count,n=1) {
   const value=100*(1-(1-count/ways)**n);
-  return value.toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+  return value.toLocaleString("en-US",{maximumFractionDigits:value>0 && value<.01?4:2})+"%";
 }

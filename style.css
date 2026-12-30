@@ -97,6 +97,14 @@ dialog::backdrop {background:#3022388c;backdrop-filter:blur(4px)}
 .tile .genes span {font-size:14px;background:var(--light)}
 .tile .genes {gap:2px}
 .tile button {margin-top:auto}
+.coatTabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.coatTabs button {display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 4px}
+.coatTabs svg {width:clamp(34px,10vw,58px);height:auto;flex-shrink:0}
+.coatTabs small {display:block;font-weight:500;color:inherit}
+@media (max-width:480px) {
+  .coatTabs button {gap:4px;font-size:14px}
+  .tile .genes,.parent .genes {gap:1px}
+}
 .silhouette {filter:brightness(.5) saturate(.4);opacity:.33}
 .silhouette svg {filter:brightness(0)}
 .marked {background:#d3edda;outline:2px solid var(--green)}
