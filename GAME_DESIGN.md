@@ -37,7 +37,7 @@ Breeding requires two distinct adults of opposite sex, both fed and petted, a re
 
 Care flags are binary. Petting is a hold gesture until the brush upgrade allows one-tap completion. Feeding takes two seconds; petting has a short finish phase. A per-cat activity lock prevents overlapping eating, petting and playing, including guest and bulk care. Other cats remain available. Pair and café care grant benefits immediately and animate care sequentially. Room/dialog changes do not cancel care. Activity labels must not shift the profile layout. Once Café Care Kit is owned, the shared food bowls in any room activate café-wide care, just like Care for All in Harbor Projects. Both controls are unavailable when all cats are cared for or a cat needing care is busy.
 
-Café Regulars adds up to three seated guests. Every ten seconds during café or Breeding view, while the tab is visible, each guest cares for a different eligible cat, prioritizing the current room and skipping busy cats. Automatic care does not consume the kitten feeding boost.
+Café Regulars adds up to three seated guests. Every 60 seconds during café or Breeding view, while the tab is visible, each guest cares for a different eligible cat, prioritizing the current room and skipping busy cats. Coffee Upgrade I (150 coins) reduces the shared interval to 30 seconds; Coffee Upgrade II (300 coins, after the first upgrade) reduces it to 10 seconds. Automatic care does not consume the kitten feeding boost.
 
 Yarn Ball starts a rally with up to five awake cats. A kitten can knock the teaspoon off the guests' table, prompting two other available awake cats to play; this can also occur spontaneously after a litter. Reduced motion is supported. Cats also rest and move around room furniture. Room changes shift the harbor view.
 
@@ -59,6 +59,8 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 | Café Regulars | 150 | 8 | One guest |
 | Second Guest | 250 | 8 | Café Regulars |
 | Third Guest | 400 | 8 | Second Guest |
+| Coffee Upgrade I | 150 | 0 | Café Regulars; guest care every 30 seconds |
+| Coffee Upgrade II | 300 | 0 | Coffee Upgrade I; guest care every 10 seconds |
 | Pair Care Tray | 200 | 8 | Brush; care for both parents |
 | Window Bench | 270 | 16 | Unlock room purchases |
 | Large Basket | 750 | 24 | Larger litters |
