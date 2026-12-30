@@ -38,9 +38,12 @@ function parts(id) {
   return [Math.floor(baseId/pageSize),Number(coat>0),coat-1,Math.floor(baseId/3)%2,baseId%3,colorpoint];
 }
 function description(id) {
+  return coatDescription(id,false);
+}
+function coatDescription(id,showAbsence) {
   const [col,agouti,pattern,length,white,colorpoint]=parts(id);
   const coat=col<6 ? traits[1][agouti] : white===2 ? (agouti?"Patched Tabby & White":"Calico") : agouti?"Torbie":"Tortoiseshell";
-  return [traits[0][col],agouti?traits[2][pattern]+" "+coat:coat,traits[3][length],traits[4][white],colorpoint?"Colorpoint":""].filter(Boolean).join(" · ");
+  return [traits[0][col],agouti?traits[2][pattern]+" "+coat:coat,traits[3][length],traits[4][white],colorpoint?"Colorpoint":showAbsence?"No colorpoint":""].filter(Boolean).join(" · ");
 }
 function field(g,sex) {
   const dilute=Number(g[1]==="dd");
@@ -50,18 +53,6 @@ function field(g,sex) {
   const color=orange?4+dilute:tortie?6+base:base;
   const coat=g[2]==="aa"?0:1+variants[6].indexOf(g[6]);
   return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4])+baseFieldCount*Number(g[7]==="cc");
-}
-// Album IDs describe visible coats. Carrier information belongs to an individual.
-function hiddenTraits(g) {
-  const carried=[],hidden=[];
-  if(g[0]==="Bb") carried.push("chocolate");
-  if(g[1]==="Dd") carried.push("dilution");
-  if(g[2]==="Aa") carried.push("solid");
-  if(g[3]==="Ll") carried.push("long hair");
-  if(g[7]==="Cc") carried.push("colorpoint");
-  if(["OO","O-"].includes(g[5])) hidden.push(g[0]==="bb"?"chocolate base":"black base");
-  if(g[2]==="aa") hidden.push(traits[2][variants[6].indexOf(g[6])].toLowerCase()+" pattern");
-  return {carried,hidden};
 }
 function geneDetails(g) {
   const pattern=traits[2][variants[6].indexOf(g[6])];
@@ -85,19 +76,27 @@ function geneDetails(g) {
   ];
 }
 const baseFields = Object.values(bases).map(field);
-// Shop offers rotate through all D, P and C genotypes. D/P keeps its
-// four-step cycle while C changes on every purchase.
-const shopPairs=Array.from({length:12},(_,i)=>[
-  [["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]][i%4][0],
-  [["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]][i%4][1],
-  ["CC","Cc","cc"][i%3]
-]);
-const shopOffset={Miso:0,Cinnamon:1,Truffle:0,Mist:3,Saffron:2};
-const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>[
-  name,shopPairs.map(([d,p,c])=>[g[0],d,g[2],g[3],g[4],g[5],p,c])
-]));
-const shopGenotypes=Object.values(shopLines).flat();
-const baseCoats=Object.values(shopLines).map(line=>[...new Set(line.map(field))]);
+// Rotate independently through 3 B × 3 A × 2 S × 2 D × 2 P × 2 C.
+// Offset the five offers so all four D/P pairs and both C states are on display.
+const shopPairs=[["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]];
+const shopOffsets={Miso:0,Cinnamon:1,Truffle:4,Mist:1,Saffron:2};
+const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>{
+  const line=Array.from({length:144},(_,i)=>{
+    const phase=i+shopOffsets[name];
+    // Mist complements the preceding Saffron, keeping every coat reachable.
+    const mist=name==="Mist";
+    const [d,p]=shopPairs[(phase+(mist?2:0))%4];
+    const c=(phase+(mist?4:0))%8<4?"CC":"Cc";
+    const b=(phase+2)%3, a=(b+Math.floor(phase/3))%3;
+    const white=(phase+Math.floor(phase/8))%2;
+    return [variants[0][mist?2-b:b],d,variants[2][mist?2-a:a],g[3],
+      variants[4][mist?2-white:1+white],g[5],p,c];
+  });
+  return [name,line];
+}));
+// All non-orange lines cover the same set of genotypes.
+const shopGenotypes=[...shopLines.Miso,...shopLines.Saffron];
+const baseCoats=Object.values(bases).map(g=>["PP","Pp"].map(p=>field([...g.slice(0,6),p,g[7]])));
 const combine = (a,b)=>a<=b?a+b:b+a;
 // A father's two possibilities are his X (daughter) and Y (son).
 // Keep the two maternal copies separate even when their alleles match.

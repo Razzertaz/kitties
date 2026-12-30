@@ -266,8 +266,6 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .bases .tile>span {text-wrap:balance;color:#685361;margin-bottom:4px}
 .bases .tile>strong {font-size:18px}
 /* Let the description absorb extra space, keeping the controls together. */
-.shopTraits {font-size:13px;line-height:1.35;color:#685361;text-wrap:balance}
-.shopTraits div+div {margin-top:4px}
 .geneButton {display:block;background:transparent;border:0;box-shadow:none;padding:0;width:100%;border-radius:8px}
 .geneButton .genes {width:100%;margin:auto}
 .bases .tile>.shopGenePairs {margin-top:auto}
@@ -285,10 +283,9 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   display:grid;place-items:center;min-height:31px;padding:0;border-radius:8px;
   font:700 15px/1 ui-monospace,monospace;background:#fffaf0;color:var(--plum)
 }
-.bases .genes .mixed,.shopKey {
+.bases .genes .mixed {
   background:#d9efe5;border:1px solid #a9d6c6;color:#16594b
 }
-.shopKey {display:inline-block;border-radius:7px;padding:2px 6px;font:700 14px/1.2 ui-monospace,monospace}
 .cats .genes span {font-size:12px}
 .tile select {max-width:100%;font-size:14px}
 .product>svg {width:90px}

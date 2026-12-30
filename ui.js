@@ -125,16 +125,10 @@ function geneRow(c,highlight=false) {
     return `<span class="${cls}" title="${geneNames[i]}${mixed?" · Mixed pair":""}">${p}</span>`;
   }).join("")}</div>`;
 }
-function shopTraits(g) {
-  const {carried,hidden}=hiddenTraits(g);
-  return `<span>${description(field(g))}</span>
-    <div class="shopTraits">${carried.length?`<div><b>Carries</b> ${carried.join(", ")}</div>`:""}
-    ${hidden.length?`<div><b>Hidden</b> ${hidden.join(", ")}</div>`:""}</div>`;
-}
 function showGenes(key) {
   const c=key?{name:key,g:shopGenes(s,key),sex:selectedSex[key]||suggestedSex(s)}:byId(s,selected);
   const g=genesForSex(c.g,c.sex);
-  showDialog(detail,heading(label(c)+" · "+sex(c),`<p>${description(field(g))}</p>
+  showDialog(detail,heading(label(c)+" · "+sex(c),`<p>${coatDescription(field(g),true)}</p>
     <table class="geneDetails"><thead><tr><th>Gene</th><th>Pair</th><th>What it means</th></tr></thead>
     <tbody>${geneDetails(g).map((text,i)=>`<tr><th scope="row">${geneNames[i]}</th><td><code>${g[i]}</code></td><td>${text}</td></tr>`).join("")}</tbody></table>`,"detailTitle"));
 }
@@ -488,7 +482,7 @@ function help() {
     ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
       <p>Orange inheritance is X-linked: sons inherit O/o only from their mother; daughters inherit one allele from each parent. An O- father passes O to every daughter and to no sons. Only female Oo cats are tortoiseshell.</p>
       <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns.</p>
-      <p>Both starters and all shop cats carry Cc. Cc × Cc gives 25% colorpoint kittens. With cc × Cc the chance is 50%, and cc × cc always gives colorpoint. Tabby markings still show on the mask and tail.</p>
+      <p>Both starters carry Cc. Shop cats have CC or Cc. Cc × Cc gives 25% colorpoint kittens. With cc × Cc the chance is 50%, and cc × cc always gives colorpoint. Tabby markings still show on the mask and tail.</p>
       <p>An Oo mother and an O- or o- father who both carry Bb Dd Aa Ll Ss Pp Cc can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
 function product(key) {
@@ -545,7 +539,7 @@ function shop() {
     const {cost,reason}=purchase(s,key);
     const pick=selectedSex[key]||suggestedSex(s);
     const g=genesForSex(shopGenes(s,key),pick);
-    return `<div class="tile">${cat(field(g))}<strong>${key}</strong>${shopTraits(g)}
+    return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${coatDescription(field(g),true)}</span>
       ${btn("explainGenes "+key,geneRow({g}),"shopGenePairs geneButton",false,'aria-label="Explain '+key+' genes"')}
       <select data-sex="${key}" aria-label="${key} sex">${Object.keys(sexNames).map(v=>`<option value="${v}" ${pick===v?"selected":""}>${sex({sex:v})}</option>`).join("")}</select>
       ${btn("buy "+key,"Buy "+price(cost),"primary",!!reason)}</div>`;
@@ -564,7 +558,7 @@ function shop() {
   }
   const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
-    <p>Select a cat’s genes for details. Green tiles show mixed pairs. Breed two <span class="shopKey">Dd</span> carriers for a chance at diluted colors, two <span class="shopKey">Pp</span> carriers for spotted tabbies, or two <span class="shopKey">Cc</span> carriers for colorpoint kittens. D, P and C rotate through their genotypes as you buy cats.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    <p>Select a cat’s genes for details. Green tiles show mixed pairs. Each purchase rotates the offers. Breed for dilution (dd), spotted tabby (pp), colorpoint (cc) or a white blaze (SS).</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
     ${product("tray")}${regularUpgrades.map(product).join("")}${product("coffee1")}${product("coffee2")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);

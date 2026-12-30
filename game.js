@@ -76,7 +76,7 @@ const extraAchievements=[
 const milestones=[12,30,60,90,fields.length];
 const achievements=[
   ["Four Little Paws","Welcome a kitten."],["Gentle Hands","Fill 10 bowls and 10 hearts."],
-  ["The First Five","Collect all five base coats."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
+  ["The First Five","Collect each base cat or its original coat."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
   ["Hidden Color","Breed a dd kitten from two Dd parents."],["Eight of a Kind","Breed a Bb Dd Aa Ll Ss Oo Pp Cc kitten."],
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
@@ -125,8 +125,9 @@ function seatsFor(s,n) {
   const spaces=order.map(r=>vacant(s,r));
   return (spaces.find(list=>list.length>=n)||spaces.flat()).slice(0,n);
 }
+const shopGeneKeys=new Set(shopGenotypes.map(g=>g.join(" ")));
 function breedingDepth(c) {
-  return c.depth ?? (shopGenotypes.some(g=>sameGenes(g,genesForSex(c.g,"female")))?0:1);
+  return c.depth ?? (shopGeneKeys.has(genesForSex(c.g,"female").join(" "))?0:1);
 }
 function albumOffer(s,id) {
   const photo=fields.includes(id)?s.album[id]:null;
@@ -152,7 +153,8 @@ function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
 }
 function shopGenes(s,base) {
   const index=Object.values(s.purchases).reduce((sum,count)=>sum+count,0);
-  return shopLines[base][(s.seed+index+shopOffset[base])%shopPairs.length];
+  const line=shopLines[base];
+  return line[(s.seed+index)%line.length];
 }
 function addBase(s,base,sex,now,shop=true) {
   const g=shop?shopGenes(s,base):bases[base];
@@ -262,9 +264,11 @@ function validCat(c,s,now) {
   if(c.origin!=="born") {
     if(!Object.hasOwn(bases,c.origin) || c.parents.length) return false;
     const reference=genesForSex(c.g,"female");
+    // A previous preview sold cc. Accept those saves without offering cc again.
+    if(reference[7]==="cc") reference[7]="Cc";
     if(shopLines[c.origin].some(g=>sameGenes(reference,g))) return true;
     // Earlier v3 previews sold blue Mist and allowed pp on every line.
-    return reference[7]==="Cc" && reference.slice(0,6).every((pair,i)=>
+    return c.g[7]==="Cc" && reference.slice(0,6).every((pair,i)=>
       pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
   }
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g,p.sex) && Object.hasOwn(sexNames,p.sex)) ||
@@ -538,7 +542,7 @@ function buy(s,key,now,sex,room) {
 }
 function progress(s) {
   const photos=total(s);
-  return [[s.born,1],[Math.min(s.food,s.love),10],[baseCoats.filter(ids=>ids.some(id=>s.album[id])).length,5],
+  return [[s.born,1],[Math.min(s.food,s.love),10],[baseCoats.filter((ids,i)=>s.purchases[Object.keys(bases)[i]] || ids.some(id=>s.album[id])).length,5],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
     ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
