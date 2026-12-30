@@ -1491,6 +1491,22 @@ function paceTrials() {
     return {name,coins:s.coins+earnings,photos:total(s)-initialPhotos,requests:s.cards.length,adoptions:s.adopted,waiting,purchaseTimes};
   });
 }
+test("Guest pattern wishes only match visible tabby coats",()=>{
+  for(const wish of ["Striped","Marbled","Spotted"]) {
+    const pattern=["Striped","Marbled","Spotted"].indexOf(wish);
+    const visible=fields.filter(id=>parts(id)[1]===1 && !parts(id)[5] && parts(id)[2]===pattern);
+    expect(visible.length>0);
+    expect(visible.every(id=>wishMatches(id,wish)));
+    expect(fields.filter(id=>parts(id)[1]===0 || parts(id)[5]).every(id=>!wishMatches(id,wish)));
+  }
+});
+test("Guests can request colorpoint and non-colorpoint coats",()=>{
+  expect(firstWishes.includes("Colorpoint") && firstWishes.includes("Non-colorpoint"));
+  expect(fields.some(id=>wishMatches(id,"Colorpoint") && parts(id)[5]===1));
+  expect(fields.some(id=>wishMatches(id,"Non-colorpoint") && parts(id)[5]===0));
+  expect(fields.filter(id=>parts(id)[5]===1).every(id=>wishMatches(id,"Colorpoint")));
+  expect(fields.filter(id=>parts(id)[5]===0).every(id=>wishMatches(id,"Non-colorpoint")));
+});
 function runTests() {
   return testCases.map(({name,run})=>{
     try { run(); return {name,ok:true}; }
