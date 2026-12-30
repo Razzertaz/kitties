@@ -106,7 +106,7 @@ function odds(a,b,sexA="female",sexB="female") {
       const wanted=orangeClass(id);
       const m=maleO.filter(g=>oMatches(g,"male",wanted)).length;
       const f=femaleO.filter(g=>oMatches(g,"female",wanted)).length;
-      counts[id]=count*(2*m+2*f);
+      counts[id]=count*(2*m+f);
     }
     if(oddsCache.size>=256) oddsCache.delete(oddsCache.keys().next().value);
     oddsCache.set(key,counts);
@@ -139,7 +139,7 @@ function targetCount(a,b,id,sexA="female",sexB="female") {
   const wanted=orangeClass(id);
   const male=oAlleles(mother,"female").filter(x=>oMatches(x+"-","male",wanted)).length;
   const female=oAlleles(mother,"female").flatMap(x=>oAlleles(father,"male").map(y=>combine(x,y))).filter(x=>oMatches(x,"female",wanted)).length;
-  const oVotes=2*male+2*female;
+  const oVotes=2*male+female;
   count*=oVotes;
   checks[5]=oVotes>0;
   if(oVotes) score++;
