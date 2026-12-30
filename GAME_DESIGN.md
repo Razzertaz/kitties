@@ -18,18 +18,19 @@ Seven independently inherited diploid loci, in order B D A L S O P. Each parent 
 | L | L short hair; ll long hair |
 | S | ss no white, Ss socks, SS blaze |
 | O | oo non-orange, OO red/cream (masks B), Oo tortoiseshell mix |
+| P | PP striped, Pp marbled, pp spotted |
 
 Ten color groups × two agouti expressions × three P patterns × two lengths × three white markings = 360 visible phenotypes. There are 2,187 possible seven-locus genotypes. P has three distinct outcomes: PP striped, Pp marbled, and pp spotted. The A locus controls agouti expression (tabby or solid). Tortoiseshell pattern names include torbie and calico. Five base cats are purchasable for 12 coins each, with selectable sex:
 
 | Base | Genotype |
 | --- | --- |
-| Miso | BB DD aa Ll ss oo |
-| Cinnamon | bb DD AA Ll Ss oo |
-| Truffle | bb DD aa Ll ss oo |
-| Mist | BB dd AA Ll Ss oo |
-| Saffron | bb DD aa Ll ss OO |
+| Miso | BB DD aa Ll ss oo Pp |
+| Cinnamon | bb DD AA Ll Ss oo Pp |
+| Truffle | bb DD aa Ll ss oo Pp |
+| Mist | BB dd AA Ll Ss oo Pp |
+| Saffron | bb DD aa Ll ss OO Pp |
 
-Breeding requires two distinct adults of opposite sex, both fed and petted, a rested mother and available capacity. Parents lose both care flags after breeding. Mother rests 20 seconds; kittens mature in 60 seconds. One manual feeding can subtract 30 seconds from a born kitten's remaining growth time, even if its bowl was already filled automatically. Large Basket enables litters of up to three, constrained by capacity. Breeding selectors are alphabetical. Target hints rank available pairs by phenotype probability, compatible loci and missing care. Any album coat can be selected as a breeding goal, including collected photos via their detail dialog. A missing coat clears the goal when discovered; a collected coat becomes a persistent repeat goal until cleared or replaced and survives saving/reloading. Clicking an active missing goal again, using Clear Breeding Goal in the Album, photo detail or Breeding dialog clears either type. Each matching kitten for a repeat goal receives a Breeding Goal Met stamp on its birth photo; genuinely new discoveries retain the New in Album stamp. Goals match phenotypes, not exact genotypes. Exact single-kitten odds use 4^6 equally weighted inheritance paths; chance of at least one match in n kittens is 1−(1−p)^n.
+Breeding requires two distinct adults of opposite sex, both fed and petted, a rested mother and available capacity. Parents lose both care flags after breeding. Mother rests 20 seconds; kittens mature in 60 seconds. One manual feeding can subtract 30 seconds from a born kitten's remaining growth time, even if its bowl was already filled automatically. Large Basket enables litters of up to three, constrained by capacity. Breeding selectors are alphabetical. Target hints rank available pairs by phenotype probability, compatible loci and missing care. Any album coat can be selected as a breeding goal, including collected photos via their detail dialog. A missing coat clears the goal when discovered; a collected coat becomes a persistent repeat goal until cleared or replaced and survives saving/reloading. Clicking an active missing goal again, using Clear Breeding Goal in the Album, photo detail or Breeding dialog clears either type. Each matching kitten for a repeat goal receives a Breeding Goal Met stamp on its birth photo; genuinely new discoveries retain the New in Album stamp. Goals match phenotypes, not exact genotypes. Exact single-kitten odds use 4^7 equally weighted inheritance paths; chance of at least one match in n kittens is 1−(1−p)^n.
 
 ## Care and room life
 
