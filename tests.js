@@ -409,7 +409,7 @@ test("One victory at 360 by birth or purchase",()=>{
     photos(s,358,last);
     expect(!purchaseCat(s,"Miso").won);
     const result=last===33?birthOf(s):purchaseCat(s,"Saffron");
-    expect(result.won && result.awards.includes(16));
+    expect(result.won && result.awards.includes(16),`win case ${last}: total=${total(s)}, won=${result.won}, awards=${result.awards}`);
     const loaded=decode(JSON.stringify(s),clock);
     expect(loaded && !finish(loaded,clock+1).won);
     equal(loaded.wonAt,clock);
