@@ -447,7 +447,7 @@ test("One victory at 360 through repeated breeding",()=>{
   purchaseCat(s,"Truffle");
   for(const id of fields) if(!s.album[id]) {
     const result=birthOf(s,5,6,drawFor(id),1,now);
-    expect(result.babies[0].fresh);
+    expect(result.babies[0].fresh,`loop id=${id}, baby=${field(result.babies[0].cat.g)}, total=${total(s)}`);
     wins+=Number(result.won);
     moveHome(s,result.babies[0].cat.id,null,now);
     now+=20000;
@@ -460,10 +460,10 @@ test("One victory at 360 through repeated breeding",()=>{
   for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
   action(all,"wear",{id:1,key:"bow"},clock+1000000);
   const result=birthOf(all,5,6,picks("000000000000111111111111000000000000"),3,clock+1000000);
-  expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6));
+  expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6),`litter awards: ${result.awards}`);
   for(const baby of result.babies) moveHome(all,baby.cat.id,null,clock+1000000);
   for(let i=0;i<9;i++) fulfill(all,i%3,clock+1020000+i*20000);
-  expect(achievements.slice(0,17).every((_,i)=>earnedAward(all,i)));
+  expect(achievements.slice(0,17).every((_,i)=>earnedAward(all,i)),"not all original achievements earned after full collection");
   equal(finish(decode(JSON.stringify(all),clock+1200000),clock+1200000).awards,[]);
 });
 
