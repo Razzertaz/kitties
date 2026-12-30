@@ -1559,6 +1559,9 @@ test("O is X-linked: males have one allele and daughters receive paternal O",()=
   equal(daughterO[5],"OO");
   const daughterT=inherit(mom,dad,"female","male","female",()=>.75);
   equal(daughterT[5],"Oo");
+  const dadNonorange=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  equal(inherit(mom,dadNonorange,"female","male","female",()=>0)[5],"Oo");
+  equal(inherit(mom,dadNonorange,"female","male","male",()=>0)[5],"O-");
   expect(validGenes(sonO,"male") && !validGenes(sonO,"female"));
   expect(validGenes(daughterO,"female") && !validGenes(daughterO,"male"));
   equal(parts(field(sonO,"male"))[0],4);
