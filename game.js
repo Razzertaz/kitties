@@ -248,6 +248,17 @@ function validCat(c,s,now) {
 function decode(raw,now=Date.now()) {
   try {
     const data=JSON.parse(raw);
+    // V3 has seven loci. Preserve all existing alleles and make every saved cat
+    // a non-colorpoint carrier when adding the eighth, recessive C locus.
+    if(data.version===3) {
+      const upgradeGenes=g=>Array.isArray(g) && g.length===7 ? [...g,"Cc"] : g;
+      for(const entry of Object.values(data.album||{})) entry.g=upgradeGenes(entry.g);
+      for(const c of data.cats||[]) {
+        c.g=upgradeGenes(c.g);
+        for(const parent of c.parents||[]) parent.g=upgradeGenes(parent.g);
+      }
+      data.version=4;
+    }
     // Preserve each room and local seat in saves made with ten seats per room.
     if(data.version===4 && data.roomSize===undefined) {
       for(const c of data.cats) {
@@ -264,15 +275,20 @@ function decode(raw,now=Date.now()) {
 function loadGame(storage,now=Date.now()) {
   const fresh=newGame(now);
   try {
-    if(!previewPath) {
-      try { storage.removeItem(legacyKey); } catch {}
-    }
-    const raw=storage.getItem(cafeSaveKey);
+    let raw=storage.getItem(cafeSaveKey);
+    const fromLegacy=raw===null;
+    if(fromLegacy) raw=storage.getItem(legacyKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
     if(!state) return {state:fresh,damaged:raw};
     // Award new goals that are already evidenced by the save, without replaying old notifications.
-    return backfillAchievements(state,now).length?{state,blocked:!saveGame(storage,state)}:{state};
+    const changed=backfillAchievements(state,now).length>0 || fromLegacy;
+    if(changed) {
+      const blocked=!saveGame(storage,state);
+      if(!blocked && fromLegacy) { try { storage.removeItem(legacyKey); } catch {} }
+      return {state,blocked};
+    }
+    return {state};
   } catch { return {state:fresh,blocked:true}; }
 }
 function saveGame(storage,s) {
