@@ -51,6 +51,39 @@ function field(g,sex) {
   const coat=g[2]==="aa"?0:1+variants[6].indexOf(g[6]);
   return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4])+baseFieldCount*Number(g[7]==="cc");
 }
+// Album IDs describe visible coats. Carrier information belongs to an individual.
+function hiddenTraits(g) {
+  const carried=[],hidden=[];
+  if(g[0]==="Bb") carried.push("chocolate");
+  if(g[1]==="Dd") carried.push("dilution");
+  if(g[2]==="Aa") carried.push("solid");
+  if(g[3]==="Ll") carried.push("long hair");
+  if(g[7]==="Cc") carried.push("colorpoint");
+  if(["OO","O-"].includes(g[5])) hidden.push(g[0]==="bb"?"chocolate base":"black base");
+  if(g[2]==="aa") hidden.push(traits[2][variants[6].indexOf(g[6])].toLowerCase()+" pattern");
+  return {carried,hidden};
+}
+function geneDetails(g) {
+  const pattern=traits[2][variants[6].indexOf(g[6])];
+  const orange={
+    OO:"Red or cream. Passes O to every kitten.",
+    Oo:"Tortoiseshell mix. Can pass O or o to any kitten.",
+    oo:"No orange. Passes o to every kitten.",
+    "O-":"Red or cream. Passes O to daughters only.",
+    "o-":"No orange. Passes o to daughters only."
+  };
+  return [
+    {BB:"Black base",Bb:"Black base, carries chocolate",bb:"Chocolate base"}[g[0]]+
+      (["O-","OO"].includes(g[5])?" (hidden by orange)":""),
+    {DD:"Full color",Dd:"Full color, carries dilution",dd:"Diluted color"}[g[1]],
+    {AA:"Tabby",Aa:"Tabby, carries solid",aa:"Solid, hides the tabby pattern"}[g[2]],
+    {LL:"Short hair",Ll:"Short hair, carries long hair",ll:"Long hair"}[g[3]],
+    {SS:"White blaze, chest and paws",Ss:"White socks",ss:"No white markings"}[g[4]],
+    orange[g[5]],
+    pattern+(g[2]==="aa"?" pattern, hidden by solid":" tabby")+(g[6]==="Pp"?". Can pass P or p.":""),
+    {CC:"No colorpoint",Cc:"No visible points, carries colorpoint",cc:"Blue eyes and colored mask, ears, paws and tail"}[g[7]]
+  ];
+}
 const baseFields = Object.values(bases).map(field);
 // Opposite entries complement each other at both D and P. Buying Saffron
 // followed by Mist can therefore produce a carrier at every locus in any phase.

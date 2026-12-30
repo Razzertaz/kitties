@@ -266,7 +266,18 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .bases .tile>span {text-wrap:balance;color:#685361;margin-bottom:4px}
 .bases .tile>strong {font-size:18px}
 /* Let the description absorb extra space, keeping the controls together. */
-.shopGenePairs {margin-top:auto;width:100%;max-width:176px}
+.shopTraits {font-size:13px;line-height:1.35;color:#685361;text-wrap:balance}
+.shopTraits div+div {margin-top:4px}
+.geneButton {display:block;background:transparent;border:0;box-shadow:none;padding:0;width:100%;border-radius:8px}
+.geneButton .genes {width:100%;margin:auto}
+.bases .tile>.shopGenePairs {margin-top:auto}
+.geneDetails {width:100%;text-align:left;border-collapse:collapse}
+.geneDetails td,.geneDetails th {padding:8px;border-bottom:1px solid var(--line)}
+.geneDetails code {font-weight:bold;color:var(--green)}
+@media(max-width:480px) {
+  .geneDetails {font-size:13px}
+  .geneDetails td,.geneDetails th {padding:6px 4px}
+}
 .bases .tile>button,.bases .tile>select {width:100%;max-width:176px;margin-top:0}
 .bases .tile>select {text-align:center}
 .shopGenePairs .genes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}

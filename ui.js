@@ -125,6 +125,19 @@ function geneRow(c,highlight=false) {
     return `<span class="${cls}" title="${geneNames[i]}${mixed?" · Mixed pair":""}">${p}</span>`;
   }).join("")}</div>`;
 }
+function shopTraits(g) {
+  const {carried,hidden}=hiddenTraits(g);
+  return `<span>${description(field(g))}</span>
+    <div class="shopTraits">${carried.length?`<div><b>Carries</b> ${carried.join(", ")}</div>`:""}
+    ${hidden.length?`<div><b>Hidden</b> ${hidden.join(", ")}</div>`:""}</div>`;
+}
+function showGenes(key) {
+  const c=key?{name:key,g:shopGenes(s,key),sex:selectedSex[key]||suggestedSex(s)}:byId(s,selected);
+  const g=genesForSex(c.g,c.sex);
+  showDialog(detail,heading(label(c)+" · "+sex(c),`<p>${description(field(g))}</p>
+    <table class="geneDetails"><thead><tr><th>Gene</th><th>Pair</th><th>What it means</th></tr></thead>
+    <tbody>${geneDetails(g).map((text,i)=>`<tr><th scope="row">${geneNames[i]}</th><td><code>${g[i]}</code></td><td>${text}</td></tr>`).join("")}</tbody></table>`,"detailTitle"));
+}
 function petContents(c) {
   const steps=c.love?3:petSteps.get(c.id)||0;
   return `<span class="heartSteps">${[1,2,3].map(i=>svg("0 0 48 48",heart(i<=steps?"#ee786b":cream))).join("")}</span>
@@ -148,7 +161,8 @@ function profile() {
   const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
   $("profile").innerHTML=`<div class="profileTop"><h2 title="${label(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
     <div class="portrait">${portrait(c,true)}</div>
-    <div class="traits">${description(field(c.g,c.sex))}</div>${geneRow(c)}
+    <div class="traits">${description(field(c.g,c.sex))}</div>
+    ${btn("explainGenes",geneRow(c),"geneButton",false,'aria-label="Explain genes"')}
     <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+feedLabel,c.food&&!boost?"ready":"primary",!!busy,boost?'title="Hand-feed once to grow up 30 seconds sooner"':"")}
       ${petButton(c)}</div>
     <small id="catActivity" class="cat-activity" role="status">${activityLabel[busy]||""}</small>
@@ -531,7 +545,8 @@ function shop() {
     const {cost,reason}=purchase(s,key);
     const pick=selectedSex[key]||suggestedSex(s);
     const g=genesForSex(shopGenes(s,key),pick);
-    return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${description(field(g))}</span><div class="shopGenePairs">${geneRow({g,sex:pick})}</div>
+    return `<div class="tile">${cat(field(g))}<strong>${key}</strong>${shopTraits(g)}
+      ${btn("explainGenes "+key,geneRow({g}),"shopGenePairs geneButton",false,'aria-label="Explain '+key+' genes"')}
       <select data-sex="${key}" aria-label="${key} sex">${Object.keys(sexNames).map(v=>`<option value="${v}" ${pick===v?"selected":""}>${sex({sex:v})}</option>`).join("")}</select>
       ${btn("buy "+key,"Buy "+price(cost),"primary",!!reason)}</div>`;
   }).join("");
@@ -549,7 +564,7 @@ function shop() {
   }
   const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
-    <p>Green tiles show mixed pairs. Breed two <span class="shopKey">Dd</span> carriers for a chance at diluted colors or two <span class="shopKey">Pp</span> carriers for spotted tabbies. D and P rotate after each purchase.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    <p>Select a cat’s genes for details. Green tiles show mixed pairs. Breed two <span class="shopKey">Dd</span> carriers for a chance at diluted colors or two <span class="shopKey">Pp</span> carriers for spotted tabbies. D and P rotate after each purchase.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
     ${product("tray")}${regularUpgrades.map(product).join("")}${product("coffee1")}${product("coffee2")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);
@@ -957,6 +972,7 @@ document.addEventListener("click",event=>{
       break;
     }
     case "carriers": showCarriers=!showCarriers;renderPanel();break;
+    case "explainGenes": showGenes(key);break;
     case "help": help();break;
     case "guest": guestTab=id;guestPageIndex=0;renderPanel();break;
     case "archive": guestTab=3;archivePage=0;openPanel("guests");break;

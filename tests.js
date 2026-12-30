@@ -90,6 +90,23 @@ function storageFor(raw) {
   const store=new Map([[legacyKey,raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
+test("Shop text distinguishes visible traits, hidden patterns and carrier genes",()=>{
+  for(const g of shopGenotypes) for(const sex of ["male","female"]) {
+    const actual=genesForSex(g,sex),info=geneDetails(actual);
+    const {carried,hidden}=hiddenTraits(actual);
+    equal(info.length,loci.length);
+    expect(info.every(Boolean));
+    equal(carried.includes("dilution"),actual[1]==="Dd");
+    expect(carried.includes("long hair") && carried.includes("colorpoint"));
+    equal(info[5].includes("daughters only"),sex==="male");
+    equal(hidden.some(t=>t.endsWith("pattern")),actual[2]==="aa");
+    equal(hidden.includes("chocolate base"),actual[5][0]==="O");
+  }
+  const solid=genes("BB Dd aa Ll ss o- Pp Cc");
+  equal(hiddenTraits(solid).hidden,["marbled pattern"]);
+  expect(!description(field(solid)).includes("Marbled"));
+  for(const id of fields) expect(geneDetails(allGenes(id)).every(Boolean));
+});
 test("Shop rotates four carrier combinations without selling diluted or spotted cats",()=>{
   for(const seed of [0,1,2,3,4294967295]) {
     const s=newGame(clock,seed);
