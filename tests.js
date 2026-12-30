@@ -344,6 +344,9 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   const set=action(s,"target",{id},now);
   expect(set && !set.matched);
   equal([s.target,s.targetSticky],[id,true]);
+  const badCats=s.cats.filter(cat=>!validCat(cat,s,now)).map(cat=>({id:cat.id,sex:cat.sex,origin:cat.origin,g:cat.g,parents:cat.parents}));
+  expect(!badCats.length,"Invalid cats: "+JSON.stringify(badCats));
+  expect(validStories(s),"Invalid stories");
   const saved=decode(JSON.stringify(s),now);
   equal(saved,s);
   const nonMatch=birthOf(s,5,6,drawFor(1),1,now);
