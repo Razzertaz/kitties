@@ -97,10 +97,10 @@ test("Five base lines and unique names",()=>{
     equal(cat.sex,sex);
     equal(cat.g[5]==="OO",key==="Saffron");
   }
-  equal(total(s),5);
+  equal(total(s),10);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
 });
-test("All 243 original genotypes and first litter odds",()=>{
+test("729 original genotypes and first litter odds",()=>{
   const seen=new Set();
   paths(full,full,g=>{
     const old=g.slice(0,6);
@@ -108,7 +108,7 @@ test("All 243 original genotypes and first litter odds",()=>{
     const col=Number(old[0]==="bb")+2*Number(old[1]==="dd");
     equal(field([...old,"Pp"]),col*36+18*Number(old[2]!=="aa")+6+3*Number(old[3]==="ll")+2-variants[4].indexOf(old[4]));
   });
-  equal(seen.size,2187);
+  equal(seen.size,729);
   equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,12);
   equal(percent(1536),"9.38%");
   equal(percent(1),"0.01%");
@@ -137,7 +137,7 @@ test("16,384 paths, 2,187 genotypes, 360 pictures",()=>{
   equal(count,2048);
   const seen=new Set();
   paths(full,full,g=>seen.add(g.join("")));
-  equal(seen.size,729);
+  equal(seen.size,2187);
   const distribution=odds(full,full);
   equal(distribution.filter(Boolean).length,360);
   equal(distribution.reduce((a,b)=>a+b),16384);
@@ -270,7 +270,7 @@ test("Hints do not change genes, outcomes or goals",()=>{
   expect(!b.babies[0].tip && !decode(JSON.stringify(t),clock).hints);
   const original=fresh();
   purchaseCat(original,"Truffle","female");
-  original.album[6]={name:"Clover",at:clock,g:genes("Bb DD Aa Ll ss oo")};
+  original.album[6]={name:"Clover",at:clock,g:genes("Bb DD Aa Ll ss oo Pp")};
   action(original,"target",{id:15});
   const duplicate=birthOf(original,1,2,picks("000000011100")).babies[0];
   expect(!duplicate.fresh);
@@ -855,8 +855,8 @@ function searchOptions() {return {room:0,age:"",sex:"",query:"",genes:variants.m
 test("AND across loci and OR within a locus",()=>{
   const s=bigCafe(),f=searchOptions();
   f.sex="female";f.age="adult";f.genes[0]=["Bb","bb"];f.genes[1]=["dd"];
-  s.cats[3].g=genes("Bb dd aa Ll Ss Oo");
-  s.cats[5].g=genes("bb dd aa Ll Ss Oo");
+  s.cats[3].g=genes("Bb dd aa Ll Ss Oo Pp");
+  s.cats[5].g=genes("bb dd aa Ll Ss Oo Pp");
   equal(filterCats(s,f,clock).map(c=>c.id),[4,6]);
   f.genes=variants.map(()=>[]);
   equal(filterCats(s,f,clock).length,75);
