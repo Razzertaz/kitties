@@ -71,7 +71,7 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 
 ## Achievements
 
-38 persistent achievements cover first litter, care counts (10/100/500), five base coats, recessive long hair and dilution, all six heterozygous loci, lilac, all white markings, guest requests and stories (3/10/30), four core upgrades, decoration/accessory combination, album milestones (12/30/60/90/360), births (25/100/500), adoptions (25/100), rooms (5/10), simultaneous cats (15/150), regulars, all six Harbor Projects, two dressed cats, three journal pairs, three displayed postcards, album purchase, manual kitten boost and protection. The achievements button becomes gold with a medal when all are earned. Existing IDs must remain stable; new achievements can be backfilled when save evidence supports them. Achievement notifications include a synthesized chime.
+38 persistent achievements cover first litter, care counts (10/100/500), five base coats, recessive long hair and dilution, all seven heterozygous loci, lilac, all white markings, guest requests and stories (3/10/30), four core upgrades, decoration/accessory combination, album milestones (12/30/60/90/360), births (25/100/500), adoptions (25/100), rooms (5/10), simultaneous cats (15/150), regulars, all six Harbor Projects, two dressed cats, three journal pairs, three displayed postcards, album purchase, manual kitten boost and protection. The achievements button becomes gold with a medal when all are earned. Existing IDs must remain stable; new achievements can be backfilled when save evidence supports them. Achievement notifications include a synthesized chime.
 
 ## Interface and persistence
 
