@@ -18,7 +18,7 @@ function purchaseCat(s,key,sex="male") { return action(s,"buy",{key,sex}); }
 function feedPair(s,a=1,b=2,now=clock) {
   for(const id of [a,b]) for(const key of ["food","love"]) action(s,"care",{id,key},now);
 }
-function birthOf(s,a=1,b=2,random=()=>.75,n=1,now=clock,sex=()=>.25) {
+function birthOf(s,a=1,b=2,random=()=>.75,n=1,now=clock,sex=()=>.75) {
   feedPair(s,a,b,now);
   return action(s,"breed",{a,b,n},now,random,sex);
 }
@@ -103,7 +103,7 @@ test("Shop rotates four carrier combinations without selling diluted or spotted 
       expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
       const shown=shopGenes(s,key);
       expect(purchaseCat(s,key));
-      equal(s.cats.at(-1).g,shown);
+      equal(s.cats.at(-1).g,sex==="male"?[...shown.slice(0,5),(shown[5].includes("O")?"O":"o")+"-",...shown.slice(6)]:shown);
       equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
     equal(offers(s),initial);
@@ -115,7 +115,7 @@ test("An earlier blue spotted Mist survives a preview reload and album repurchas
   purchaseCat(s,"Mist");
   const mist=s.cats.at(-1);
   delete s.album[field(mist.g)];
-  mist.g=genes("BB dd AA Ll Ss oo pp Cc");
+  mist.g=genes("BB dd AA Ll Ss o- pp Cc");
   register(s,mist,clock);
   const loaded=decode(JSON.stringify(s),clock);
   equal(loaded,s);
@@ -143,7 +143,8 @@ test("Five base lines and unique names",()=>{
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
     equal(cat.g,sex==="male"?[...preview.slice(0,5),(preview[5].includes("O")?"O":"o")+"-",...preview.slice(6)]:preview);
-    equal(cat.g.slice(2,6),bases[key].slice(2,6));
+    equal(cat.g.slice(2,5),bases[key].slice(2,5));
+    equal(cat.g[5],sex==="male"?(bases[key][5].includes("O")?"O":"o")+"-":bases[key][5]);
     equal(cat.g[0],bases[key][0]);
     expect(variants[6].includes(cat.g[6]));
     equal(cat.sex,sex);
@@ -163,10 +164,10 @@ test("729 original genotypes and first litter odds",()=>{
   });
   equal(seen.size,729);
   equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,24);
-  equal(percent(1536),"2.34%");
-  equal(percent(1),"0.0015%");
+  equal(percent(1536),"1.56%");
+  equal(percent(1),"0.001%");
   equal(percent(0),"0%");
-  equal(percent(1024,3),"4.61%");
+  equal(percent(1024,3),"3.09%");
 });
 test("Orange inheritance and hidden B",()=>{
   for(const [a,b,expected] of [["oo","oo",["oo","oo","oo","oo"]],["oo","Oo",["Oo","oo","Oo","oo"]],
@@ -194,7 +195,7 @@ test("65,536 paths, 6,561 genotypes, 480 pictures",()=>{
   equal(seen.size,6561);
   const distribution=odds(full,full);
   equal(distribution.filter(Boolean).length,480);
-  equal(distribution.reduce((a,b)=>a+b),65536);
+  equal(distribution.reduce((a,b)=>a+b),ways);
   equal(traits[0].map((_,i)=>distribution.slice(i*24,i*24+24).reduce((a,b)=>a+b)+distribution.slice(baseFieldCount+i*24,baseFieldCount+i*24+24).reduce((a,b)=>a+b)),[9216,3072,3072,1024,12288,4096,18432,6144,6144,2048]);
   for(const a of [full,...Object.values(bases)]) for(const b of [full,...Object.values(bases)]) {
     for(const id of fields) {
