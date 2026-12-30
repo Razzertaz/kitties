@@ -124,7 +124,7 @@ test("Shop rotates all D, P and C genotypes without selling diluted or spotted c
       });
       equal([...new Set(pairs)].sort(),["DD PP","DD Pp","Dd PP","Dd Pp"]);
       expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
-      equal(new Set(current.map(g=>g[7])).size,1);
+      equal([...new Set(current.map(g=>g[7]))].sort(),["CC","Cc","cc"]);
       seenC.add(current[0][7]);
       const key=keys[i%keys.length],shown=shopGenes(s,key);
       expect(purchaseCat(s,key));
@@ -175,7 +175,7 @@ test("Five base lines and unique names",()=>{
     equal(cat.sex,sex);
     equal(cat.g[5],sex==="male"?(key==="Saffron"?"O-":"o-"):(key==="Saffron"?"OO":"oo"));
   }
-  equal(total(s),7);
+  equal(total(s),8);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
   equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp"]);
 });
