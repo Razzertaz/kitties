@@ -32,7 +32,7 @@ function resetMoveSelection() {
 }
 const queue=[], petSteps=new Map();
 let noticeTimer,holding=null,swipe=null;
-let nextVisit=Date.now()+visitMs,visitorTimer;
+let nextVisit=Date.now()+60000,visitorTimer;
 function emptyFilters() {
   return {query:"",room:0,sex:"",age:"",genes:variants.map(()=>[])};
 }
@@ -447,7 +447,8 @@ function help() {
       <p>Two cats with Bb Dd Aa Ll Ss Oo Pp Cc and opposite sexes can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
 function product(key) {
-  const [name,,desc]=items[key];
+  const [name,,baseDesc]=items[key];
+  const desc=key==="regulars"?"Seat one guest. Current care interval: "+cafeVisitMs(s)/1000+" seconds.":baseDesc;
   const {cost,photos,reason}=purchase(s,key);
   const owned=s.owned.includes(key);
   let action=btn("buy "+key,"Buy "+price(cost),"primary",!!reason);
@@ -519,7 +520,7 @@ function shop() {
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
     <p>Black, chocolate and red cats come with DD or Dd and PP or Pp. Each purchase rotates the pairs. Breed two Dd carriers for a chance at diluted colors or two Pp carriers for spotted tabbies.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
-    ${product("tray")}${regularUpgrades.map(product).join("")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
+    ${product("tray")}${regularUpgrades.map(product).join("")}${product("coffee1")}${product("coffee2")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);
 }
 function postcard(card) {
@@ -679,7 +680,7 @@ function dispatch(action,petHold=false) {
     selected=c.id;
     s.currentRoom=roomOf(c);
   }
-  if(type==="buy" && key==="regulars") nextVisit=Date.now()+visitMs;
+  if(type==="buy" && ["regulars","coffee1","coffee2"].includes(key)) nextVisit=Date.now()+cafeVisitMs(s);
   for(const visit of result.visits||[]) if(visit.petted) petSteps.delete(visit.cat.id);
   if(type==="kit" || type==="pairCare") for(const c of s.cats) if(c.love) petSteps.delete(c.id);
   if(type==="kit") notify("All cats have been fed and petted.");
@@ -707,7 +708,7 @@ function replaceGame(data) {
   activity.care.clear();
   s=data;
   backfillAchievements(s,Date.now());
-  nextVisit=Date.now()+visitMs;
+  nextVisit=Date.now()+cafeVisitMs(data);
   $("visitor").replaceChildren();
   lastBuy=bestCache=null;
   queue.length=0;
@@ -1000,7 +1001,7 @@ function tick() {
   const now=Date.now();
   if(!document.hidden && !detail.open && !confirmBox.open && (!panel.open || screen==="breed") &&
     s.owned.includes("regulars") && now>=nextVisit && s.cats.some(missingCare)) {
-    nextVisit=now+(dispatch({type:"visit"})?visitMs:500);
+    nextVisit=now+(dispatch({type:"visit"})?cafeVisitMs(s):500);
   }
   if(now>=nextDeadline) {
     bestCache=null;
