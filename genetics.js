@@ -85,12 +85,12 @@ function geneDetails(g) {
   ];
 }
 const baseFields = Object.values(bases).map(field);
-// Opposite entries complement each other at both D and P. Buying Saffron
-// followed by Mist can therefore produce a carrier at every locus in any phase.
-const shopPairs=[["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]];
-const shopOffset={Miso:0,Cinnamon:1,Truffle:0,Mist:3,Saffron:2};
+// Shop offers rotate through all D, P and C genotypes. Each D/P
+// combination is paired with CC, Cc and cc before moving to the next one.
+const shopPairs=["DD","Dd"].flatMap(d=>["PP","Pp"].flatMap(p=>["CC","Cc","cc"].map(c=>[d,p,c])));
+const shopOffset={Miso:0,Cinnamon:3,Truffle:0,Mist:9,Saffron:6};
 const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>[
-  name,shopPairs.map(([d,p])=>[g[0],d,g[2],g[3],g[4],g[5],p,g[7]])
+  name,shopPairs.map(([d,p,c])=>[g[0],d,g[2],g[3],g[4],g[5],p,c])
 ]));
 const shopGenotypes=Object.values(shopLines).flat();
 const baseCoats=Object.values(shopLines).map(line=>[...new Set(line.map(field))]);
