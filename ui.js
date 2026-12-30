@@ -383,14 +383,14 @@ function breeding() {
   }).join("");
   let forecast="";
   if(s.hints && valid) {
-    const counts=odds(a.g,b.g);
+    const counts=odds(a.g,b.g,a.sex,b.sex);
     const key=[a.id,b.id,s.target].join("/");
     if(forecastKey!==key) {forecastKey=key;forecastPage=0;}
     const result=fields.filter(id=>counts[id]).sort((a,b)=>Number(b===s.target)-Number(a===s.target) || counts[b]-counts[a]);
     const pointChance=counts.slice(baseFieldCount).reduce((sum,n)=>sum+n,0);
     const page=result.slice(forecastPage*12,forecastPage*12+12);
     const fresh=result.reduce((sum,id)=>sum+(s.album[id]?0:counts[id]),0);
-    const blocker=goal?targetCount(a.g,b.g,s.target).checks.indexOf(false):-1;
+    const blocker=goal?targetCount(a.g,b.g,s.target,a.sex,b.sex).checks.indexOf(false):-1;
     forecast=`<h3>Chance of a new discovery · ${percent(fresh)} per kitten</h3>
       ${goal?`<p>Goal per kitten · ${percent(counts[s.target])} · At least one match in this litter · ${percent(counts[s.target],n)}</p>`:""}
       ${blocker>=0?"<p>First barrier for this pair · "+geneNames[blocker]+"</p>":""}
@@ -428,9 +428,11 @@ function help() {
         <tr><th scope="rowgroup" rowspan="3">S · White Markings</th><td>SS</td><td>White blaze, chest and paws</td></tr>
         <tr><td>Ss</td><td>White socks</td></tr>
         <tr><td>ss</td><td>No white markings</td></tr>
-        <tr><th scope="rowgroup" rowspan="3">O · Orange</th><td>OO</td><td>Red or cream; hides the base color</td></tr>
-        <tr><td>Oo</td><td>Base color and red or cream patches</td></tr>
-        <tr><td>oo</td><td>Base color only</td></tr>
+        <tr><th scope="rowgroup" rowspan="5">O · Orange (X-linked)</th><td>Female OO</td><td>Red or cream; hides the base color</td></tr>
+        <tr><td>Female Oo</td><td>Base color and red or cream patches</td></tr>
+        <tr><td>Female oo</td><td>Base color only</td></tr>
+        <tr><td>Male O–</td><td>Red or cream; one O allele and one blank</td></tr>
+        <tr><td>Male o–</td><td>Base color only; one o allele and one blank</td></tr>
         <tr><th scope="rowgroup" rowspan="3">P · Tabby pattern</th><td>PP</td><td>Striped</td></tr>
         <tr><td>Pp</td><td>Marbled</td></tr>
         <tr><td>pp</td><td>Spotted</td></tr>
@@ -439,12 +441,12 @@ function help() {
         <tr><td>cc</td><td>Colorpoint · blue eyes, pale body and colored face, ears, paws and tail</td></tr>
       </tbody>
     </table>
-    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss gives socks, Oo gives patches, Pp gives marbling on tabbies and cc gives colorpoint. This is the game's simplified genetics model.</p>
+    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss gives socks, female Oo gives tortoiseshell patches, Pp gives marbling on tabbies and cc gives colorpoint. Male cats carry one O or o allele plus a blank. This is the game's simplified genetics model.</p>
     ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
-      <p>OO × oo always gives Oo. Two Oo parents give 25% oo, 50% Oo, and 25% OO.</p>
+      <p>Orange inheritance is X-linked: sons inherit O/o only from their mother; daughters inherit one allele from each parent. An O– father passes O to every daughter and to no sons. Only female Oo cats are tortoiseshell.</p>
       <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns.</p>
       <p>Both starters and all shop cats carry Cc. Cc × Cc gives 25% colorpoint kittens. With cc × Cc the chance is 50%, and cc × cc always gives colorpoint. Tabby markings still show on the mask and tail.</p>
-      <p>Two cats with Bb Dd Aa Ll Ss Oo Pp Cc and opposite sexes can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
+      <p>Two cats with Bb Dd Aa Ll Ss O–/Oo Pp Cc and opposite sexes can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
 function product(key) {
   const [name,,baseDesc]=items[key];
