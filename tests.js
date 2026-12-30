@@ -1491,6 +1491,25 @@ function paceTrials() {
     return {name,coins:s.coins+earnings,photos:total(s)-initialPhotos,requests:s.cards.length,adoptions:s.adopted,waiting,purchaseTimes};
   });
 }
+test("Coffee upgrades reduce the shared café guest timer in order",()=>{
+  const s=fresh();
+  s.coins=1000;
+  photos(s,8);
+  expect(cafeVisitMs(s)===60000);
+  expect(purchase(s,"coffee1").reason==="Requires Café Regulars");
+  unchanged(s,()=>action(s,"buy",{key:"coffee1"}));
+  action(s,"buy",{key:"regulars"});
+  expect(purchase(s,"coffee1").cost===150 && !purchase(s,"coffee1").reason);
+  expect(purchase(s,"coffee2").reason==="Requires Coffee Upgrade I");
+  unchanged(s,()=>action(s,"buy",{key:"coffee2"}));
+  action(s,"buy",{key:"coffee1"});
+  expect(cafeVisitMs(s)===30000);
+  expect(purchase(s,"coffee2").cost===300 && !purchase(s,"coffee2").reason);
+  action(s,"buy",{key:"coffee2"});
+  expect(cafeVisitMs(s)===10000);
+  equal(decode(JSON.stringify(s),clock),s);
+  expect(items.coffee1[1]===150 && items.coffee2[1]===300);
+});
 test("Guest pattern wishes only match visible tabby coats",()=>{
   for(const wish of ["Striped","Marbled","Spotted"]) {
     const pattern=["Striped","Marbled","Spotted"].indexOf(wish);
