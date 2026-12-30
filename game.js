@@ -143,7 +143,8 @@ function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
 }
 function addBase(s,base,sex,now,randomPattern=true) {
   const name=++s.purchases[base]===1?base:nextName(s)+" · "+base;
-  const g=[...bases[base],variants[6][randomPattern?(s.seed+s.purchases[base]+1)%3:1]];
+  const g=[...bases[base]];
+  g[6]=variants[6][randomPattern?(s.seed+s.purchases[base]+1)%3:1];
   const c=addCat(s,name,g,sex,seatsFor(s,1)[0],base,now);
   register(s,c,now);
   return c;
