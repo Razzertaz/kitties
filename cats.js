@@ -56,8 +56,8 @@ function cat(id,accessory="",shadow=true) {
   body += `<g class="tail">`+(long ?
     outline("M106 149Q137 154 144 142L139 130L147 133Q142 113 155 102L156 110Q169 93 183 107L178 110Q191 124 185 142L191 139Q190 163 174 173L181 176Q150 197 104 179Z") : outline(tail))+
     (patch?path("M157 128Q166 111 176 122Q184 132 181 146Q173 141 168 148Q164 153 158 151Q162 144 157 128Z",patch)+path("M136 162Q136 169 143 171L146 180L131 181L127 163Z",patch):"")+
-    (striped?pattern("M146 165L153 177M160 153L178 157M163 136L179 134")+(long?pattern("M153 122L178 115"):""):marbled?pattern("M142 166Q152 167 151 178M163 145Q174 144 179 136"):
-      spotted?oval(145,173,6,6,mark)+oval(164,163,5,5,mark)+oval(171,136,6,7,mark):"")+(colorpoint?path("M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z",point):"")+"</g>";
+    (!colorpoint && striped?pattern("M146 165L153 177M160 153L178 157M163 136L179 134")+(long?pattern("M153 122L178 115"):""):!colorpoint && marbled?pattern("M142 166Q152 167 151 178M163 145Q174 144 179 136"):
+      !colorpoint && spotted?oval(145,173,6,6,mark)+oval(164,163,5,5,mark)+oval(171,136,6,7,mark):"")+(colorpoint?path("M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z",point):"")+"</g>";
   body += outline("M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z");
   if(patch) body+=path("M34 118Q52 118 46 132Q45 143 31 153L28 151Q27 137 34 118ZM111 110Q127 116 132 145Q114 151 110 131Z",patch);
   if(striped && !colorpoint) body+=pattern("M37 124L48 132M31 141L44 146M125 124L114 132M131 141L118 146");
@@ -74,7 +74,7 @@ function cat(id,accessory="",shadow=true) {
   if(colorpoint) body+=path(face,"none",cream,8);
   body+=path(face,colorpoint?point:coat,ink,3.4)+path("M34 42Q31 25 36 17L53 33ZM128 42Q131 25 126 17L109 33Z",colorpoint?point:"#eb9d92",ink,2);
   if(patch) body+=path("M36 55Q51 56 41 72Q41 81 53 89Q47 103 34 93Q23 77 36 55ZM90 31Q111 31 124 48Q134 58 124 66Q109 49 97 52Q92 45 90 31Z",patch);
-  body+=facePattern(patternType,mark);
+  if(!colorpoint) body+=facePattern(patternType,mark);
   if(white===2) body+=path("M77 36L85 36L89 69Q112 90 98 103Q81 113 64 103Q50 90 73 69Z",cream);
   for(const x of [56,106]) {
     body+=oval(x,65,10,12,ink,'class="eye"')+oval(x,68,7,7,color%2===1?"#8bd3b9":"#ffce77",'class="eye"')+
