@@ -56,6 +56,7 @@ const shopGenotypes=Object.values(shopLines).flat();
 const baseCoats=Object.values(shopLines).map(line=>[...new Set(line.map(field))]);
 const combine = (a,b)=>a<=b?a+b:b+a;
 function inherit(a,b,sexA="female",sexB="female",childSex="female",random=Math.random) {
+  if(typeof sexA==="function") { random=sexA; sexA=sexB=childSex="female"; }
   const motherGenes=sexA==="female"?a:b, fatherGenes=sexA==="male"?a:b;
   return a.map((pair,i)=>{
     if(i===5) {
@@ -89,7 +90,7 @@ function oMatches(genotype,sex,wanted) {
 }
 const oddsCache=new Map();
 function odds(a,b,sexA="female",sexB="female") {
-  const key=[a.join(""),sexA,b.join(""),sexB].sort().join("/");
+  const key=[a.join(""),sexA,b.join(""),sexB].join("/");
   if(!oddsCache.has(key)) {
     const counts=fields.map(()=>0);
     const mother=sexA==="female"?a:b, father=sexA==="male"?a:b;
@@ -158,7 +159,7 @@ function bestPair(cats,id,kitten=null,now=Date.now()) {
   const ordered=[...cats].sort((a,b)=>a.id-b.id);
   for(const a of ordered) for(const b of kitten?[kitten]:ordered) {
     if(!kitten && a.id>=b.id || pairReason(a,b,now,kitten)) continue;
-    const {count,checks,score}=targetCount(a.g,b.g,id);
+    const {count,checks,score}=targetCount(a.g,b.g,id,a.sex,b.sex);
     const care=missingCare(a)+missingCare(b);
     if(!best || count>best.count || count===best.count &&
        (score>best.score || score===best.score && care<best.care)) best={a,b,count,checks,score,care};
