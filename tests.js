@@ -106,7 +106,7 @@ test("729 original genotypes and first litter odds",()=>{
     const old=g.slice(0,6);
     seen.add(old.join(""));
     const col=Number(old[0]==="bb")+2*Number(old[1]==="dd");
-    equal(field([...old,"Pp"]),col*36+18*Number(old[2]!=="aa")+6+3*Number(old[3]==="ll")+2-variants[4].indexOf(old[4]));
+    equal(field([...old.slice(0,5),"oo","Pp"]),col*36+18*Number(old[2]!=="aa")+6+3*Number(old[3]==="ll")+2-variants[4].indexOf(old[4]));
   });
   equal(seen.size,729);
   equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,12);
