@@ -19,7 +19,7 @@ let storage;
 try { storage=window.localStorage; } catch { storage=null; }
 let {state:s,blocked,damaged}=loadGame(storage);
 let selected=roomCats(s)[0]?.id, pair=[], wanted=1;
-let screen="",color=0,onlyMissing=false,showCarriers=false,guestTab=0,birth=[],birthIndex=0;
+let screen="",color=0,onlyMissing=false,showColorpoint=false,showCarriers=false,guestTab=0,birth=[],birthIndex=0;
 let confirmAction,lastBuy=null,nextDeadline=Infinity,shopTab="shop",archivePage=0,guestPageIndex=0;
 let catPage=0,filters=emptyFilters(),expanded=false,selectedSex={},bestCache=null;
 let movingCats=false,moveRoom=0;
@@ -292,11 +292,11 @@ function catList() {
 }
 function album() {
   const inShop=Object.keys(bases).map(key=>field(shopGenes(s,key)));
-  const list=fields.filter(id=>Math.floor(id/pageSize)===color && (!onlyMissing || !s.album[id]));
+  const list=fields.filter(id=>Math.floor((id%baseFieldCount)/pageSize)===color && Math.floor(id/baseFieldCount)===Number(showColorpoint) && (!onlyMissing || !s.album[id]));
   return heading("Album · "+total(s)+"/"+fields.length,`<div class="tabs">${traits[0].map((name,i)=>{
-    const count=fields.filter(id=>Math.floor(id/pageSize)===i && s.album[id]).length;
+    const count=fields.filter(id=>Math.floor((id%baseFieldCount)/pageSize)===i && Math.floor(id/baseFieldCount)===Number(showColorpoint) && s.album[id]).length;
     return btn("color "+i,name+" "+count+"/"+pageSize+(count===pageSize?" ✓":""),i===color?"primary":"");
-  }).join("")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
+  }).join("")}${btn("colorpoint","Colorpoint"+(showColorpoint?" ✓":""),showColorpoint?"primary":"")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
     ${s.target!==null?`<div class="actions"><strong>Breeding Goal #${s.target+1}</strong>${btn("clearTarget","Clear Breeding Goal")}</div>`:""}
     <div class="grid photos">${list.map(id=>{
       const c=s.album[id];
@@ -409,13 +409,16 @@ function help() {
         <tr><th scope="rowgroup" rowspan="3">P · Tabby pattern</th><td>PP</td><td>Striped</td></tr>
         <tr><td>Pp</td><td>Marbled</td></tr>
         <tr><td>pp</td><td>Spotted</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">C · Colorpoint</th><td>CC</td><td>Not colorpoint</td></tr>
+        <tr><td>Cc</td><td>Not colorpoint; carrier</td></tr>
+        <tr><td>cc</td><td>Colorpoint</td></tr>
       </tbody>
     </table>
-    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss gives socks, Oo gives patches and Pp gives marbling on tabbies. This is the game's simplified genetics model.</p>
+    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss gives socks, Oo gives patches, Pp gives marbling on tabbies and cc gives colorpoint. This is the game's simplified genetics model.</p>
     ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
       <p>OO × oo always gives Oo. Two Oo parents give 25% oo, 50% Oo, and 25% OO.</p>
-      <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns.</p>
-      <p>Two cats with Bb Dd Aa Ll Ss Oo Pp and opposite sexes can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
+      <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns. Cc × Cc gives 25% CC, 50% Cc and 25% cc.</p>
+      <p>Two cats with Bb Dd Aa Ll Ss Oo Pp Cc and opposite sexes can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
 function product(key) {
   const [name,,desc]=items[key];
@@ -870,6 +873,7 @@ document.addEventListener("click",event=>{
     case "recall": pair=orderPair(s.journal[id]);renderPanel();break;
     case "color": color=id;renderPanel();break;
     case "missing": onlyMissing=!onlyMissing;renderPanel();break;
+    case "colorpoint": showColorpoint=!showColorpoint;renderPanel();break;
     case "photo": showPhoto(id);break;
     case "buyAlbum":
       if(dispatch({type,id,sex:extra})) {detail.close();panel.close();}
