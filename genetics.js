@@ -70,7 +70,17 @@ function odds(a,b) {
   const key=[a.join(""),b.join("")].sort().join("/");
   if(!oddsCache.has(key)) {
     const counts=fields.map(()=>0);
-    paths(a,b,g=>counts[field(g)]++);
+    // Count each parental allele pairing once per locus, then multiply the
+    // independent probabilities. Hidden loci accept all four outcomes.
+    const rolls=a.map((pair,i)=>[...pair].flatMap(x=>[...b[i]].map(y=>combine(x,y))));
+    for(const id of fields) {
+      let count=1;
+      for(let i=0;i<loci.length && count;i++) {
+        const allowed=targets[id][i];
+        count*=allowed?rolls[i].filter(pair=>allowed.includes(pair)).length:4;
+      }
+      counts[id]=count;
+    }
     if(oddsCache.size>=256) oddsCache.delete(oddsCache.keys().next().value);
     oddsCache.set(key,counts);
   }
@@ -124,5 +134,5 @@ function bestPair(cats,id,kitten=null,now=Date.now()) {
 const number=n=>n.toLocaleString("en-US");
 function percent(count,n=1) {
   const value=100*(1-(1-count/ways)**n);
-  return value.toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+  return value.toLocaleString("en-US",{maximumFractionDigits:value>0 && value<.01?4:2})+"%";
 }

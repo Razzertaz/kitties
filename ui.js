@@ -21,6 +21,7 @@ let {state:s,blocked,damaged}=loadGame(storage);
 let selected=roomCats(s)[0]?.id, pair=[], wanted=1;
 let screen="",color=0,onlyMissing=false,showColorpoint=false,showCarriers=false,guestTab=0,birth=[],birthIndex=0;
 let confirmAction,lastBuy=null,nextDeadline=Infinity,shopTab="shop",archivePage=0,guestPageIndex=0;
+let forecastKey="",forecastPage=0;
 let catPage=0,filters=emptyFilters(),expanded=false,selectedSex={},bestCache=null;
 let movingCats=false,moveRoom=0;
 const moveSelection=new Set();
@@ -233,7 +234,12 @@ function showDialog(dialog,html) {
 }
 function openPanel(key) {
   screen=key;
-  if(key==="album" && s.target!==null) color=Math.floor(s.target/pageSize);
+  if(key==="album" && s.target!==null) {
+    const target=parts(s.target);
+    color=target[0];
+    showColorpoint=!!target[5];
+    if(s.targetSticky) onlyMissing=false;
+  }
   if(key==="shop") shopTab="shop";
   renderPanel();
   panel.scrollTop=0;
@@ -292,11 +298,24 @@ function catList() {
 }
 function album() {
   const inShop=Object.keys(bases).map(key=>field(shopGenes(s,key)));
-  const list=fields.filter(id=>Math.floor((id%baseFieldCount)/pageSize)===color && Math.floor(id/baseFieldCount)===Number(showColorpoint) && (!onlyMissing || !s.album[id]));
-  return heading("Album · "+total(s)+"/"+fields.length,`<div class="tabs">${traits[0].map((name,i)=>{
-    const count=fields.filter(id=>Math.floor((id%baseFieldCount)/pageSize)===i && Math.floor(id/baseFieldCount)===Number(showColorpoint) && s.album[id]).length;
-    return btn("color "+i,name+" "+count+"/"+pageSize+(count===pageSize?" ✓":""),i===color?"primary":"");
-  }).join("")}${btn("colorpoint","Colorpoint"+(showColorpoint?" ✓":""),showColorpoint?"primary":"")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
+  const offset=showColorpoint?baseFieldCount:0;
+  const start=offset+color*pageSize;
+  const list=fields.slice(start,start+pageSize).filter(id=>!onlyMissing || !s.album[id]);
+  const counts=[0,0],colors=traits[0].map(()=>0);
+  for(const key of Object.keys(s.album)) {
+    const [col,,,,,point]=parts(Number(key));
+    counts[point]++;
+    if(point===Number(showColorpoint)) colors[col]++;
+  }
+  return heading("Album · "+total(s)+"/"+fields.length,`<div class="coatTabs" role="group" aria-label="Coat type">
+    ${["Standard","Colorpoint"].map((name,i)=>{
+      const active=Number(showColorpoint)===i;
+      return btn("coatType "+i,cat(i*baseFieldCount,"",false)+"<span>"+name+"<small>"+counts[i]+" / "+baseFieldCount+"</small></span>",active?"primary":"",false,'aria-pressed="'+active+'"');
+    }).join("")}</div>
+    <div class="tabs">${traits[0].map((name,i)=>{
+      const count=colors[i];
+      return btn("color "+i,name+" "+count+"/"+pageSize+(count===pageSize?" ✓":""),i===color?"primary":"");
+    }).join("")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
     ${s.target!==null?`<div class="actions"><strong>Breeding Goal #${s.target+1}</strong>${btn("clearTarget","Clear Breeding Goal")}</div>`:""}
     <div class="grid photos">${list.map(id=>{
       const c=s.album[id];
@@ -365,13 +384,19 @@ function breeding() {
   let forecast="";
   if(s.hints && valid) {
     const counts=odds(a.g,b.g);
-    const result=fields.filter(id=>counts[id]).sort((a,b)=>counts[b]-counts[a]);
+    const key=[a.id,b.id,s.target].join("/");
+    if(forecastKey!==key) {forecastKey=key;forecastPage=0;}
+    const result=fields.filter(id=>counts[id]).sort((a,b)=>Number(b===s.target)-Number(a===s.target) || counts[b]-counts[a]);
+    const pointChance=counts.slice(baseFieldCount).reduce((sum,n)=>sum+n,0);
+    const page=result.slice(forecastPage*12,forecastPage*12+12);
     const fresh=result.reduce((sum,id)=>sum+(s.album[id]?0:counts[id]),0);
     const blocker=goal?targetCount(a.g,b.g,s.target).checks.indexOf(false):-1;
     forecast=`<h3>Chance of a new discovery · ${percent(fresh)} per kitten</h3>
       ${goal?`<p>Goal per kitten · ${percent(counts[s.target])} · At least one match in this litter · ${percent(counts[s.target],n)}</p>`:""}
       ${blocker>=0?"<p>First barrier for this pair · "+geneNames[blocker]+"</p>":""}
-      <div class="grid outcomes">${result.map(id=>`<div class="tile ${s.target===id?"marked":""}"><div class="${s.album[id]?"":"silhouette"}">${cat(id)}</div>
+      <p>Colorpoint · ${percent(pointChance)} per kitten · ${result.length} possible coats</p>
+      ${pages("forecastPage",forecastPage,result.length)}
+      <div class="grid outcomes">${page.map(id=>`<div class="tile ${s.target===id?"marked":""}"><div class="${s.album[id]?"":"silhouette"}">${cat(id)}</div>
         <strong>${percent(counts[id])} ${s.album[id]?"":"· Missing"}</strong><span>#${id+1} · ${description(id)}</span></div>`).join("")}</div>`;
   }
   return heading("Breeding",`${goal?`<h3>Breeding Goal #${s.target+1} · ${description(s.target)}</h3>${s.targetSticky?"<p>Repeat goal · stays selected until you clear it or choose another.</p>":""}
@@ -411,13 +436,14 @@ function help() {
         <tr><td>pp</td><td>Spotted</td></tr>
         <tr><th scope="rowgroup" rowspan="3">C · Colorpoint</th><td>CC</td><td>Not colorpoint</td></tr>
         <tr><td>Cc</td><td>Not colorpoint; carrier</td></tr>
-        <tr><td>cc</td><td>Colorpoint</td></tr>
+        <tr><td>cc</td><td>Colorpoint · blue eyes, pale body and colored face, ears, paws and tail</td></tr>
       </tbody>
     </table>
     <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss gives socks, Oo gives patches, Pp gives marbling on tabbies and cc gives colorpoint. This is the game's simplified genetics model.</p>
     ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
       <p>OO × oo always gives Oo. Two Oo parents give 25% oo, 50% Oo, and 25% OO.</p>
-      <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns. Cc × Cc gives 25% CC, 50% Cc and 25% cc.</p>
+      <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns.</p>
+      <p>Both starters and all shop cats carry Cc. Cc × Cc gives 25% colorpoint kittens. With cc × Cc the chance is 50%, and cc × cc always gives colorpoint. Tabby markings still show on the mask and tail.</p>
       <p>Two cats with Bb Dd Aa Ll Ss Oo Pp Cc and opposite sexes can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
 function product(key) {
@@ -531,7 +557,7 @@ function awardPage() {
     const at=s.awards[awardId(i)],earned=earnedAward(s,i),amount=values[i];
     return `<div class="tile ${earned?"":"locked"}"><div class="badge" style="--medal:${["#f1a674","#73bba7","#c4a4ca","#f5c765"][i%4]}">
       ${icon(["paw","love","cats","album","award","guests","shop","mad"][i%8])}<span>${awardId(i)}</span></div>
-      <strong>${name}</strong><span>${desc}</span>
+      <strong>${name}</strong><span>${i===16 && s.v3WonAt!==undefined && s.wonAt===null?"Completed the original 240-photo album.":desc}</span>
       <small>${earned?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
   }).join("")}</div>`);
 }
@@ -693,7 +719,8 @@ function replaceGame(data) {
   ensurePair();
   wanted=1;
   color=guestTab=catPage=archivePage=guestPageIndex=0;
-  onlyMissing=showCarriers=expanded=false;
+  forecastKey="";
+  onlyMissing=showColorpoint=showCarriers=expanded=false;
   filters=emptyFilters();
   resetMoveSelection();
   selectedSex={};
@@ -725,7 +752,7 @@ $("importFile").addEventListener("change",async event=>{
   try {
     const raw=await file.text();
     const version=JSON.parse(raw)?.version;
-    if(version!==undefined && version!==3) return notify(versionMessage);
+    if(version!==undefined && version!==3 && version!==4) return notify(versionMessage);
     const data=decode(raw);
     if(data) return confirmReplace(data);
   } catch {}
@@ -873,7 +900,7 @@ document.addEventListener("click",event=>{
     case "recall": pair=orderPair(s.journal[id]);renderPanel();break;
     case "color": color=id;renderPanel();break;
     case "missing": onlyMissing=!onlyMissing;renderPanel();break;
-    case "colorpoint": showColorpoint=!showColorpoint;renderPanel();break;
+    case "coatType": showColorpoint=!!id;renderPanel();break;
     case "photo": showPhoto(id);break;
     case "buyAlbum":
       if(dispatch({type,id,sex:extra})) {detail.close();panel.close();}
@@ -899,6 +926,7 @@ document.addEventListener("click",event=>{
     case "archive": guestTab=3;archivePage=0;openPanel("guests");break;
     case "guestPage": guestPageIndex=id;renderPanel();break;
     case "archivePage": archivePage=id;renderPanel();break;
+    case "forecastPage": forecastPage=id;renderPanel();break;
     case "catPage": catPage=id;renderPanel();break;
     case "toggleMove":
       if(movingCats) resetMoveSelection();
@@ -952,7 +980,7 @@ document.addEventListener("click",event=>{
     case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
     case "keep": nextBirth();break;
     case "confirm": confirmBox.close();confirmAction();break;
-    case "export": download(JSON.stringify(s,null,2),"kitties-v3.json");break;
+    case "export": download(JSON.stringify(s,null,2),"kitties-v4.json");break;
     case "backup": download(damaged,"kitties-original.json");break;
     case "reset": confirmReplace(null);break;
     case "import": $("importFile").click();break;

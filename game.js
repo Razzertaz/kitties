@@ -237,7 +237,7 @@ function validCat(c,s,now) {
     if(!Object.hasOwn(bases,c.origin) || c.parents.length) return false;
     if(shopLines[c.origin].some(g=>sameGenes(c.g,g))) return true;
     // Earlier v3 previews sold blue Mist and allowed pp on every line.
-    return c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
+    return c.g[7]==="Cc" && c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
   }
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
@@ -251,12 +251,20 @@ function decode(raw,now=Date.now()) {
     // V3 has seven loci. Preserve all existing alleles and make every saved cat
     // a non-colorpoint carrier when adding the eighth, recessive C locus.
     if(data.version===3) {
-      const upgradeGenes=g=>Array.isArray(g) && g.length===7 ? [...g,"Cc"] : g;
-      for(const entry of Object.values(data.album||{})) entry.g=upgradeGenes(entry.g);
-      for(const c of data.cats||[]) {
-        c.g=upgradeGenes(c.g);
-        for(const parent of c.parents||[]) parent.g=upgradeGenes(parent.g);
+      if(data.target!==null && (!natural(data.target) || data.target>=baseFieldCount)) return null;
+      const photos=Object.values(data.album);
+      if(photos.length>baseFieldCount) return null;
+      const parents=data.cats.flatMap(c=>c.parents);
+      for(const entry of [...photos,...data.cats,...parents,...data.cards]) {
+        if(!Array.isArray(entry.g) || entry.g.length!==7) return null;
+        entry.g.push("Cc");
       }
+      // Preserve the original medal and date, but let the expanded album win once.
+      if(photos.length===baseFieldCount) {
+        if(!time(data.wonAt) || !time(data.awards["17"])) return null;
+        data.v3WonAt=data.wonAt;
+        data.wonAt=null;
+      } else if(data.wonAt!==null || earnedAward(data,16)) return null;
       data.version=4;
     }
     // Preserve each room and local seat in saves made with ten seats per room.
@@ -680,7 +688,9 @@ function validGame(s,now=Date.now()) {
     typeof s.targetSticky!=="boolean" ||
     (s.target===null?s.targetSticky:!fields.includes(s.target) || !!s.album[s.target]!==s.targetSticky) ||
     !Object.entries(s.awards).every(([k,v])=>achievements.some((_,i)=>awardId(i)===k) && time(v)) ||
-    (total(s)===fields.length?!time(s.wonAt) || !s.awards["17"]:s.wonAt!==null || s.awards["17"])) return false;
+    (s.v3WonAt!==undefined && (!time(s.v3WonAt) || !fields.slice(0,baseFieldCount).every(id=>s.album[id]))) ||
+    (total(s)===fields.length?!time(s.wonAt):s.wonAt!==null) ||
+    earnedAward(s,16)!==(total(s)===fields.length || s.v3WonAt!==undefined)) return false;
   if(!s.cats.every(c=>validCat(c,s,now)) || !Object.keys(sexNames).every(sex=>adults(s,now).some(c=>c.sex===sex)) ||
     new Set(s.cats.map(c=>c.name.split(" · ")[0])).size!==s.cats.length ||
     new Set(s.cats.map(c=>c.id)).size!==s.cats.length || new Set(s.cats.map(c=>c.seat)).size!==s.cats.length ||

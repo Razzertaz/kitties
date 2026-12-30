@@ -164,7 +164,8 @@ test("729 original genotypes and first litter odds",()=>{
   equal(seen.size,729);
   equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,24);
   equal(percent(1536),"2.34%");
-  equal(percent(1),"0%");
+  equal(percent(1),"0.0015%");
+  equal(percent(0),"0%");
   equal(percent(1024,3),"4.61%");
 });
 test("Orange inheritance and hidden B",()=>{
@@ -439,8 +440,16 @@ test("Solid masks P in every color, goal, portrait and guest request",()=>{
       equal(targetCount(g,g,id).checks[6],null);
     }
   }
-  equal(new Set(fields.map(id=>sleepingCat(id))).size,330);
+  equal(new Set(fields.map(id=>sleepingCat(id))).size,480);
   equal(new Set(fields.map(description)).size,480);
+});
+test("Optimized coat odds match exhaustive inheritance including hidden loci",()=>{
+  for(const [a,b] of [[full,full],[bases.Miso,bases.Cinnamon],[allGenes(479),full]]) {
+    const exact=fields.map(()=>0);
+    paths(a,b,g=>exact[field(g)]++);
+    equal(odds(a,b),exact);
+  }
+  equal(odds(bases.Miso,bases.Cinnamon).slice(baseFieldCount).reduce((a,b)=>a+b),ways/4);
 });
 test("C is recessive: CC and Cc are normal, cc is colorpoint",()=>{
   const base="BB DD aa Ll ss oo Pp ";
@@ -519,6 +528,29 @@ test("V3 saves migrate all cat and album genes to Cc without losing progress",()
   expect(storage.store.has(cafeSaveKey));
   equal(storage.store.has(legacyKey),false);
   equal(decode(storage.store.get(cafeSaveKey),clock),migrated);
+});
+test("V3 postcards, ancestry, collected goals and completed albums survive migration",()=>{
+  const s=fresh();
+  const baby=birthOf(s,1,2,()=>0).babies[0].cat;
+  expect(moveHome(s,baby.id,0));
+  birthOf(s,1,2,()=>0,1,clock+20000);
+  photos(s,baseFieldCount);
+  expect(action(s,"target",{id:baseFields[0]}));
+  s.version=3;
+  s.wonAt=s.awards["17"]=clock;
+  for(const entry of [...s.cats,...s.cats.flatMap(c=>c.parents),...s.cards,...Object.values(s.album)]) entry.g=entry.g.slice(0,7);
+  const old=JSON.stringify(s),now=clock+40000;
+  const migrated=decode(old,now);
+  expect(migrated && migrated.targetSticky && earnedAward(migrated,16));
+  equal([migrated.v3WonAt,migrated.wonAt,migrated.cards[0].g[7]],[clock,null,"Cc"]);
+  equal(decode(JSON.stringify(migrated),now),migrated);
+  for(const id of fields.slice(baseFieldCount)) migrated.album[id]={name:"Pearl",at:now,g:allGenes(id)};
+  expect(finish(migrated,now).won && !finish(migrated,now).won);
+  equal(decode(JSON.stringify(migrated),now),migrated);
+  const storage=storageFor(old);
+  storage.setItem=()=>{throw Error("Full");};
+  expect(loadGame(storage,now).blocked);
+  equal(storage.getItem(legacyKey),old);
 });
 function nearComplete(s,last) {
   for(const id of fields) if(id!==last && !s.album[id]) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
