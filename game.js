@@ -2,7 +2,7 @@
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
 const saveSuffix=previewPath?":"+previewPath[1]:"";
-// Keep the schema version isolated in previews; V3 saves migrate to V4.
+// Keep the schema version isolated in previews; V3 and V4 saves migrate to V5.
 const cafeSaveKey="kitties.v5"+saveSuffix;
 const legacyKey="kitties.v3"+saveSuffix;
 const legacyKeys=["kitties.v4"+saveSuffix,legacyKey];
@@ -14,7 +14,7 @@ const cafeVisitMs=s=>s.owned.includes("coffee2")?10000:s.owned.includes("coffee1
 const items={
   brush:["Grooming Brush",44,"Fill all of a cat's hearts with one tap."],
   ball:["Yarn Ball",48,"Tap to start a passing game. Kittens love to pounce!"],
-  regulars:["Café Regulars",150,"Seat one guest. Every 10s they pet and feed one cat, starting in this room.",8],
+  regulars:["Café Regulars",150,"Seat one guest. Every 60s or faster with coffee, they pet and feed one cat, starting in this room.",8],
   regulars2:["Second Guest",250,"Seat two guests. Each cares for a different cat every 60s, or faster with coffee.",8,"regulars"],
   regulars3:["Third Guest",400,"Seat three guests. Each cares for a different cat every 60s, or faster with coffee.",8,"regulars2"],
   coffee1:["Coffee Upgrade I",150,"Serve better coffee. Café guests care for cats every 30 seconds.",0,"regulars"],
@@ -126,13 +126,14 @@ function seatsFor(s,n) {
   return (spaces.find(list=>list.length>=n)||spaces.flat()).slice(0,n);
 }
 function breedingDepth(c) {
-  return c.depth ?? (shopGenotypes.some(g=>sameGenes(g,c.g))?0:1);
+  return c.depth ?? (shopGenotypes.some(g=>sameGenes(g,genesForSex(c.g,"female")))?0:1);
 }
 function albumOffer(s,id) {
   const photo=fields.includes(id)?s.album[id]:null;
   if(!photo) return {reason:"Photo not collected"};
   const depth=breedingDepth(photo);
-  const distance=Math.min(...shopGenotypes.map(g=>g.filter((pair,i)=>pair!==photo.g[i]).length));
+  const comparable=genesForSex(photo.g,"female");
+  const distance=Math.min(...shopGenotypes.map(g=>g.filter((pair,i)=>pair!==comparable[i]).length));
   const cost=80+60*Math.min(depth,16)+25*distance;
   return {cost,depth,reason:!free(s)?fullMessage:s.coins<cost?"Not enough coins":""};
 }
@@ -143,9 +144,7 @@ function register(s,c,now) {
   return true;
 }
 function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
-  const genes=[...g];
-  if(sex==="male" && !["O-","o-"].includes(genes[5])) genes[5]=(genes[5].includes("O")?"O":"o")+"-";
-  if(sex==="female" && ["O-","o-"].includes(genes[5])) genes[5]=genes[5][0].repeat(2);
+  const genes=genesForSex(g,sex);
   const c={id:s.nextId++,name,g:genes,sex,seat,origin,parents,adultAt:now+(parents.length?growthMs:0),
     restUntil:0,food:false,love:false,wear:""};
   s.cats.push(c);
@@ -206,7 +205,7 @@ function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
   for(const seat of seats) {
     const parents=[a,b].map(p=>({id:p.id,g:[...p.g],sex:p.sex}));
     const sex=sexRandom()<.5?"male":"female";
-    const genes=inherit(a.g,b.g,a.sex,b.sex,sex,random);
+    const genes=inherit(a.g,b.g,sex,random);
     const cat=addCat(s,nextName(s),genes,sex,seat,"born",now,parents);
     cat.depth=1+Math.max(breedingDepth(a),breedingDepth(b));
     s.born++;
@@ -231,8 +230,23 @@ function adoptionError(s,c,now,guest=null,step=null) {
 }
 const validList=(list,allowed)=>Array.isArray(list) && list.length===new Set(list).size && list.every(k=>allowed.includes(k));
 const validName=n=>typeof n==="string" && n.trim().length>0 && n.length<=100;
+// Retain the old autosomal O values only for historical records. New
+// offspring always use the current parents' X-linked genes.
+function originalGenes(c) {
+  if(c.oldOrange===undefined) return c.g;
+  const g=[...c.g];
+  g[5]=c.oldOrange;
+  return g;
+}
+function historicOrangeRolls(a,b) {
+  return [...a.oldOrange].flatMap(x=>[...b.oldOrange].map(y=>combine(x,y)));
+}
+function validOriginal(c) {
+  return c.oldOrange===undefined || (["OO","Oo","oo"].includes(c.oldOrange) &&
+    sameGenes(genesForSex(originalGenes(c),c.sex),c.g));
+}
 function validCat(c,s,now) {
-  if(!c || !natural(c.id) || !c.id || c.id>=s.nextId || !validName(c.name) || !validGenes(c.g,c.sex) ||
+  if(!c || !natural(c.id) || !c.id || c.id>=s.nextId || !validName(c.name) || !validGenes(c.g,c.sex) || !validOriginal(c) ||
     !Object.hasOwn(sexNames,c.sex) || !natural(c.seat) || c.seat>=capacity(s) ||
     !time(c.adultAt) || !natural(c.restUntil) || c.restUntil>now+restMs || c.restUntil>0 && (c.sex!=="female" || !adult(c,now)) ||
     typeof c.food!=="boolean" || typeof c.love!=="boolean" ||
@@ -242,28 +256,24 @@ function validCat(c,s,now) {
   if(c.locked!==undefined && typeof c.locked!=="boolean") return false;
   if(c.depth!==undefined && !natural(c.depth)) return false;
   if(c.origin==="album") {
-    const photo=s.album[field(c.g,c.sex)]?.g;
-    const normalized=photo?(c.sex==="male" && !["O-","o-"].includes(photo[5])?
-      [...photo.slice(0,5),(photo[5].includes("O")?"O":"o")+"-",...photo.slice(6)]:
-      c.sex==="female" && ["O-","o-"].includes(photo[5])?
-      [...photo.slice(0,5),photo[5][0].repeat(2),...photo.slice(6)]:photo):null;
-    return !c.parents.length && !!normalized && sameGenes(c.g,normalized);
+    const photo=s.album[field(originalGenes(c))]?.g;
+    return !c.parents.length && !!photo && sameGenes(c.g,genesForSex(photo,c.sex));
   }
   if(c.origin!=="born") {
     if(!Object.hasOwn(bases,c.origin) || c.parents.length) return false;
-    if(shopLines[c.origin].some(g=>sameGenes(c.g,c.sex==="male"?
-      [...g.slice(0,5),(g[5].includes("O")?"O":"o")+"-",...g.slice(6)]:g))) return true;
+    const reference=genesForSex(c.g,"female");
+    if(shopLines[c.origin].some(g=>sameGenes(reference,g))) return true;
     // Earlier v3 previews sold blue Mist and allowed pp on every line.
-    return c.g[7]==="Cc" && c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):i===5&&c.sex==="male"?(bases[c.origin][i].includes("O")?"O":"o")+"-":bases[c.origin][i]));
+    return reference[7]==="Cc" && reference.slice(0,6).every((pair,i)=>
+      pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
   }
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g,p.sex) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
   const [a,b]=c.parents;
-  const mom=mother(a,b),dad=mom===a?b:a;
-  const inheritedO=c.sex==="male"?
-    [...mom.g[5]].some(x=>c.g[5]===x+"-"):
-    [...mom.g[5]].some(x=>combine(x,dad.g[5][0])===c.g[5]);
-  return c.g.every((pair,i)=>i===5?inheritedO:
+  const historical=c.oldOrange!==undefined;
+  if(!c.parents.every(p=>validOriginal(p) && (p.oldOrange!==undefined)===historical)) return false;
+  const possible=historical?historicOrangeRolls(a,b):orangeRolls(a.g,b.g);
+  return c.g.every((pair,i)=>i===5?possible.includes(c.oldOrange??pair):
     [...a.g[i]].some(x=>[...b.g[i]].some(y=>combine(x,y)===pair))) &&
     c.parents.every(p=>!byId(s,p.id) || sameGenes(byId(s,p.id).g,p.g) && byId(s,p.id).sex===p.sex);
 }
@@ -300,13 +310,22 @@ function decode(raw,now=Date.now()) {
     // Older saves only supported goals for missing album entries.
     if((data.version===4 || data.version===5) && data.targetSticky===undefined) data.targetSticky=false;
     if(data.version===4) {
-      const normalize=(entry,sex)=>{if(entry?.g?.length===8 && sex==="male" && !["O-","o-"].includes(entry.g[5])) entry.g[5]=(entry.g[5].includes("O")?"O":"o")+"-";};
       for(const cat of data.cats) {
-        normalize(cat,cat.sex);
-        for(const parent of cat.parents||[]) normalize(parent,parent.sex);
-        const id=field(cat.g,cat.sex);
-        if(!data.album[id]) data.album[id]={name:cat.name,g:[...cat.g],at:data.start,depth:cat.depth??1};
+        if(!validGenes(cat.g) || !data.album[field(cat.g)]) return null;
+        for(const entry of [cat,...cat.parents]) {
+          if(!validGenes(entry.g)) return null;
+          if(cat.origin==="born" || cat.origin==="album")
+            entry.oldOrange=genesForSex(entry.g,"female")[5];
+          entry.g=genesForSex(entry.g,entry.sex);
+        }
+        // A former Oo male now displays red or cream. Keep his original photo too.
+        const id=field(cat.g);
+        if(!data.album[id]) {
+          register(data,cat,now);
+          if(id===data.target) data.target=null;
+        }
       }
+      if(total(data)===fields.length && data.wonAt===null) finish(data,now);
       data.version=5;
     }
     return validGame(data,now)?data:null;
@@ -316,9 +335,9 @@ function loadGame(storage,now=Date.now()) {
   const fresh=newGame(now);
   try {
     let raw=storage.getItem(cafeSaveKey);
-    const legacyKey=legacyKeys.find(key=>storage.getItem(key)!==null);
     const fromLegacy=raw===null;
-    if(fromLegacy && legacyKey) raw=storage.getItem(legacyKey);
+    const legacyKey=fromLegacy && legacyKeys.find(key=>storage.getItem(key)!==null);
+    if(legacyKey) raw=storage.getItem(legacyKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
     if(!state) return {state:fresh,damaged:raw};
@@ -381,7 +400,17 @@ const rewards=[18,26,36];
 // Use the actual chance of this visible coat for this pair, including hidden alleles.
 function rarityBonus(c) {
   const [a,b]=c.parents;
-  const {count}=targetCount(a.g,b.g,field(c.g,c.sex),a.sex,b.sex);
+  const id=field(originalGenes(c));
+  let {count}=targetCount(a.g,b.g,id);
+  if(c.oldOrange!==undefined) {
+    // Pre-v5 offspring were born under different odds, including crosses
+    // impossible today. Use the original four O draws for their guest bonus.
+    count=targets[id].reduce((n,allowed,i)=>{
+      if(!allowed) return n*4;
+      const outcomes=i===5?historicOrangeRolls(a,b):rolls(a.g,b.g,i);
+      return n*outcomes.filter(pair=>allowed.includes(pair)).length;
+    },1);
+  }
   return Math.round(4*Math.log2(ways/count));
 }
 const guestPay=(c,step)=>rewards[step]+rarityBonus(c);
@@ -591,11 +620,10 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
     case "breed": return breed(s,a,b,action.n,now,random,sexRandom);
     case "buyAlbum": {
       const offer=albumOffer(s,id);
-      if(offer.reason || !Object.hasOwn(sexNames,action.sex)) return null;
+      if(offer.reason || !Object.hasOwn(sexNames,action.sex) || (action.sex==="male" && s.album[id].g[5]==="Oo")) return null;
       s.coins-=offer.cost;
       const cat=addCat(s,nextName(s),s.album[id].g,action.sex,seatsFor(s,1)[0],"album",now);
       cat.depth=offer.depth;
-      register(s,cat,now);
       s.albumPurchases=(s.albumPurchases||0)+1;
       break;
     }

@@ -9,13 +9,14 @@ function simulate(options) {
   const random = () => { rng = (Math.imul(rng,1664525)+1013904223)>>>0; return rng/4294967296; };
   const s = newGame(0,seed);
   for (const item of Object.values(items)) item[1] = Math.round(item[1]*priceScale);
-  let now=0, nextVisit=visitMs, litters=0, albumAt=null, awardsAt=null, earned=0, spent=0;
+  const interval=()=>Math.max(1,Math.round(cafeVisitMs(s)*timeScale));
+  let now=0, nextVisit=interval(), litters=0, albumAt=null, awardsAt=null, earned=0, spent=0;
   const purchases={}, milestones={}, cache=new Map();
   let activeMs=0, decisions=0, albumWork=null, awardsWork=null;
   const work=()=>({activeSeconds:activeMs/1000,decisions});
   function tick(ms) {
     now+=ms;
-    while(nextVisit<=now) { act(s,{type:"visit"},nextVisit,random,random); nextVisit+=visitMs; }
+    while(nextVisit<=now) { act(s,{type:"visit"},nextVisit,random,random); nextVisit+=interval(); }
   }
   function perform(action, ms=pace) {
     const before=s.coins;
@@ -31,6 +32,7 @@ function simulate(options) {
   function buyItem(key,room) {
     if(purchase(s,key,room).reason) return false;
     if(!perform({type:"buy",key,room})) return false;
+    if(["regulars","coffee1","coffee2"].includes(key)) nextVisit=now+interval();
     purchases[key==="room"?"room"+room:key]=now/1000;
     return true;
   }
@@ -51,7 +53,7 @@ function simulate(options) {
     if(allAchievementsEarned(s) && awardsAt===null) { awardsAt=now/1000; awardsWork=work(); }
     if(goal==="all" && awardsAt!==null && albumAt!==null) break;
     if(goal==="album" && albumAt!==null) break;
-    for(const key of priority) {
+    for(const key of [...priority,"coffee1","coffee2"]) {
       if(["regulars2","regulars3","kit"].includes(key)&&!s.owned.includes("basket")) continue;
       buyItem(key);
     }
@@ -101,7 +103,7 @@ function simulate(options) {
         for(const id of fields) if(wishes.some(w=>wishMatches(id,w))) value+=counts[id]/ways;
         if(!earnedAward(s,5)) {
           let p=1;
-          for(let i=0;i<loci.length;i++) p*=[...a.g[i]].flatMap(x=>[...b.g[i]].map(y=>combine(x,y))).filter(g=>g===variants[i][1]).length/4;
+          for(let i=0;i<loci.length;i++) p*=rolls(a.g,b.g,i).filter(g=>g===variants[i][1]).length/4;
           value+=p*4;
         }
       }
@@ -132,7 +134,7 @@ function simulate(options) {
 function run(options) {
   const code=["genetics.js","game.js"].map(file=>fs.readFileSync(path.join(__dirname,file),"utf8")).join("\n");
   // Change only timing constants in the isolated simulation, never production files.
-  const scaled=code.replace(/(restMs|growthMs|feedBoostMs|visitMs)=(\d+)/g,(_,name,n)=>name+"="+Math.round(Number(n)*options.timeScale));
+  const scaled=code.replace(/(restMs|growthMs|feedBoostMs)=(\d+)/g,(_,name,n)=>name+"="+Math.round(Number(n)*options.timeScale));
   return vm.runInNewContext(scaled+"\n("+simulate.toString()+")(options)",{options,console});
 }
 function stats(values) {
