@@ -4,7 +4,8 @@ const previewPath=typeof location!=="undefined" && location.pathname.match(/\/pr
 const saveSuffix=previewPath?":"+previewPath[1]:"";
 // Keep the schema version isolated in previews; V3 saves migrate to V4.
 const cafeSaveKey="kitties.v5"+saveSuffix;
-const legacyKeys=["kitties.v4"+saveSuffix,"kitties.v3"+saveSuffix];
+const legacyKey="kitties.v3"+saveSuffix;
+const legacyKeys=["kitties.v4"+saveSuffix,legacyKey];
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const roomSize=15, restMs=20000, growthMs=60000, feedBoostMs=30000;
