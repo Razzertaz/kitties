@@ -122,13 +122,13 @@ function seatsFor(s,n) {
   return (spaces.find(list=>list.length>=n)||spaces.flat()).slice(0,n);
 }
 function breedingDepth(c) {
-  return c.depth ?? (Object.values(bases).some(g=>g.slice(0,6).every((pair,i)=>pair===c.g[i]))?0:1);
+  return c.depth ?? (shopGenotypes.some(g=>sameGenes(g,c.g))?0:1);
 }
 function albumOffer(s,id) {
   const photo=fields.includes(id)?s.album[id]:null;
   if(!photo) return {reason:"Photo not collected"};
   const depth=breedingDepth(photo);
-  const distance=Math.min(...Object.values(bases).map(g=>g.filter((pair,i)=>pair!==photo.g[i]).length));
+  const distance=Math.min(...shopGenotypes.map(g=>g.filter((pair,i)=>pair!==photo.g[i]).length));
   const cost=80+60*Math.min(depth,16)+25*distance;
   return {cost,depth,reason:!free(s)?fullMessage:s.coins<cost?"Not enough coins":""};
 }
@@ -146,10 +146,7 @@ function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
 }
 function shopGenes(s,base) {
   const index=Object.values(s.purchases).reduce((sum,count)=>sum+count,0);
-  // Stagger the five offers so all three pairs are always available.
-  const patterns=variants[6];
-  const slot=Object.keys(bases).indexOf(base);
-  return [...bases[base].slice(0,6),patterns[(s.seed+index+2+slot)%patterns.length]];
+  return shopLines[base][(s.seed+index+shopOffset[base])%shopPairs.length];
 }
 function addBase(s,base,sex,now,shop=true) {
   const g=shop?shopGenes(s,base):bases[base];
@@ -236,7 +233,12 @@ function validCat(c,s,now) {
   if(c.locked!==undefined && typeof c.locked!=="boolean") return false;
   if(c.depth!==undefined && !natural(c.depth)) return false;
   if(c.origin==="album") return !c.parents.length && sameGenes(c.g,s.album[field(c.g)].g);
-  if(c.origin!=="born") return Object.hasOwn(bases,c.origin) && c.g.slice(0,6).every((pair,i)=>pair===bases[c.origin][i]) && !c.parents.length;
+  if(c.origin!=="born") {
+    if(!Object.hasOwn(bases,c.origin) || c.parents.length) return false;
+    if(shopLines[c.origin].some(g=>sameGenes(c.g,g))) return true;
+    // Earlier v3 previews sold blue Mist and allowed pp on every line.
+    return c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
+  }
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
   const [a,b]=c.parents;

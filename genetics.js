@@ -5,7 +5,7 @@ const bases = {
   Miso: genes("BB DD aa Ll ss oo Pp"),
   Cinnamon: genes("bb DD AA Ll Ss oo Pp"),
   Truffle: genes("bb DD aa Ll ss oo Pp"),
-  Mist: genes("BB dd AA Ll Ss oo Pp"),
+  Mist: genes("BB Dd AA Ll Ss oo Pp"),
   Saffron: genes("bb DD aa Ll ss OO Pp")
 };
 const traits = [
@@ -38,8 +38,15 @@ function field(g) {
   return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4]);
 }
 const baseFields = Object.values(bases).map(field);
-// Any visible tabby pattern counts toward the corresponding shop line.
-const baseCoats=Object.values(bases).map(g=>[...new Set(variants[6].map(p=>field([...g.slice(0,6),p])))]);
+// Opposite entries complement each other at both D and P. Buying Saffron
+// followed by Mist can therefore produce a carrier at every locus in any phase.
+const shopPairs=[["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]];
+const shopOffset={Miso:0,Cinnamon:1,Truffle:0,Mist:3,Saffron:2};
+const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>[
+  name,shopPairs.map(([d,p])=>[g[0],d,g[2],g[3],g[4],g[5],p])
+]));
+const shopGenotypes=Object.values(shopLines).flat();
+const baseCoats=Object.values(shopLines).map(line=>[...new Set(line.map(field))]);
 const combine = (a,b)=>a<=b?a+b:b+a;
 function inherit(a,b,random=Math.random) {
   return a.map((pair,i)=>combine(pair[Number(random()>=.5)],b[i][Number(random()>=.5)]));

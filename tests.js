@@ -57,7 +57,7 @@ function carriers() {
   purchaseCat(s,"Saffron");
   purchaseCat(s,"Mist","female");
   for(let i=0;i<2;i++) {
-    const baby=birthOf(s,3,4,picks("00000101100001"),1,clock+20000*i,()=>i).babies[0].cat;
+    const baby=birthOf(s,3,4,picks("00100101100001"),1,clock+20000*i,()=>i).babies[0].cat;
     equal(baby.g,full);
   }
   return s;
@@ -85,25 +85,53 @@ function storageFor(raw) {
   const store=new Map([[legacyKey,raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
-test("Shop offers all P pairs together and rotates each line through all three",()=>{
-  for(const seed of [0,1,2,4294967295]) {
+test("Shop rotates four carrier combinations without selling diluted or spotted cats",()=>{
+  for(const seed of [0,1,2,3,4294967295]) {
     const s=newGame(clock,seed);
-    s.coins=36;
+    s.coins=48;
     const keys=Object.keys(bases);
-    const offers=()=>keys.map(key=>shopGenes(s,key)[6]);
-    const initial=offers();
-    for(const key of ["Mist","Truffle","Miso"]) {
-      const pairs=offers();
-      equal([...new Set(pairs)].sort(),variants[6]);
+    const offers=state=>keys.map(key=>shopGenes(state,key));
+    const initial=offers(s),seen=keys.map(()=>new Set());
+    for(const key of ["Mist","Truffle","Miso","Saffron"]) {
+      const pairs=offers(s).map((g,i)=>{
+        expect([0,1,4].includes(parts(field(g))[0]));
+        const pair=g[1]+" "+g[6];
+        seen[i].add(pair);
+        return pair;
+      });
+      equal([...new Set(pairs)].sort(),["DD PP","DD Pp","Dd PP","Dd Pp"]);
       expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
       const shown=shopGenes(s,key);
       expect(purchaseCat(s,key));
       equal(s.cats.at(-1).g,shown);
-      equal(offers(),pairs.map(pair=>variants[6][(variants[6].indexOf(pair)+1)%3]));
-      const loaded=decode(JSON.stringify(s),clock);
-      equal(keys.map(k=>shopGenes(loaded,k)[6]),offers());
+      equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
-    equal(offers(),initial);
+    equal(offers(s),initial);
+    expect(seen.every(line=>line.size===4));
+  }
+});
+test("An earlier blue spotted Mist survives a preview reload and album repurchase",()=>{
+  const s=fresh();
+  purchaseCat(s,"Mist");
+  const mist=s.cats.at(-1);
+  delete s.album[field(mist.g)];
+  mist.g=genes("BB dd AA Ll Ss oo pp");
+  register(s,mist,clock);
+  const loaded=decode(JSON.stringify(s),clock);
+  equal(loaded,s);
+  loaded.coins=1000;
+  expect(action(loaded,"buyAlbum",{id:field(mist.g),sex:"female"}));
+  equal(loaded.cats.at(-1).g,mist.g);
+});
+test("Every shop rotation can lead to all 240 coats",()=>{
+  for(let seed=0;seed<4;seed++) {
+    const s=newGame(clock,seed);
+    purchaseCat(s,"Saffron","male");
+    purchaseCat(s,"Mist","female");
+    let carriers=0;
+    paths(s.cats[2].g,s.cats[3].g,g=>{if(sameGenes(g,full)) carriers++;});
+    expect(carriers>0);
+    equal(odds(full,full).filter(Boolean).length,240);
   }
 });
 test("Five base lines and unique names",()=>{
@@ -115,14 +143,15 @@ test("Five base lines and unique names",()=>{
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
     equal(cat.g,preview);
-    equal(cat.g.slice(0,6),bases[key].slice(0,6));
+    equal(cat.g.slice(2,6),bases[key].slice(2,6));
+    equal(cat.g[0],bases[key][0]);
     expect(variants[6].includes(cat.g[6]));
     equal(cat.sex,sex);
     equal(cat.g[5]==="OO",key==="Saffron");
   }
   equal(total(s),7);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
-  equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp","pp"]);
+  equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp"]);
 });
 test("729 original genotypes and first litter odds",()=>{
   const seen=new Set();
@@ -158,7 +187,7 @@ test("Orange inheritance and hidden B",()=>{
 test("16,384 paths, 2,187 genotypes, 240 pictures",()=>{
   let count=0;
   paths(bases.Saffron,bases.Mist,g=>{if(sameGenes(g,full)) count++;});
-  equal(count,2048);
+  equal(count,1024);
   const seen=new Set();
   paths(full,full,g=>seen.add(g.join("")));
   equal(seen.size,2187);
@@ -883,7 +912,7 @@ test("150 cats, exact target counts and care tie-break",()=>{
     expect(pair.a.sex!==pair.b.sex);
     equal(pair.count,odds(pair.a.g,pair.b.g)[id]);
   }
-  const t=newGame(clock,78); // Both males carry Pp, so all four pairs tie on marbling odds.
+  const t=newGame(clock,1); // Both males carry Pp, so all four pairs tie on marbling odds.
   purchaseCat(t,"Miso");purchaseCat(t,"Cinnamon","female");
   equal(bestPair(t.cats,13,null,clock).a.id,1);
   feedPair(t,3,4);

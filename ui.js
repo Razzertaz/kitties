@@ -488,7 +488,7 @@ function shop() {
   }
   const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
-    <p>PP, Pp and pp are always available. Each base cat purchase rotates the pairs. Solid cats carry their pattern without showing it.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    <p>Black, chocolate and red cats come with DD or Dd and PP or Pp. Each purchase rotates the pairs. Breed two Dd carriers for a chance at diluted colors or two Pp carriers for spotted tabbies.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
     ${product("tray")}${regularUpgrades.map(product).join("")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);
