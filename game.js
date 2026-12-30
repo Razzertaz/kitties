@@ -119,7 +119,7 @@ function seatsFor(s,n) {
   return (spaces.find(list=>list.length>=n)||spaces.flat()).slice(0,n);
 }
 function breedingDepth(c) {
-  return c.depth ?? (Object.values(bases).some(g=>sameGenes(g,c.g))?0:1);
+  return c.depth ?? (Object.values(bases).some(g=>g.slice(0,6).every((pair,i)=>pair===c.g[i]))?0:1);
 }
 function albumOffer(s,id) {
   const photo=fields.includes(id)?s.album[id]:null;
@@ -355,7 +355,7 @@ function wishMatches(id,wish) {
   const [col,agouti,pPattern,length,white]=parts(id);
   const tests={"Tabby":agouti===1,"Solid":!agouti,"Striped":pPattern===0,"Marbled":pPattern===1,"Spotted":pPattern===2,"Short hair":!length,"Long hair":!!length,
     "No white markings":!white,"White socks":white===1,"White blaze":white===2,
-    "Tabby with socks":!!pattern && white===1,"Long-haired tabby":!!pattern && !!length,
+    "Tabby with socks":!!agouti && white===1,"Long-haired tabby":!!agouti && !!length,
     "Torbie":col>=6 && !!agouti && white!==2,"with socks":white===1,"with a blaze":white===2,
     "with long hair":!!length,"with short hair":!length,"without white":!white};
   if(Object.hasOwn(tests,wish)) return tests[wish];
