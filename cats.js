@@ -60,9 +60,9 @@ function cat(id,accessory="",shadow=true) {
       spotted?oval(145,173,6,6,mark)+oval(164,163,5,5,mark)+oval(171,136,6,7,mark):"")+(colorpoint?path("M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z",point):"")+"</g>";
   body += outline("M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z");
   if(patch) body+=path("M34 118Q52 118 46 132Q45 143 31 153L28 151Q27 137 34 118ZM111 110Q127 116 132 145Q114 151 110 131Z",patch);
-  if(striped) body+=pattern("M37 124L48 132M31 141L44 146M125 124L114 132M131 141L118 146");
-  if(marbled) body+=path("M43 116C60 128 39 130 35 141C31 154 47 157 45 144M119 116C102 128 123 130 127 141C131 154 115 157 117 144","none",mark,6);
-  if(spotted) body+=repeat(6,i=>oval([41,35,42,121,127,120][i],[124,138,150][i%3],5,6,mark));
+  if(striped && !colorpoint) body+=pattern("M37 124L48 132M31 141L44 146M125 124L114 132M131 141L118 146");
+  if(marbled && !colorpoint) body+=path("M43 116C60 128 39 130 35 141C31 154 47 157 45 144M119 116C102 128 123 130 127 141C131 154 115 157 117 144","none",mark,6);
+  if(spotted && !colorpoint) body+=repeat(6,i=>oval([41,35,42,121,127,120][i],[124,138,150][i%3],5,6,mark));
   for(const x of [38,124]) body+=oval(x,171,19,11,white?cream:colorpoint?point:coat,'stroke="#36283a" stroke-width="3"');
   for(const x of [62,100]) {
     body+=`<g class="foot">`+path(`M${x-12} 137V165Q${x-22} 184 ${x} 184Q${x+22} 184 ${x+12} 165V137`,colorpoint?point:coat,ink,3)+
@@ -71,6 +71,7 @@ function cat(id,accessory="",shadow=true) {
   }
   if(long) body+=path("M45 98L37 120L47 116L42 134L54 128L61 143L69 137L81 154L93 137L101 143L108 128L120 134L115 116L125 120L117 98Z",striped?mark:coat,ink,2.5);
   if(white===2) body+=path("M57 99Q55 126 81 145Q107 126 105 99Z",cream);
+  if(colorpoint) body+=path(face,"none",cream,8);
   body+=path(face,colorpoint?point:coat,ink,3.4)+path("M34 42Q31 25 36 17L53 33ZM128 42Q131 25 126 17L109 33Z",colorpoint?point:"#eb9d92",ink,2);
   if(patch) body+=path("M36 55Q51 56 41 72Q41 81 53 89Q47 103 34 93Q23 77 36 55ZM90 31Q111 31 124 48Q134 58 124 66Q109 49 97 52Q92 45 90 31Z",patch);
   body+=facePattern(patternType,mark);
@@ -357,14 +358,14 @@ function sleepingCat(id,wear="") {
   let body=oval(95,180,90,9,"#35203238")+
     path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",coat,ink,3.4);
   if(patch) body+=path("M75 91Q130 59 150 102Q135 123 119 111Q93 117 75 91Z",patch);
-  if(striped) body+=path("M89 82L100 105M110 80L121 102M135 86L146 115M157 104L170 131","none",mark,6);
-  if(marbled) body+=path("M88 83Q117 90 114 119C110 150 151 150 151 122C151 99 124 102 129 121Q131 129 138 123M120 83Q161 89 165 119","none",mark,7);
-  if(spotted) body+=repeat(7,i=>oval([90,111,135,118,144,164,132][i],[87,97,93,119,114,124,138][i],6,7,mark));
+  if(striped && !colorpoint) body+=path("M89 82L100 105M110 80L121 102M135 86L146 115M157 104L170 131","none",mark,6);
+  if(marbled && !colorpoint) body+=path("M88 83Q117 90 114 119C110 150 151 150 151 122C151 99 124 102 129 121Q131 129 138 123M120 83Q161 89 165 119","none",mark,7);
+  if(spotted && !colorpoint) body+=repeat(7,i=>oval([90,111,135,118,144,164,132][i],[87,97,93,119,114,124,138][i],6,7,mark));
   body+=path(long?"M180 144L185 156L179 155L179 166Q147 195 78 177L81 169L73 167Q75 138 104 146Q145 160 166 122Z":"M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",colorpoint?point:coat,ink,3);
   if(patch) body+=path("M122 162Q146 163 163 145L168 170Q151 178 120 179Z",patch);
-  if(striped) body+=path("M92 154L88 175M112 160L110 179M135 161L137 178M158 151L166 168","none",mark,5);
-  if(marbled) body+=path("M101 158Q110 166 104 177M139 160Q152 166 148 174","none",mark,7);
-  if(spotted) body+=oval(95,167,6,6,mark)+oval(120,172,6,5,mark)+oval(148,166,6,6,mark)+oval(168,151,5,6,mark);
+  if(striped && !colorpoint) body+=path("M92 154L88 175M112 160L110 179M135 161L137 178M158 151L166 168","none",mark,5);
+  if(marbled && !colorpoint) body+=path("M101 158Q110 166 104 177M139 160Q152 166 148 174","none",mark,7);
+  if(spotted && !colorpoint) body+=oval(95,167,6,6,mark)+oval(120,172,6,5,mark)+oval(148,166,6,6,mark)+oval(168,151,5,6,mark);
   body+=oval(52,169,32,13,white?cream:colorpoint?point:coat,'stroke="#36283a" stroke-width="3"');
   body+=path(long?"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112L115 135L106 134L112 145L101 144Q83 172 37 159L16 148L8 151L12 139L5 137Z":"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",colorpoint?point:coat,ink,3);
   body+=path("M22 104L22 86L36 97ZM98 104L99 86L85 97Z",colorpoint?point:"#f09e95");
