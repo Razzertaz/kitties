@@ -862,7 +862,7 @@ test("AND across loci and OR within a locus",()=>{
   equal(filterCats(s,f,clock).map(c=>c.id),[4,6]);
   f.genes=variants.map(()=>[]);
   equal(filterCats(s,f,clock).length,75);
-  for(let i=0;i<6;i++) for(const pair of variants[i]) {
+  for(let i=0;i<7;i++) for(const pair of variants[i]) {
     f.genes[i]=[pair];
     expect(filterCats(s,f,clock).every(c=>c.g[i]===pair));
     f.genes[i]=[];
