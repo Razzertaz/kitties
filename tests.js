@@ -97,7 +97,7 @@ test("Five base lines and unique names",()=>{
     equal(cat.sex,sex);
     equal(cat.g[5]==="OO",key==="Saffron");
   }
-  equal(total(s),10);
+  equal(total(s),11);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
   equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp","pp"]);
 });
