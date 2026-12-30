@@ -155,7 +155,7 @@ function profile() {
   const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
   $("profile").innerHTML=`<div class="profileTop"><h2 title="${label(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
     <div class="portrait">${portrait(c,true)}</div>
-    <div class="traits">${description(field(c.g,c.sex))}</div>
+    <div class="traits">${description(field(c.g,c.sex))}${parts(field(c.g,c.sex))[5]?"":" · No colorpoint"}</div>
     ${btn("explainGenes",geneRow(c),"geneButton",false,'aria-label="Explain genes"')}
     <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+feedLabel,c.food&&!boost?"ready":"primary",!!busy,boost?'title="Hand-feed once to grow up 30 seconds sooner"':"")}
       ${petButton(c)}</div>
