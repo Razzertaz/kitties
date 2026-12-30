@@ -13,6 +13,7 @@ Clone the repository and open `index.html` in a modern browser. No server, build
 ## Development
 
 - [Game design and mechanics](GAME_DESIGN.md) — current gameplay, progression and economy.
+- [Contributing and review workflow](CONTRIBUTING.md) — how to report bugs and submit changes.
 - [Agent instructions](AGENTS.md) — development and documentation conventions.
 
 | File | Responsibility |
@@ -39,7 +40,7 @@ Open `tests.html` for browser acceptance results, gameplay simulations and all 1
 
 ## Deployment and previews
 
-GitHub Actions runs acceptance tests on pushes and pull requests. Production is published from `main` to GitHub Pages. Open same-repository PRs targeting main receive a preview at `https://razzertaz.github.io/kitties/previews/pr-<number>/` if their tests pass. Preview saves are isolated from production; closed previews are removed on the next deployment. Fork PRs are tested but not published as previews.
+GitHub Actions runs acceptance tests on pushes and pull requests. Production is published from `main` to GitHub Pages. Open same-repository PRs targeting main receive a preview at `https://razzertaz.github.io/kitties/previews/pr-<number>/` if their tests pass. Preview saves are isolated from production; closed previews are removed on the next deployment. Fork PRs are tested but not published as previews. Preview storage uses separate keys, not separate origins; use only trusted branches. External workflow runs may require approval.
 
 ## Balance simulation
 
@@ -57,3 +58,7 @@ Options: `--seed` (first seed, default 123), `--pace` (milliseconds per action, 
 The simulator executes the real genetics and game rules in a fresh VM per seed. It approximates UI action costs, ignores animation locks and does not model human decision time beyond the configured pace. It is a heuristic balance tool, not a proof of optimal play or a browser test.
 
 Human playtime estimates are included for both album and achievement completion: focused experienced (1.5× active action time + 3 seconds per strategic decision), typical (2× + 8 seconds), and relaxed (3× + 15 seconds). Passive waits are not multiplied. These are uncalibrated scenario estimates based on the simulated strategy, not measured human performance. Use `--decision-scale 1.5` to increase assumed decision overhead by 50%. All statistics use seconds and exclude unfinished runs.
+
+## License
+
+Kitties is proprietary source-available software. See [LICENSE](LICENSE) and [CLA.md](CLA.md) for contribution terms.
