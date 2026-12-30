@@ -4,7 +4,7 @@ This describes implemented gameplay, not a roadmap. Use it for brainstorming and
 
 ## Experience and goals
 
-A cozy English-language, single-player harbor café with original SVG cats and scenery. The core loop is care → breed → discover coats → find homes → reinvest in upgrades. Start with 30 coins, Miso (male), Cinnamon (female), one 15-seat room and two album photos. Complete the 360-photo album to win; collecting all 38 achievements is a separate goal. Guest stories, room expansion and cosmetic projects provide additional progression.
+A cozy English-language, single-player harbor café with original SVG cats and scenery. The core loop is care → breed → discover coats → find homes → reinvest in upgrades. Start with 30 coins, Miso (male), Cinnamon (female), one 15-seat room and two album photos. Complete the 240-photo album to win; collecting all 38 achievements is a separate goal. Guest stories, room expansion and cosmetic projects provide additional progression.
 
 ## Genetics and breeding
 
@@ -20,7 +20,7 @@ Seven independently inherited diploid loci, in order B D A L S O P. Each parent 
 | O | oo non-orange, OO red/cream (masks B), Oo tortoiseshell mix |
 | P | PP striped, Pp marbled, pp spotted |
 
-Ten color groups × two agouti expressions × three P patterns × two lengths × three white markings = 360 visible phenotypes. There are 2,187 possible seven-locus genotypes. P has three distinct outcomes: PP striped, Pp marbled, and pp spotted. The A locus controls agouti expression (tabby or solid). Tortoiseshell pattern names include torbie and calico. Five base cats are purchasable for 12 coins each, with selectable sex:
+Ten color groups × four visible coats (solid or one of three tabby patterns) × two lengths × three white markings = 240 visible phenotypes. There are 2,187 possible seven-locus genotypes. P has three distinct outcomes: PP striped, Pp marbled, and pp spotted. AA and Aa show the pattern. With aa the P pair is inherited but hidden, including on red and patched cats. All P pairs then count as one photo, with their odds combined. Pattern requests only accept tabbies. Tortoiseshell pattern names include torbie and calico. Five base cats cost 12 coins each with selectable sex. The starters carry Pp. The shop previews the next seeded P pair, rotating through PP, Pp and pp after each base purchase. Any pattern counts for the corresponding base coat achievement. Reference genotypes follow.
 
 | Base | Genotype |
 | --- | --- |
@@ -72,11 +72,11 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 
 ## Achievements
 
-38 persistent achievements cover first litter, care counts (10/100/500), five base coats, recessive long hair and dilution, all seven heterozygous loci, lilac, all white markings, guest requests and stories (3/10/30), four core upgrades, decoration/accessory combination, album milestones (12/30/60/90/360), births (25/100/500), adoptions (25/100), rooms (5/10), simultaneous cats (15/150), regulars, all six Harbor Projects, two dressed cats, three journal pairs, three displayed postcards, album purchase, manual kitten boost and protection. The achievements button becomes gold with a medal when all are earned. Existing IDs must remain stable; new achievements can be backfilled when save evidence supports them. Achievement notifications include a synthesized chime.
+38 persistent achievements cover first litter, care counts (10/100/500), five base coats, recessive long hair and dilution, all seven heterozygous loci, lilac, all white markings, guest requests and stories (3/10/30), four core upgrades, decoration/accessory combination, album milestones (12/30/60/90/240), births (25/100/500), adoptions (25/100), rooms (5/10), simultaneous cats (15/150), regulars, all six Harbor Projects, two dressed cats, three journal pairs, three displayed postcards, album purchase, manual kitten boost and protection. The achievements button becomes gold with a medal when all are earned. Existing IDs must remain stable; new achievements can be backfilled when save evidence supports them. Achievement notifications include a synthesized chime.
 
 ## Interface and persistence
 
-My Cats supports searching and filtering by room, sex, age and genes. Move cats mode supports selecting individual cards or all matches across pages, and choosing a destination with a live free-space check. The Cosmetics shortcut above the café manages owned decorations (rug, plant, cozy corner and blanket), unlocked harbor skies, yarn ball visibility and colors, and opens the postcard rail controls without visiting the Shop. It uses the same saved choices as the Shop across all rooms; cat accessories remain in the individual cat profile. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 3 and localStorage; old saves are intentionally not migrated; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
+My Cats supports searching and filtering by room, sex, age and genes. Move cats mode supports selecting individual cards or all matches across pages, and choosing a destination with a live free-space check. The Cosmetics shortcut above the café manages owned decorations (rug, plant, cozy corner and blanket), unlocked harbor skies, yarn ball visibility and colors, and opens the postcard rail controls without visiting the Shop. It uses the same saved choices as the Shop across all rooms; cat accessories remain in the individual cat profile. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 3 and localStorage; production deletes the v2 save on startup; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
 
 ## Design guardrails
 

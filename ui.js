@@ -98,7 +98,7 @@ function renderHeader() {
   $("top").innerHTML=`<div class="identity"><h1>${paw("#20695d")}Kitties</h1>
     <span class="balance">${price(s.coins)} coin${s.coins===1?"":"s"}</span><span class="balance">${icon("cats")}${s.cats.length}/${capacity(s)} cats</span></div>
     <div class="links">${s.wonAt?btn("win",paw("#ce8925")+" Winner","gold"):""}
-      ${btn("album",icon("album")+" Album "+total(s)+"/360","albumButton")}
+      ${btn("album",icon("album")+" Album "+total(s)+"/"+fields.length,"albumButton")}
       ${btn("awards",icon(complete?"medal":"award")+" Achievements",complete?"achievements-complete":"",false,complete?'aria-label="Achievements · All earned"':"")}
       ${btn("settings",icon("settings")+'<span>Settings</span>',"settings",false,'aria-label="Settings"')}
     </div>`;
@@ -191,11 +191,11 @@ function advice() {
   let text="";
   if(!free(s)) text=fullMessage+(s.roomCount<10?btn("shop","View in Shop"):"");
   else if(s.target!==null) text=btn("breed",`Breeding Goal #${s.target+1} · ${description(s.target)}`,"target");
-  else if(s.wonAt) text="All 360 photos collected!";
+  else if(s.wonAt) text="All "+fields.length+" photos collected!";
   else if(!s.owned.includes("brush") && s.coins>=44) text="Grooming Brush · 44 coins "+btn("shop","View in Shop");
   else if(s.hints && !s.born) text=s.cats.slice(0,2).every(c=>!missingCare(c))?"Miso and Cinnamon are ready. Open Breeding.":"Feed and pet Miso and Cinnamon to welcome your first kitten.";
   else if(s.hints && (!s.purchases.Saffron || !s.purchases.Mist)) text="Try Saffron and Mist for a tortoiseshell litter.";
-  else text=total(s)+"/360 photos · "+completed(s)+" completed guest stories";
+  else text=total(s)+"/"+fields.length+" photos · "+completed(s)+" completed guest stories";
   $("advice").innerHTML=paw("#ca714e")+text;
 }
 function render() {
@@ -291,15 +291,16 @@ function catList() {
     ${list.length?"":"No cats match these filters."}`);
 }
 function album() {
+  const inShop=Object.keys(bases).map(key=>field(shopGenes(s,key)));
   const list=fields.filter(id=>Math.floor(id/pageSize)===color && (!onlyMissing || !s.album[id]));
-  return heading("Album · "+total(s)+"/360",`<div class="tabs">${traits[0].map((name,i)=>{
+  return heading("Album · "+total(s)+"/"+fields.length,`<div class="tabs">${traits[0].map((name,i)=>{
     const count=fields.filter(id=>Math.floor(id/pageSize)===i && s.album[id]).length;
-    return btn("color "+i,name+" "+count+"/36"+(count===36?" ✓":""),i===color?"primary":"");
+    return btn("color "+i,name+" "+count+"/"+pageSize+(count===pageSize?" ✓":""),i===color?"primary":"");
   }).join("")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
     ${s.target!==null?`<div class="actions"><strong>Breeding Goal #${s.target+1}</strong>${btn("clearTarget","Clear Breeding Goal")}</div>`:""}
     <div class="grid photos">${list.map(id=>{
       const c=s.album[id];
-      return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${c?"Available to buy":"Available in Shop"}</small>
+      return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${c?"Collected":inShop.includes(id)?"In Shop":"Undiscovered"}</small>
         <div class="${c?"":"silhouette"}">${cat(id)}</div><strong>${c?label(c):s.target===id?"Clear Breeding Goal":"Set Breeding Goal"}</strong>
         <span>${description(id)}</span>`, "tile "+(s.target===id?"marked":""));
     }).join("")||"<p>All photos on this page are collected.</p>"}</div>`);
@@ -326,14 +327,14 @@ function guide() {
   let hint="";
   if(!count) {
     const i=checks.indexOf(false), allowed=targets[s.target][i];
-    const alleles=allowed[0]==="Ss"?"S and s":allowed[0][0];
+    const alleles=allowed.length===1?[...new Set(allowed[0])].join(" and "):allowed[0][0];
     const carriers=s.cats.filter(c=>[...allowed[0]].some(allele=>c.g[i].includes(allele)));
-    const sources=Object.keys(bases).filter(k=>[...allowed[0]].some(allele=>bases[k][i].includes(allele)));
+    const sources=Object.keys(bases).filter(k=>[...allowed[0]].some(allele=>shopGenes(s,k)[i].includes(allele)));
     hint=`<p>First barrier · ${geneNames[i]}. Look for ${alleles}. The kitten needs ${allowed.join(" or ")}.
       ${sources.length?"Try "+sources.join(" or ")+".":""}</p>
       ${btn("carriers",showCarriers?"Hide Carriers":"Show Carriers")}
       ${showCarriers?`<p>${carriers.map(c=>label(c)+" · "+c.g[i]).join(" / ")||"No carriers in the café."}</p>
-      ${Object.entries(bases).map(([name,g])=>`<p>${name} · ${g.join(" ")}</p>`).join("")}`:""}`;
+      ${Object.keys(bases).map(name=>`<p>${name} · ${shopGenes(s,name).join(" ")}</p>`).join("")}`:""}`;
   }
   return `<section class="guide"><strong>${count?"Best pair":"Most requirements met ("+score+"/"+checks.filter(v=>v!==null).length+")"}</strong>
     <p>${label(a)} & ${label(b)} · ${percent(count)} per kitten <span data-rest="${mother(a,b).id}">${rest(mother(a,b))}</span></p>
@@ -386,7 +387,7 @@ function breeding() {
     ${journal()}${forecast}${btn("help","Genetics Help")}`);
 }
 function help() {
-  showDialog(detail,heading("Genetics Help",`<p>Each parent passes on one allele from each pair. B, D, A, L, S and O follow the inheritance rules below; P has three distinct pattern outcomes. Sex is inherited separately.</p>
+  showDialog(detail,heading("Genetics Help",`<p>Each parent passes on one allele from each pair. Tabby cats (AA or Aa) show their P pattern. Solid cats (aa) still pass it on, but all three P pairs share one album photo for the same color, length and white markings. Sex is inherited separately.</p>
     <h3>Gene Reference</h3>
     <table aria-label="Gene reference">
       <thead><tr><th scope="col">Gene</th><th scope="col">Genotype</th><th scope="col">Visible trait</th></tr></thead>
@@ -405,15 +406,16 @@ function help() {
         <tr><th scope="rowgroup" rowspan="3">O · Orange</th><td>OO</td><td>Red or cream; hides the base color</td></tr>
         <tr><td>Oo</td><td>Base color and red or cream patches</td></tr>
         <tr><td>oo</td><td>Base color only</td></tr>
-        <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">P · Tabby pattern</th><td>PP</td><td>Striped</td></tr>
         <tr><td>Pp</td><td>Marbled</td></tr>
         <tr><td>pp</td><td>Spotted</td></tr>
       </tbody>
     </table>
-    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. S and O are exceptions: their mixed pairs have distinct visible traits. This is the game's simplified genetics model.</p>
+    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss gives socks, Oo gives patches and Pp gives marbling on tabbies. This is the game's simplified genetics model.</p>
     ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
       <p>OO × oo always gives Oo. Two Oo parents give 25% oo, 50% Oo, and 25% OO.</p>
-      <p>Saffron × Mist can give Bb Dd Aa Ll Ss Oo Pp. Two such cats of opposite sexes can produce all 360 coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
+      <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns.</p>
+      <p>Two cats with Bb Dd Aa Ll Ss Oo Pp and opposite sexes can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
 function product(key) {
   const [name,,desc]=items[key];
@@ -464,7 +466,8 @@ function shop() {
     return heading("Harbor Projects",tabs+(next?"<p>Next project · "+items[next][0]+"</p>":"")+
       projects.map(product).join("")+(s.sky!=="day"?btn("sky day","Daylight"):""));
   }
-  const cats=Object.entries(bases).map(([key,g])=>{
+  const cats=Object.keys(bases).map(key=>{
+    const g=shopGenes(s,key);
     const {cost,reason}=purchase(s,key);
     const pick=selectedSex[key]||suggestedSex(s);
     return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${description(field(g))}</span>${geneRow({g})}
@@ -485,7 +488,7 @@ function shop() {
   }
   const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
-    <div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    <p>The P pair rotates after each base cat purchase. Solid cats carry their P pair without showing it.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
     ${product("tray")}${regularUpgrades.map(product).join("")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);

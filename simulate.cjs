@@ -101,7 +101,7 @@ function simulate(options) {
         for(const id of fields) if(wishes.some(w=>wishMatches(id,w))) value+=counts[id]/ways;
         if(!earnedAward(s,5)) {
           let p=1;
-          for(let i=0;i<6;i++) p*=[...a.g[i]].flatMap(x=>[...b.g[i]].map(y=>combine(x,y))).filter(g=>g===variants[i][1]).length/4;
+          for(let i=0;i<loci.length;i++) p*=[...a.g[i]].flatMap(x=>[...b.g[i]].map(y=>combine(x,y))).filter(g=>g===variants[i][1]).length/4;
           value+=p*4;
         }
       }
@@ -120,7 +120,7 @@ function simulate(options) {
     litters++;
     for(const {cat:c} of result.babies) if((diversity(c)>=4||!earnedAward(s,36))&&canBoost(c,now))
       perform({type:"care",id:c.id,key:"food"},Math.max(pace,2000*timeScale));
-    for(const m of [12,24,40,60,90,110,120]) if(total(s)>=m&&milestones[m]===undefined) milestones[m]=now/1000;
+    for(const m of [12,24,40,60,90,120,180,fields.length]) if(total(s)>=m&&milestones[m]===undefined) milestones[m]=now/1000;
   }
   if(total(s)===fields.length&&albumAt===null) { albumAt=now/1000; albumWork=work(); }
   if(allAchievementsEarned(s)&&awardsAt===null) { awardsAt=now/1000; awardsWork=work(); }

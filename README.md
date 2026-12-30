@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Razzertaz/kitties/actions/workflows/tests.yml/badge.svg)](https://github.com/Razzertaz/kitties/actions/workflows/tests.yml)
 
-A cozy browser-based cat breeding and collection game. Discover 360 coat combinations through seven inherited genes, find homes for kittens, collect 38 achievements and expand your café to 150 cats.
+A cozy browser-based cat breeding and collection game. Discover 240 coat combinations through seven inherited genes, find homes for kittens, collect 38 achievements and expand your café to 150 cats.
 
 **[Play Kitties](https://razzertaz.github.io/kitties/)**
 
@@ -36,7 +36,7 @@ With Node.js 24, run:
 node run-tests.cjs
 ```
 
-Open `tests.html` for browser acceptance results, gameplay simulations and all 360 portraits. Tests use isolated data. Visual layout and interactions require browser verification in addition to the Node suite.
+Open `tests.html` for browser acceptance results, gameplay simulations and all 240 portraits. Tests use isolated data. Visual layout and interactions require browser verification in addition to the Node suite.
 
 ## Deployment and previews
 

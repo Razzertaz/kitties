@@ -13,25 +13,33 @@ const traits = [
   ["Solid","Tabby"], ["Striped","Marbled","Spotted"], ["Short hair","Long hair"], ["No white","Socks","Blaze"]
 ];
 const loci = "BDALSOP";
-const geneNames = ["Coat Color","Dilution","Agouti","Coat Length","White Markings","Orange","P Pattern"];
+const geneNames = ["Coat Color","Dilution","Agouti","Coat Length","White Markings","Orange","Tabby Pattern"];
 const variants = [...loci].map(u=>[u+u,u+u.toLowerCase(),u.toLowerCase().repeat(2)]);
 const validGenes = g => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>variants[i].includes(pair));
 const ways = 4**loci.length;
-const pageSize = traits.slice(1).reduce((n,t)=>n*t.length,1);
-const fields = Array.from({length:traits[0].length*pageSize},(_,id)=>id);
-const parts = id => [Math.floor(id/pageSize),Math.floor(id/18)%2,Math.floor(id/6)%3,Math.floor(id/3)%2,id%3];
+// Each color has four visible coats: solid, striped, marbled and spotted.
+const coatSize=traits[3].length*traits[4].length;
+const pageSize=(1+traits[2].length)*coatSize;
+const fields=Array.from({length:traits[0].length*pageSize},(_,id)=>id);
+function parts(id) {
+  const coat=Math.floor(id%pageSize/coatSize);
+  return [Math.floor(id/pageSize),Number(coat>0),coat-1,Math.floor(id/3)%2,id%3];
+}
 function description(id) {
   const [col,agouti,pattern,length,white]=parts(id);
   const coat=col<6 ? traits[1][agouti] : white===2 ? (agouti?"Patched Tabby & White":"Calico") : agouti?"Torbie":"Tortoiseshell";
-  return [traits[0][col],coat,traits[2][pattern],traits[3][length],traits[4][white]].join(" · ");
+  return [traits[0][col],agouti?traits[2][pattern]+" "+coat:coat,traits[3][length],traits[4][white]].join(" · ");
 }
 function field(g) {
   const dilute=Number(g[1]==="dd");
   const base=Number(g[0]==="bb")+2*dilute;
   const color=g[5]==="OO"?4+dilute:g[5]==="Oo"?6+base:base;
-  return color*pageSize+18*Number(g[2]!=="aa")+6*(variants[6].indexOf(g[6]))+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4]);
+  const coat=g[2]==="aa"?0:1+variants[6].indexOf(g[6]);
+  return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4]);
 }
 const baseFields = Object.values(bases).map(field);
+// Any visible tabby pattern counts toward the corresponding shop line.
+const baseCoats=Object.values(bases).map(g=>[...new Set(variants[6].map(p=>field([...g.slice(0,6),p])))]);
 const combine = (a,b)=>a<=b?a+b:b+a;
 function inherit(a,b,random=Math.random) {
   return a.map((pair,i)=>combine(pair[Number(random()>=.5)],b[i][Number(random()>=.5)]));
@@ -58,7 +66,7 @@ function odds(a,b) {
   }
   return oddsCache.get(key);
 }
-// Each requirement is a list of acceptable allele pairs. A null list leaves B unrestricted.
+// Each requirement is a list of acceptable allele pairs. A null list leaves a hidden locus unrestricted.
 function requirements(id) {
   const [color,agouti,pattern,length,white]=parts(id);
   const orange=color===4 || color===5;
@@ -66,7 +74,7 @@ function requirements(id) {
   const dominant=(i,yes)=>yes?variants[i].slice(0,2):[variants[i][2]];
   return [orange?null:dominant(0,base%2===0),dominant(1,orange?color===4:base<2),
     dominant(2,agouti),dominant(3,!length),[variants[4][2-white]],
-    [variants[5][orange?0:color>=6?1:2]],[variants[6][pattern]]];
+    [variants[5][orange?0:color>=6?1:2]],agouti?[variants[6][pattern]]:null];
 }
 const targets=fields.map(requirements);
 function targetCount(a,b,id) {

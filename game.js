@@ -1,7 +1,9 @@
 "use strict";
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
-const storageKey="kitties.v3"+(previewPath?":"+previewPath[1]:"");
+const saveSuffix=previewPath?":"+previewPath[1]:"";
+const storageKey="kitties.v3"+saveSuffix+(previewPath?":240":"");
+const legacyKey="kitties.v2"+saveSuffix;
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const roomSize=15, restMs=20000, growthMs=60000, feedBoostMs=30000;
@@ -66,6 +68,7 @@ const extraAchievements=[
   ["A Little Extra Care","Hand-feed a kitten to help it grow faster.",s=>[Number(s.cats.some(c=>c.handFed)),1]],
   ["Forever Home","Protect a cat from adoption.",s=>[Number(s.cats.some(c=>c.locked)),1]]
 ];
+const milestones=[12,30,60,90,fields.length];
 const achievements=[
   ["Four Little Paws","Welcome a kitten."],["Gentle Hands","Fill 10 bowls and 10 hearts."],
   ["The First Five","Collect all five base coats."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
@@ -73,14 +76,13 @@ const achievements=[
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
   ["Room to Grow","Buy the brush, tray, bench, and basket."],["Picture Perfect","Dress a cat with a decoration on display."],
-  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,360][i]+" photos."]),
+  ...["First Page","Harbor Views","Harbor Explorer","Coat Collector","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+milestones[i]+" photos."]),
   ...extraAchievements.map(([name,desc])=>[name,desc])
 ];
 const awardId=i=>String(i+1).padStart(2,"0");
 const earnedAward=(s,i)=>Object.hasOwn(s.awards,awardId(i));
 const awardCount=s=>achievements.filter((_,i)=>earnedAward(s,i)).length;
 const allAchievementsEarned=s=>awardCount(s)===achievements.length;
-const milestones=[12,30,60,90,360];
 const natural=n=>Number.isSafeInteger(n) && n>=0;
 const time=n=>natural(n) && n<=8640000000000000;
 const sameGenes=(a,b)=>a.join("")===b.join("");
@@ -141,11 +143,13 @@ function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
   s.cats.push(c);
   return c;
 }
-function addBase(s,base,sex,now,randomPattern=true) {
+function shopGenes(s,base) {
+  const index=Object.values(s.purchases).reduce((sum,count)=>sum+count,0);
+  return [...bases[base].slice(0,6),variants[6][(s.seed+index+2)%3]];
+}
+function addBase(s,base,sex,now,shop=true) {
+  const g=shop?shopGenes(s,base):bases[base];
   const name=++s.purchases[base]===1?base:nextName(s)+" · "+base;
-  const g=[...bases[base]];
-  const purchaseIndex=Object.values(s.purchases).reduce((sum,count)=>sum+count,0);
-  g[6]=variants[6][randomPattern?(s.seed+purchaseIndex+1)%3:1];
   const c=addCat(s,name,g,sex,seatsFor(s,1)[0],base,now);
   register(s,c,now);
   return c;
@@ -246,7 +250,7 @@ function decode(raw,now=Date.now()) {
       }
       data.roomSize=roomSize;
     }
-    // Older v3 saves only supported goals for missing album entries.
+    // Older saves only supported goals for missing album entries.
     if(data.version===3 && data.targetSticky===undefined) data.targetSticky=false;
     return validGame(data,now)?data:null;
   } catch { return null; }
@@ -254,8 +258,8 @@ function decode(raw,now=Date.now()) {
 function loadGame(storage,now=Date.now()) {
   const fresh=newGame(now);
   try {
-    if(!previewPath && typeof storage.removeItem==="function") {
-      try { storage.removeItem("kitties.v2"); } catch {}
+    if(!previewPath) {
+      try { storage.removeItem(legacyKey); } catch {}
     }
     const raw=storage.getItem(storageKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
@@ -441,7 +445,7 @@ function buy(s,key,now,sex,room) {
 }
 function progress(s) {
   const photos=total(s);
-  return [[s.born,1],[Math.min(s.food,s.love),10],[baseFields.filter(id=>s.album[id]).length,5],
+  return [[s.born,1],[Math.min(s.food,s.love),10],[baseCoats.filter(ids=>ids.some(id=>s.album[id])).length,5],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
     ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
