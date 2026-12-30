@@ -397,9 +397,6 @@ function help() {
         <tr><td>dd</td><td>Black → blue, chocolate → lilac, red → cream</td></tr>
         <tr><th scope="rowgroup" rowspan="2">A · Agouti</th><td>AA / Aa</td><td>Tabby (agouti)</td></tr>
         <tr><td>aa</td><td>Solid (non-agouti)</td></tr>
-        <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
-        <tr><td>Pp</td><td>Marbled</td></tr>
-        <tr><td>pp</td><td>Spotted</td></tr>
         <tr><th scope="rowgroup" rowspan="2">L · Coat Length</th><td>LL / Ll</td><td>Short hair</td></tr>
         <tr><td>ll</td><td>Long hair</td></tr>
         <tr><th scope="rowgroup" rowspan="3">S · White Markings</th><td>SS</td><td>White blaze, chest and paws</td></tr>
