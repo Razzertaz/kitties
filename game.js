@@ -259,9 +259,11 @@ function validCat(c,s,now) {
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g,p.sex) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
   const [a,b]=c.parents;
-  return c.g.every((pair,i)=>i===5?
-    (c.sex==="male"?[...mother(a,b).g[5]].some(x=>pair===x+"-"):
-      [...a.g[5]].some(x=>[...b.g[5]].some(y=>combine(x,y)===pair))):
+  const mom=mother(a,b),dad=mom===a?b:a;
+  const inheritedO=c.sex==="male"?
+    [...mom.g[5]].some(x=>c.g[5]===x+"-"):
+    [...mom.g[5]].some(x=>combine(x,dad.g[5][0])===c.g[5]);
+  return c.g.every((pair,i)=>i===5?inheritedO:
     [...a.g[i]].some(x=>[...b.g[i]].some(y=>combine(x,y)===pair))) &&
     c.parents.every(p=>!byId(s,p.id) || sameGenes(byId(s,p.id).g,p.g) && byId(s,p.id).sex===p.sex);
 }
