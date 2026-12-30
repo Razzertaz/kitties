@@ -18,7 +18,7 @@ const variants = [...loci].map(u=>[u+u,u+u.toLowerCase(),u.toLowerCase().repeat(
 variants[5]=["OO","Oo","oo","O-","o-"];
 const validGenes = (g,sex) => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>
   i===5 ? (sex==="male"?["O-","o-"].includes(pair):sex==="female"?["OO","Oo","oo"].includes(pair):["OO","Oo","oo","O-","o-"].includes(pair)) : variants[i].includes(pair));
-const ways = 8*4**(loci.length-1);
+const ways = 4**loci.length;
 // Each color has four visible coats: solid, striped, marbled and spotted.
 const coatSize=traits[3].length*traits[4].length;
 const pageSize=(1+traits[2].length)*coatSize;
@@ -106,7 +106,7 @@ function odds(a,b,sexA="female",sexB="male") {
       const wanted=orangeClass(id);
       const m=maleO.filter(g=>oMatches(g,"male",wanted)).length;
       const f=femaleO.filter(g=>oMatches(g,"female",wanted)).length;
-      counts[id]=count*(2*m+f);
+      counts[id]=count*(m+f);
     }
     if(oddsCache.size>=256) oddsCache.delete(oddsCache.keys().next().value);
     oddsCache.set(key,counts);
@@ -139,7 +139,7 @@ function targetCount(a,b,id,sexA="female",sexB="male") {
   const wanted=orangeClass(id);
   const male=oAlleles(mother,"female").filter(x=>oMatches(x+"-","male",wanted)).length;
   const female=oAlleles(mother,"female").flatMap(x=>oAlleles(father,"male").map(y=>combine(x,y))).filter(x=>oMatches(x,"female",wanted)).length;
-  const oVotes=2*male+female;
+  const oVotes=male+female;
   count*=oVotes;
   checks[5]=oVotes>0;
   if(oVotes) score++;
