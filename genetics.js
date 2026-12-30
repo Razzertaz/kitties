@@ -18,7 +18,7 @@ const variants = [...loci].map(u=>[u+u,u+u.toLowerCase(),u.toLowerCase().repeat(
 variants[5]=["OO","Oo","oo","O-","o-"];
 const validGenes = (g,sex) => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>
   i===5 ? (sex==="male"?["O-","o-"].includes(pair):sex==="female"?["OO","Oo","oo"].includes(pair):["OO","Oo","oo","O-","o-"].includes(pair)) : variants[i].includes(pair));
-const ways = 8*4**(loci.length-1);
+const ways = 6*4**(loci.length-1);
 // Each color has four visible coats: solid, striped, marbled and spotted.
 const coatSize=traits[3].length*traits[4].length;
 const pageSize=(1+traits[2].length)*coatSize;
@@ -89,7 +89,7 @@ function oMatches(genotype,sex,wanted) {
   return wanted==="orange"?orange:wanted==="tortie"?tortie:!orange&&!tortie;
 }
 const oddsCache=new Map();
-function odds(a,b,sexA="female",sexB="female") {
+function odds(a,b,sexA="female",sexB="male") {
   const key=[a.join(""),sexA,b.join(""),sexB].join("/");
   if(!oddsCache.has(key)) {
     const counts=fields.map(()=>0);
@@ -124,7 +124,7 @@ function requirements(id) {
     colorpoint?[variants[7][2]]:variants[7].slice(0,2)];
 }
 const targets=fields.map(requirements);
-function targetCount(a,b,id,sexA="female",sexB="female") {
+function targetCount(a,b,id,sexA="female",sexB="male") {
   let count=1,score=0;
   const checks=targets[id].map((allowed,i)=>{
     if(i===5) return null;
