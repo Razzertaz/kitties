@@ -112,8 +112,6 @@ test("Shop rotates all D, P and C genotypes without selling diluted or spotted c
   for(const seed of [0,1,2,3,4294967295]) {
     const s=newGame(clock,seed);
     s.coins=144;
-    s.roomCount=2;
-    s.owned=["bench"];
     const keys=Object.keys(bases);
     const offers=state=>keys.map(key=>shopGenes(state,key));
     const initial=offers(s),seenC=new Set();
@@ -130,6 +128,7 @@ test("Shop rotates all D, P and C genotypes without selling diluted or spotted c
       const key=keys[i%keys.length],shown=shopGenes(s,key);
       expect(purchaseCat(s,key));
       equal(s.cats.at(-1).g,s.cats.at(-1).sex==="male"?[...shown.slice(0,5),(shown[5].includes("O")?"O":"o")+"-",...shown.slice(6)]:shown);
+      s.cats.pop(); // Free the seat while advancing the purchase rotation.
       equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
     equal([...seenC].sort(),["CC","Cc","cc"]);
