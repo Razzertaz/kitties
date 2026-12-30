@@ -2,7 +2,7 @@
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
 const saveSuffix=previewPath?":"+previewPath[1]:"";
-// Keep the schema version in previews too; production removes v3 saves on startup.
+// Keep the schema version isolated in previews; V3 saves migrate to V4.
 const cafeSaveKey="kitties.v4"+saveSuffix;
 const legacyKey="kitties.v3"+saveSuffix;
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
