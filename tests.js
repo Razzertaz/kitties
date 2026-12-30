@@ -187,7 +187,7 @@ test("Orange inheritance and hidden B",()=>{
 test("65,536 paths, 6,561 genotypes, 480 pictures",()=>{
   let count=0;
   paths(bases.Saffron,bases.Mist,g=>{if(sameGenes(g,full)) count++;});
-  equal(count,1024);
+  equal(count,2048);
   const seen=new Set();
   paths(full,full,g=>seen.add(g.join("")));
   equal(seen.size,6561);
@@ -443,10 +443,10 @@ test("Solid masks P in every color, goal, portrait and guest request",()=>{
   equal(new Set(fields.map(description)).size,480);
 });
 test("A hidden P pair resurfaces in tabby offspring",()=>{
-  const solid=genes("BB DD aa LL ss oo pp");
-  const tabby=genes("BB DD AA LL ss oo PP");
+  const solid=genes("BB DD aa LL ss oo pp CC");
+  const tabby=genes("BB DD AA LL ss oo PP CC");
   const child=inherit(solid,tabby);
-  equal(child,genes("BB DD Aa LL ss oo Pp"));
+  equal(child,genes("BB DD Aa LL ss oo Pp CC"));
   expect(wishMatches(field(child),"Marbled"));
   const mix=odds(child,child);
   equal([0,6,12,18].map(id=>mix[id]/ways),[1/4,3/16,6/16,3/16]);
@@ -534,7 +534,7 @@ test("One victory at 480 through repeated breeding",()=>{
   equal([total(s),wins],[480,1]);
   equal(decode(JSON.stringify(s),now),s);
   const all=carriers();
-  photos(all,240);
+  photos(all,480);
   all.coins=2500;
   for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
   action(all,"wear",{id:1,key:"bow"},clock+1000000);
@@ -962,8 +962,8 @@ function searchOptions() {return {room:0,age:"",sex:"",query:"",genes:variants.m
 test("AND across loci and OR within a locus",()=>{
   const s=bigCafe(),f=searchOptions();
   f.sex="female";f.age="adult";f.genes[0]=["Bb","bb"];f.genes[1]=["dd"];
-  s.cats[3].g=genes("Bb dd aa Ll Ss Oo Pp");
-  s.cats[5].g=genes("bb dd aa Ll Ss Oo Pp");
+  s.cats[3].g=genes("Bb dd aa Ll Ss Oo Pp Cc");
+  s.cats[5].g=genes("bb dd aa Ll Ss Oo Pp Cc");
   equal(filterCats(s,f,clock).map(c=>c.id),[4,6]);
   f.genes=variants.map(()=>[]);
   equal(filterCats(s,f,clock).length,75);
@@ -1358,7 +1358,7 @@ test("Guest milestones and a full postcard rail earn their new achievements",()=
 });
 test("The last achievement completes the medal and survives reload",()=>{
   const s=fresh();
-  photos(s,240);
+  photos(s,480);
   // Previously earned goals remain earned even if their live criteria no longer hold.
   for(let i=0;i<achievements.length-1;i++) s.awards[awardId(i)]=clock;
   equal(awardCount(s),achievements.length-1);
