@@ -11,7 +11,7 @@ function equal(actual,expected) {
   expect(JSON.stringify(actual)===JSON.stringify(expected),JSON.stringify(actual)+" ≠ "+JSON.stringify(expected));
 }
 function fresh() { return newGame(clock,77); }
-function action(s,type,options={},now=clock,random=()=>.75,sex=()=>.25) {
+function action(s,type,options={},now=clock,random=()=>.75,sex=()=>.75) {
   return act(s,{type,...options},now,random,sex);
 }
 function purchaseCat(s,key,sex="male") { return action(s,"buy",{key,sex}); }
@@ -142,7 +142,7 @@ test("Five base lines and unique names",()=>{
     const preview=shopGenes(s,key);
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
-    equal(cat.g,preview);
+    equal(cat.g,sex==="male"?[...preview.slice(0,5),(preview[5].includes("O")?"O":"o")+"-",...preview.slice(6)]:preview);
     equal(cat.g.slice(2,6),bases[key].slice(2,6));
     equal(cat.g[0],bases[key][0]);
     expect(variants[6].includes(cat.g[6]));
@@ -1526,7 +1526,33 @@ test("Guests can request colorpoint and non-colorpoint coats",()=>{
   expect(fields.filter(id=>parts(id)[5]===1).every(id=>wishMatches(id,"Colorpoint")));
   expect(fields.filter(id=>parts(id)[5]===0).every(id=>wishMatches(id,"Non-colorpoint")));
 });
-function runTests() {
+
+test("O is X-linked: males have one allele and daughters receive paternal O",()=>{
+  const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const dad=genes("Bb Dd Aa Ll Ss O- Pp Cc");
+  const sonO=inherit(mom,dad,"female","male","male",picks("00000000"));
+  const sono=inherit(mom,dad,"female","male","male",picks("10000000"));
+  equal(sonO[5],"O-");
+  equal(sono[5],"o-");
+  const daughterO=inherit(mom,dad,"female","male","female",()=>0);
+  equal(daughterO[5],"OO");
+  const daughterT=inherit(mom,dad,"female","male","female",()=>.75);
+  equal(daughterT[5],"Oo");
+  expect(validGenes(sonO,"male") && !validGenes(sonO,"female"));
+  expect(validGenes(daughterO,"female") && !validGenes(daughterO,"male"));
+  equal(parts(field(sonO,"male"))[0],4);
+  equal(parts(field(sono,"male"))[0],0);
+  equal(parts(field(daughterT,"female"))[0],6);
+});
+test("Male orange and non-orange phenotypes never become tortoiseshell",()=>{
+  const orange=genes("bb DD aa Ll ss O- Pp Cc");
+  const nonorange=genes("bb DD aa Ll ss o- Pp Cc");
+  equal(parts(field(orange,"male"))[0],4);
+  equal(parts(field(nonorange,"male"))[0],1);
+  equal(odds(orange,orange,"male","male").reduce((a,b)=>a+b),ways);
+  expect(odds(orange,orange,"male","male").every((n,id)=>!n || parts(id)[0]!==6 && parts(id)[0]!==7 && parts(id)[0]!==8 && parts(id)[0]!==9));
+});
+\nfunction runTests() {
   return testCases.map(({name,run})=>{
     try { run(); return {name,ok:true}; }
     catch(error) { return {name,ok:false,error:error.message}; }
