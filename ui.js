@@ -558,7 +558,7 @@ function shop() {
   }
   const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
-    <p>Select a cat’s genes for details. Green tiles show mixed pairs. Each purchase rotates the offers. Breed for dilution (dd), spotted tabby (pp), colorpoint (cc) or a white blaze (SS).</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    <p>Select a cat’s genes for details. Green tiles show mixed pairs. Each purchase rotates the offers. Breed for long hair (ll), dilution (dd), spotted tabby (pp), colorpoint (cc) or a white blaze (SS).</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
     ${product("tray")}${regularUpgrades.map(product).join("")}${product("coffee1")}${product("coffee2")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);

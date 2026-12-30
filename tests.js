@@ -109,13 +109,15 @@ test("Shop text distinguishes visible traits, hidden patterns and carrier genes"
     equal(coatDescription(id,true).endsWith("No colorpoint"),id<baseFieldCount);
   }
 });
-test("Each shop line rotates all 144 legal combinations with fixed orange",()=>{
+test("Each shop line rotates all 288 legal combinations with fixed orange",()=>{
   for(const [key,line] of Object.entries(shopLines)) {
-    equal(line.length,144);
-    equal(new Set(line.map(g=>g.join(" "))).size,144);
+    equal(line.length,288);
+    equal(new Set(line.map(g=>g.join(" "))).size,288);
     for(const g of line) {
       expect(validGenes(g,"female"));
-      equal([g[3],g[5]],["Ll",bases[key][5]]);
+      equal(g[5],bases[key][5]);
+      expect(["LL","Ll"].includes(g[3]));
+      equal(geneDetails(g)[3].includes("carries long hair"),g[3]==="Ll");
       expect(g[4]!=="SS" && g[1]!=="dd" && g[6]!=="pp" && g[7]!=="cc");
     }
   }
@@ -167,8 +169,9 @@ test("An earlier blue spotted Mist survives a preview reload and album repurchas
   equal(loaded.cats.at(-1).g,[...mist.g.slice(0,5),"oo",...mist.g.slice(6)]);
 });
 test("Every shop rotation can lead to all 480 coats",()=>{
-  for(let seed=0;seed<144;seed++) {
+  for(let seed=0;seed<288;seed++) {
     const s=newGame(clock,seed);
+    equal([...new Set(Object.keys(bases).map(key=>shopGenes(s,key)[3]))].sort(),["LL","Ll"]);
     purchaseCat(s,"Saffron","male");
     purchaseCat(s,"Mist","female");
     const [dad,mom]=s.cats.slice(2);
