@@ -415,7 +415,7 @@ function breeding() {
     const c=byId(s,id);
     return `<div class="parent"><select data-parent="${i}" aria-label="${i===0?"Male parent":"Female parent"}"><option value="">Choose a ${i===0?"male":"female"} cat</option>
       ${grown.filter(p=>p.sex===(i===0?"male":"female")).map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
-      ${c?portrait(c,true)+sex(c)+" · "+ageTag(c)+geneRow(c)+status(c):""}</div>`;
+      ${c?portrait(c,true)+sex(c)+" · "+ageTag(c)+" · "+description(field(c.g,c.sex))+(parts(field(c.g,c.sex))[5]?"":" · No colorpoint")+geneRow(c)+status(c):""}</div>`;
   }).join("");
   let forecast="";
   if(s.hints && valid) {
