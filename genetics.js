@@ -38,8 +38,8 @@ function description(id) {
 function field(g,sex) {
   const dilute=Number(g[1]==="dd");
   const base=Number(g[0]==="bb")+2*dilute;
-  const orange=g[5]==="O-" || g[5]==="OO";
-  const tortie=g[5]==="Oo";
+  const orange=sex==="male"?g[5][0]==="O":g[5]==="O-" || g[5]==="OO";
+  const tortie=sex!=="male" && g[5]==="Oo";
   const color=orange?4+dilute:tortie?6+base:base;
   const coat=g[2]==="aa"?0:1+variants[6].indexOf(g[6]);
   return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4])+baseFieldCount*Number(g[7]==="cc");
