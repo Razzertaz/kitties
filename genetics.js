@@ -2,11 +2,11 @@
 
 const genes = g => g.split(" ");
 const bases = {
-  Miso: genes("BB DD aa Ll ss oo PP"),
-  Cinnamon: genes("bb DD AA Ll Ss oo PP"),
-  Truffle: genes("bb DD aa Ll ss oo PP"),
-  Mist: genes("BB dd AA Ll Ss oo PP"),
-  Saffron: genes("bb DD aa Ll ss OO PP")
+  Miso: genes("BB DD aa Ll ss oo Pp"),
+  Cinnamon: genes("bb DD AA Ll Ss oo Pp"),
+  Truffle: genes("bb DD aa Ll ss oo Pp"),
+  Mist: genes("BB dd AA Ll Ss oo Pp"),
+  Saffron: genes("bb DD aa Ll ss OO Pp")
 };
 const traits = [
   ["Black","Chocolate","Blue","Lilac","Red","Cream","Black & Red","Chocolate & Red","Blue & Cream","Lilac & Cream"],
