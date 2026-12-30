@@ -13,7 +13,7 @@ const traits = [
   ["Solid","Tabby"], ["Striped","Marbled","Spotted"], ["Short hair","Long hair"], ["No white","Socks","Blaze"]
 ];
 const loci = "BDALSOP";
-const geneNames = ["Coat Color","Dilution","Agouti","P Pattern","Coat Length","White Markings","Orange"];
+const geneNames = ["Coat Color","Dilution","Agouti","Coat Length","White Markings","Orange","P Pattern"];
 const variants = [...loci].map(u=>[u+u,u+u.toLowerCase(),u.toLowerCase().repeat(2)]);
 const validGenes = g => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>variants[i].includes(pair));
 const ways = 4**loci.length;
