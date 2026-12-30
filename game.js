@@ -73,7 +73,7 @@ const achievements=[
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
   ["Room to Grow","Buy the brush, tray, bench, and basket."],["Picture Perfect","Dress a cat with a decoration on display."],
-  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,120][i]+" photos."]),
+  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,360][i]+" photos."]),
   ...extraAchievements.map(([name,desc])=>[name,desc])
 ];
 const awardId=i=>String(i+1).padStart(2,"0");
