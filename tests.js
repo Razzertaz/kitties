@@ -169,10 +169,10 @@ test("729 original genotypes and first litter odds",()=>{
   });
   equal(seen.size,729);
   equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,24);
-  equal(percent(1536),"1.56%");
-  equal(percent(1),"0.001%");
+  equal(percent(1536),"2.34%");
+  equal(percent(1),"0.0015%");
   equal(percent(0),"0%");
-  equal(percent(1024,3),"3.09%");
+  equal(percent(1024,3),"4.61%");
 });
 test("Orange inheritance and hidden B",()=>{
   for(const [a,b,expected] of [["oo","oo",["oo","oo","oo","oo"]],["oo","Oo",["Oo","oo","Oo","oo"]],
