@@ -368,7 +368,7 @@ const jobs=[
   ["Pastry chef",["The kitchen has a new visitor.","We baked a tray of little pies.","Our pastry shop is open at last."]],
   ["Librarian",["A new reader claimed the window seat.","We sorted the shelves together.","Our reading room is full of friends."]]
 ];
-const firstWishes=["Tabby","Solid",...traits[2],"Short hair","Long hair","No white markings","White socks","White blaze"];
+const firstWishes=["Tabby","Solid",...traits[2],"Colorpoint","Non-colorpoint","Short hair","Long hair","No white markings","White socks","White blaze"];
 const colorWishes=[...traits[0],"Any tortoiseshell mix"];
 const extraWishes=["with socks","with a blaze","with long hair","with short hair","without white"];
 const firstNames="Alice June Rose Alex Molly Sam Willa Jack Fern Robin Emma Max Lee Ivy Grace Drew Harper Nora Finn Oakley Poppy".split(" ");
@@ -392,7 +392,7 @@ function makeGuest(s,id) {
 }
 function wishMatches(id,wish) {
   const [col,agouti,pPattern,length,white,colorpoint]=parts(id);
-  const tests={"Tabby":agouti===1,"Solid":!agouti,"Striped":pPattern===0,"Marbled":pPattern===1,"Spotted":pPattern===2,"Short hair":!length,"Long hair":!!length,
+  const tests={"Tabby":agouti===1,"Solid":!agouti,"Striped":agouti===1 && !colorpoint && pPattern===0,"Marbled":agouti===1 && !colorpoint && pPattern===1,"Spotted":agouti===1 && !colorpoint && pPattern===2,"Short hair":!length,"Long hair":!!length,
     "No white markings":!white,"White socks":white===1,"White blaze":white===2,"Colorpoint":!!colorpoint,"Non-colorpoint":!colorpoint,
     "Tabby with socks":!!agouti && white===1,"Long-haired tabby":!!agouti && !!length,
     "Torbie":col>=6 && !!agouti && white!==2,"with socks":white===1,"with a blaze":white===2,
