@@ -63,7 +63,7 @@ function cat(id,accessory="",shadow=true) {
   if(striped) body+=pattern("M37 124L48 132M31 141L44 146M125 124L114 132M131 141L118 146");
   if(marbled) body+=path("M43 116C60 128 39 130 35 141C31 154 47 157 45 144M119 116C102 128 123 130 127 141C131 154 115 157 117 144","none",mark,6);
   if(spotted) body+=repeat(6,i=>oval([41,35,42,121,127,120][i],[124,138,150][i%3],5,6,mark));
-  for(const x of [38,124]) body+=oval(x,171,19,11,white?cream:coat,'stroke="#36283a" stroke-width="3"');
+  for(const x of [38,124]) body+=oval(x,171,19,11,white?cream:colorpoint?point:coat,'stroke="#36283a" stroke-width="3"');
   for(const x of [62,100]) {
     body+=`<g class="foot">`+path(`M${x-12} 137V165Q${x-22} 184 ${x} 184Q${x+22} 184 ${x+12} 165V137`,colorpoint?point:coat,ink,3)+
       (white?path(`M${x-10} 154Q${x} 158 ${x+10} 154V166Q${x+19} 182 ${x} 182Q${x-19} 182 ${x-10} 166Z`,cream):"")+
@@ -365,7 +365,7 @@ function sleepingCat(id,wear="") {
   if(striped) body+=path("M92 154L88 175M112 160L110 179M135 161L137 178M158 151L166 168","none",mark,5);
   if(marbled) body+=path("M101 158Q110 166 104 177M139 160Q152 166 148 174","none",mark,7);
   if(spotted) body+=oval(95,167,6,6,mark)+oval(120,172,6,5,mark)+oval(148,166,6,6,mark)+oval(168,151,5,6,mark);
-  body+=oval(52,169,32,13,white?cream:coat,'stroke="#36283a" stroke-width="3"');
+  body+=oval(52,169,32,13,white?cream:colorpoint?point:coat,'stroke="#36283a" stroke-width="3"');
   body+=path(long?"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112L115 135L106 134L112 145L101 144Q83 172 37 159L16 148L8 151L12 139L5 137Z":"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",colorpoint?point:coat,ink,3);
   body+=path("M22 104L22 86L36 97ZM98 104L99 86L85 97Z",colorpoint?point:"#f09e95");
   if(patch) body+=path("M22 114Q39 96 48 111Q43 128 31 139L19 132ZM71 94Q91 95 101 117L84 112Z",patch);
