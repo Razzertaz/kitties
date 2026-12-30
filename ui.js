@@ -400,9 +400,6 @@ function help() {
         <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
         <tr><td>Pp</td><td>Marbled</td></tr>
         <tr><td>pp</td><td>Spotted</td></tr>
-        <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
-        <tr><td>Pp</td><td>Marbled</td></tr>
-        <tr><td>pp</td><td>Spotted</td></tr>
         <tr><th scope="rowgroup" rowspan="2">L · Coat Length</th><td>LL / Ll</td><td>Short hair</td></tr>
         <tr><td>ll</td><td>Long hair</td></tr>
         <tr><th scope="rowgroup" rowspan="3">S · White Markings</th><td>SS</td><td>White blaze, chest and paws</td></tr>
@@ -411,6 +408,9 @@ function help() {
         <tr><th scope="rowgroup" rowspan="3">O · Orange</th><td>OO</td><td>Red or cream; hides the base color</td></tr>
         <tr><td>Oo</td><td>Base color and red or cream patches</td></tr>
         <tr><td>oo</td><td>Base color only</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
+        <tr><td>Pp</td><td>Marbled</td></tr>
+        <tr><td>pp</td><td>Spotted</td></tr>
       </tbody>
     </table>
     <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. S and O are exceptions: their mixed pairs have distinct visible traits. This is the game's simplified genetics model.</p>
