@@ -239,10 +239,16 @@ function validCat(c,s,now) {
   if(c.handFed!==undefined && (c.handFed!==true || c.origin!=="born" || !c.food && !adult(c,now))) return false;
   if(c.locked!==undefined && typeof c.locked!=="boolean") return false;
   if(c.depth!==undefined && !natural(c.depth)) return false;
-  if(c.origin==="album") return !c.parents.length && sameGenes(c.g,s.album[field(c.g)].g);
+  if(c.origin==="album") {
+    const photo=s.album[field(c.g)]?.g;
+    const normalized=photo && c.sex==="male" && !["O-","o-"].includes(photo[5])?
+      [...photo.slice(0,5),(photo[5].includes("O")?"O":"o")+"-",...photo.slice(6)]:photo;
+    return !c.parents.length && !!normalized && sameGenes(c.g,normalized);
+  }
   if(c.origin!=="born") {
     if(!Object.hasOwn(bases,c.origin) || c.parents.length) return false;
-    if(shopLines[c.origin].some(g=>sameGenes(c.g,g))) return true;
+    if(shopLines[c.origin].some(g=>sameGenes(c.g,c.sex==="male"?
+      [...g.slice(0,5),(g[5].includes("O")?"O":"o")+"-",...g.slice(6)]:g))) return true;
     // Earlier v3 previews sold blue Mist and allowed pp on every line.
     return c.g[7]==="Cc" && c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
   }
@@ -289,7 +295,12 @@ function decode(raw,now=Date.now()) {
     if((data.version===4 || data.version===5) && data.targetSticky===undefined) data.targetSticky=false;
     if(data.version===4) {
       const normalize=(entry,sex)=>{if(entry?.g?.length===8 && sex==="male" && !["O-","o-"].includes(entry.g[5])) entry.g[5]=(entry.g[5].includes("O")?"O":"o")+"-";};
-      for(const cat of data.cats) { normalize(cat,cat.sex); for(const parent of cat.parents||[]) normalize(parent,parent.sex); }
+      for(const cat of data.cats) {
+        normalize(cat,cat.sex);
+        for(const parent of cat.parents||[]) normalize(parent,parent.sex);
+        const id=field(cat.g);
+        if(!data.album[id]) data.album[id]={name:cat.name,g:[...cat.g],at:data.start,depth:cat.depth??1};
+      }
       data.version=5;
     }
     return validGame(data,now)?data:null;
