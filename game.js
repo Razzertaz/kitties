@@ -3,8 +3,8 @@
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
 const saveSuffix=previewPath?":"+previewPath[1]:"";
 // Keep the schema version isolated in previews; V3 saves migrate to V4.
-const cafeSaveKey="kitties.v4"+saveSuffix;
-const legacyKey="kitties.v3"+saveSuffix;
+const cafeSaveKey="kitties.v5"+saveSuffix;
+const legacyKeys=["kitties.v4"+saveSuffix,"kitties.v3"+saveSuffix];
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const roomSize=15, restMs=20000, growthMs=60000, feedBoostMs=30000;
@@ -142,7 +142,9 @@ function register(s,c,now) {
   return true;
 }
 function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
-  const c={id:s.nextId++,name,g:[...g],sex,seat,origin,parents,adultAt:now+(parents.length?growthMs:0),
+  const genes=[...g];
+  if(sex==="male" && !["O-","o-"].includes(genes[5])) genes[5]=(genes[5].includes("O")?"O":"o")+"-";
+  const c={id:s.nextId++,name,g:genes,sex,seat,origin,parents,adultAt:now+(parents.length?growthMs:0),
     restUntil:0,food:false,love:false,wear:""};
   s.cats.push(c);
   return c;
@@ -159,7 +161,7 @@ function addBase(s,base,sex,now,shop=true) {
   return c;
 }
 function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
-  const s={version:4,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
+  const s={version:5,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
@@ -201,7 +203,9 @@ function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
   mother(a,b).restUntil=now+restMs;
   for(const seat of seats) {
     const parents=[a,b].map(p=>({id:p.id,g:[...p.g],sex:p.sex}));
-    const cat=addCat(s,nextName(s),inherit(a.g,b.g,random),sexRandom()<.5?"male":"female",seat,"born",now,parents);
+    const sex=sexRandom()<.5?"male":"female";
+    const genes=inherit(a.g,b.g,a.sex,b.sex,sex,random);
+    const cat=addCat(s,nextName(s),genes,sex,seat,"born",now,parents);
     cat.depth=1+Math.max(breedingDepth(a),breedingDepth(b));
     s.born++;
     babies.push({cat,fresh:register(s,cat,now)});
@@ -226,7 +230,7 @@ function adoptionError(s,c,now,guest=null,step=null) {
 const validList=(list,allowed)=>Array.isArray(list) && list.length===new Set(list).size && list.every(k=>allowed.includes(k));
 const validName=n=>typeof n==="string" && n.trim().length>0 && n.length<=100;
 function validCat(c,s,now) {
-  if(!c || !natural(c.id) || !c.id || c.id>=s.nextId || !validName(c.name) || !validGenes(c.g) ||
+  if(!c || !natural(c.id) || !c.id || c.id>=s.nextId || !validName(c.name) || !validGenes(c.g,c.sex) ||
     !Object.hasOwn(sexNames,c.sex) || !natural(c.seat) || c.seat>=capacity(s) ||
     !time(c.adultAt) || !natural(c.restUntil) || c.restUntil>now+restMs || c.restUntil>0 && (c.sex!=="female" || !adult(c,now)) ||
     typeof c.food!=="boolean" || typeof c.love!=="boolean" ||
@@ -242,10 +246,13 @@ function validCat(c,s,now) {
     // Earlier v3 previews sold blue Mist and allowed pp on every line.
     return c.g[7]==="Cc" && c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
   }
-  if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g) && Object.hasOwn(sexNames,p.sex)) ||
+  if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g,p.sex) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
   const [a,b]=c.parents;
-  return c.g.every((pair,i)=>[...a.g[i]].some(x=>[...b.g[i]].some(y=>combine(x,y)===pair))) &&
+  return c.g.every((pair,i)=>i===5?
+    (c.sex==="male"?[...mother(a,b).g[5]].some(x=>pair===x+"-"):
+      [...a.g[5]].some(x=>[...b.g[5]].some(y=>combine(x,y)===pair))):
+    [...a.g[i]].some(x=>[...b.g[i]].some(y=>combine(x,y)===pair))) &&
     c.parents.every(p=>!byId(s,p.id) || sameGenes(byId(s,p.id).g,p.g) && byId(s,p.id).sex===p.sex);
 }
 function decode(raw,now=Date.now()) {
@@ -271,7 +278,7 @@ function decode(raw,now=Date.now()) {
       data.version=4;
     }
     // Preserve each room and local seat in saves made with ten seats per room.
-    if(data.version===4 && data.roomSize===undefined) {
+    if((data.version===4 || data.version===5) && data.roomSize===undefined) {
       for(const c of data.cats) {
         if(!natural(c.seat) || c.seat>=(data.owned.includes("bench")?data.roomCount*10:6)) return null;
         c.seat=Math.floor(c.seat/10)*roomSize+c.seat%10;
@@ -279,7 +286,12 @@ function decode(raw,now=Date.now()) {
       data.roomSize=roomSize;
     }
     // Older saves only supported goals for missing album entries.
-    if(data.version===4 && data.targetSticky===undefined) data.targetSticky=false;
+    if((data.version===4 || data.version===5) && data.targetSticky===undefined) data.targetSticky=false;
+    if(data.version===4) {
+      const normalize=(entry,sex)=>{if(entry?.g?.length===8 && sex==="male" && !["O-","o-"].includes(entry.g[5])) entry.g[5]=(entry.g[5].includes("O")?"O":"o")+"-";};
+      for(const cat of data.cats) { normalize(cat,cat.sex); for(const parent of cat.parents||[]) normalize(parent,parent.sex); }
+      data.version=5;
+    }
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
@@ -287,8 +299,9 @@ function loadGame(storage,now=Date.now()) {
   const fresh=newGame(now);
   try {
     let raw=storage.getItem(cafeSaveKey);
+    const legacyKey=legacyKeys.find(key=>storage.getItem(key)!==null);
     const fromLegacy=raw===null;
-    if(fromLegacy) raw=storage.getItem(legacyKey);
+    if(fromLegacy && legacyKey) raw=storage.getItem(legacyKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
     if(!state) return {state:fresh,damaged:raw};
@@ -296,7 +309,7 @@ function loadGame(storage,now=Date.now()) {
     const changed=backfillAchievements(state,now).length>0 || fromLegacy;
     if(changed) {
       const blocked=!saveGame(storage,state);
-      if(!blocked && fromLegacy) { try { storage.removeItem(legacyKey); } catch {} }
+      if(!blocked && fromLegacy && legacyKey) { try { storage.removeItem(legacyKey); } catch {} }
       return {state,blocked};
     }
     return {state};
@@ -351,7 +364,7 @@ const rewards=[18,26,36];
 // Use the actual chance of this visible coat for this pair, including hidden alleles.
 function rarityBonus(c) {
   const [a,b]=c.parents;
-  const {count}=targetCount(a.g,b.g,field(c.g));
+  const {count}=targetCount(a.g,b.g,field(c.g),a.sex,b.sex);
   return Math.round(4*Math.log2(ways/count));
 }
 const guestPay=(c,step)=>rewards[step]+rarityBonus(c);
