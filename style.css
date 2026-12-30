@@ -262,10 +262,23 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .filterRow {display:grid;grid-template-columns:1fr repeat(3,minmax(44px,90px));gap:5px;align-items:center;margin-bottom:6px}
 .filterRow button {padding:5px}
 .genes span.marked {background:#d3edda}
-.bases {grid-template-columns:repeat(5,minmax(0,1fr))}
-.bases .shopGenePairs .genes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
-.bases .shopGenePairs .genes span {display:grid;place-items:center;aspect-ratio:1;padding:0;width:100%;font-size:clamp(13px,2vw,16px)}
-.bases .genes span,.cats .genes span {font-size:12px}
+.bases {grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:1fr}
+.bases .tile>span {text-wrap:balance;color:#685361;margin-bottom:4px}
+.bases .tile>strong {font-size:18px}
+/* Let the description absorb extra space, keeping the controls together. */
+.shopGenePairs {margin-top:auto;width:100%;max-width:176px}
+.bases .tile>button,.bases .tile>select {width:100%;max-width:176px;margin-top:0}
+.bases .tile>select {text-align:center}
+.shopGenePairs .genes {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.bases .genes span {
+  display:grid;place-items:center;min-height:31px;padding:0;border-radius:8px;
+  font:700 15px/1 ui-monospace,monospace;background:#fffaf0;color:var(--plum)
+}
+.bases .genes .mixed,.shopKey {
+  background:#d9efe5;border:1px solid #a9d6c6;color:#16594b
+}
+.shopKey {display:inline-block;border-radius:7px;padding:2px 6px;font:700 14px/1.2 ui-monospace,monospace}
+.cats .genes span {font-size:12px}
 .tile select {max-width:100%;font-size:14px}
 .product>svg {width:90px}
 .product button {max-width:100%}
@@ -370,6 +383,8 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 }
 @media(max-width:760px) {
   .bases {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bases .shopGenePairs .genes span {font-size:14px;min-height:28px}
+  .bases .tile>button {padding-inline:6px;gap:4px}
   .filterRow {font-size:14px;grid-template-columns:minmax(0,1fr) repeat(3,56px)}
   .filterRow button {font-size:13px}
   .links button {font-size:12px;gap:3px;padding:7px 5px}
@@ -380,7 +395,7 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   .care button {font-size:14px;gap:5px}
   .heartSteps svg {width:14px}
   .genes span {font-size:14px}
-  .parent .genes span,.tile .genes span,.bases .genes span,.cats .genes span {font-size:11px}
+  .parent .genes span,.tile .genes span,.cats .genes span {font-size:11px}
   .parent select {font-size:12px}
   #profile .age {font-size:12px}
   .tile select {padding:6px}

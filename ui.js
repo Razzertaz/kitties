@@ -120,7 +120,9 @@ function renderRoomNav() {
 }
 function geneRow(c,highlight=false) {
   return `<div class="genes">${c.g.map((p,i)=>{
-    return `<span class="${highlight && filters.genes[i].includes(p)?"marked":""}" title="${geneNames[i]}">${p}</span>`;
+    const mixed=p===variants[i][1];
+    const cls=highlight && filters.genes[i].includes(p)?"marked":mixed?"mixed":"";
+    return `<span class="${cls}" title="${geneNames[i]}${mixed?" · Mixed pair":""}">${p}</span>`;
   }).join("")}</div>`;
 }
 function petContents(c) {
@@ -547,7 +549,7 @@ function shop() {
   }
   const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
-    <p>Black, chocolate and red cats come with DD or Dd and PP or Pp. Each purchase rotates the pairs. Breed two Dd carriers for a chance at diluted colors or two Pp carriers for spotted tabbies.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    <p>Green tiles show mixed pairs. Breed two <span class="shopKey">Dd</span> carriers for a chance at diluted colors or two <span class="shopKey">Pp</span> carriers for spotted tabbies. D and P rotate after each purchase.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
     ${product("tray")}${regularUpgrades.map(product).join("")}${product("coffee1")}${product("coffee2")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);
