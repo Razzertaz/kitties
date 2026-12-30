@@ -97,7 +97,8 @@ test("Shop text distinguishes visible traits, hidden patterns and carrier genes"
     equal(info.length,loci.length);
     expect(info.every(Boolean));
     equal(carried.includes("dilution"),actual[1]==="Dd");
-    expect(carried.includes("long hair") && carried.includes("colorpoint"));
+    expect(carried.includes("long hair"));
+    equal(carried.includes("colorpoint"),actual[7]==="Cc");
     equal(info[5].includes("daughters only"),sex==="male");
     equal(hidden.some(t=>t.endsWith("pattern")),actual[2]==="aa");
     equal(hidden.includes("chocolate base"),actual[5][0]==="O");
@@ -107,29 +108,31 @@ test("Shop text distinguishes visible traits, hidden patterns and carrier genes"
   expect(!description(field(solid)).includes("Marbled"));
   for(const id of fields) expect(geneDetails(allGenes(id)).every(Boolean));
 });
-test("Shop rotates four carrier combinations without selling diluted or spotted cats",()=>{
+test("Shop rotates all D, P and C genotypes without selling diluted or spotted cats",()=>{
   for(const seed of [0,1,2,3,4294967295]) {
     const s=newGame(clock,seed);
-    s.coins=48;
+    s.coins=144;
+    s.roomCount=2;
     const keys=Object.keys(bases);
     const offers=state=>keys.map(key=>shopGenes(state,key));
-    const initial=offers(s),seen=keys.map(()=>new Set());
-    for(const key of ["Mist","Truffle","Miso","Saffron"]) {
-      const pairs=offers(s).map((g,i)=>{
+    const initial=offers(s),seenC=new Set();
+    for(let i=0;i<12;i++) {
+      const current=offers(s);
+      const pairs=current.map(g=>{
         expect([0,1,4].includes(parts(field(g))[0]));
-        const pair=g[1]+" "+g[6];
-        seen[i].add(pair);
-        return pair;
+        return g[1]+" "+g[6];
       });
       equal([...new Set(pairs)].sort(),["DD PP","DD Pp","Dd PP","Dd Pp"]);
       expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
-      const shown=shopGenes(s,key);
+      equal(new Set(current.map(g=>g[7])).size,1);
+      seenC.add(current[0][7]);
+      const key=keys[i%keys.length],shown=shopGenes(s,key);
       expect(purchaseCat(s,key));
       equal(s.cats.at(-1).g,s.cats.at(-1).sex==="male"?[...shown.slice(0,5),(shown[5].includes("O")?"O":"o")+"-",...shown.slice(6)]:shown);
       equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
+    equal([...seenC].sort(),["CC","Cc","cc"]);
     equal(offers(s),initial);
-    expect(seen.every(line=>line.size===4));
   }
 });
 test("An earlier blue spotted Mist survives a preview reload and album repurchase",()=>{
