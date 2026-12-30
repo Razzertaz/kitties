@@ -83,7 +83,7 @@ function storyCafe(n) {
 }
 function storageFor(raw) {
   const store=new Map([["kitties.v2",raw]]);
-  return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v)};
+  return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
 test("Five base lines and unique names",()=>{
   const s=bigCafe(2);
@@ -388,7 +388,7 @@ test("Fresh V3 storage, corruption and blocked storage",()=>{
     s.coins=17;
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
-    equal(storage.store.get("kitties.v2"),raw);
+    equal(storage.store.get("kitties.v2"),undefined);
     storage.store.set(storageKey,"broken");
     equal(loadGame(storage,clock).damaged,"broken");
   }
