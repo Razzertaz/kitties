@@ -343,7 +343,7 @@ function yarn(color) {
 }
 function sleepingCat(id,wear="") {
   const [col,agouti,patternType,long,white]=parts(id);
-  const striped=!!agouti;
+  const striped=patternType===0;
   const coat=fur[col%6],patch=col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
   let body=oval(95,180,90,9,"#35203238")+
     path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",coat,ink,3.4);
