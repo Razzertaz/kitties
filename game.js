@@ -251,7 +251,7 @@ function validCat(c,s,now) {
     if(shopLines[c.origin].some(g=>sameGenes(c.g,c.sex==="male"?
       [...g.slice(0,5),(g[5].includes("O")?"O":"o")+"-",...g.slice(6)]:g))) return true;
     // Earlier v3 previews sold blue Mist and allowed pp on every line.
-    return c.g[7]==="Cc" && c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
+    return c.g[7]==="Cc" && c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):i===5&&c.sex==="male"?(bases[c.origin][i].includes("O")?"O":"o")+"-":bases[c.origin][i]));
   }
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g,p.sex) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
