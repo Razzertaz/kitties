@@ -8,3 +8,5 @@
 - Run `node run-tests.cjs` after code changes. Add regression tests for changed behavior. Verify browser interactions and visual changes in the PR preview when possible; report any verification not performed.
 - Work on the requested open PR when applicable; otherwise use a separate branch and PR. Do not merge unless requested.
 - Keep obsolete files out of the repository. Git history is the archive.
+- Follow CONTRIBUTING.md and the PR checklist, including license and contributor agreement requirements; do not add unlicensed third-party code or assets. AI agents cannot accept legal terms on behalf of contributors.
+- Treat fork PRs as untrusted: preserve the read-only acceptance job, never expose secrets or privileged tokens to fork code, and do not deploy fork previews on the production origin. Only trusted write collaborators may use same-repository previews.
