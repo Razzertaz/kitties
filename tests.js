@@ -56,6 +56,8 @@ function carriers() {
   const s=fresh();
   purchaseCat(s,"Saffron");
   purchaseCat(s,"Mist","female");
+  s.cats[2].g=genes("bb DD aa Ll Ss O- Pp Cc");
+  s.cats[3].g=genes("BB Dd AA Ll Ss oo PP Cc");
   for(let i=0;i<2;i++) {
     const baby=birthOf(s,3,4,picks("000100010101001"),1,clock+20000*i,()=>i).babies[0].cat;
     const expected=[...full];
