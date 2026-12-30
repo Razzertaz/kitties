@@ -14,7 +14,7 @@ const items={
   brush:["Grooming Brush",44,"Fill all of a cat's hearts with one tap."],
   ball:["Yarn Ball",48,"Tap to start a passing game. Kittens love to pounce!"],
   regulars:["Café Regulars",150,"Seat one guest. Every 10s they pet and feed one cat, starting in this room.",8],
-  regulars2:["Second Guest",250,"Seat two guests. Each cares for a different cat every 10s.",8,"regulars"],
+  regulars2:["Second Guest",250,"Seat two guests. Each cares for a different cat every 60s, or faster with coffee.",8,"regulars"],
   regulars3:["Third Guest",400,"Seat three guests. Each cares for a different cat every 60s, or faster with coffee.",8,"regulars2"],
   coffee1:["Coffee Upgrade I",150,"Serve better coffee. Café guests care for cats every 30 seconds.",0,"regulars"],
   coffee2:["Coffee Upgrade II",300,"Perfect the blend. Café guests care for cats every 10 seconds.",0,"coffee1"],
