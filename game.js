@@ -467,11 +467,12 @@ const matches=(c,wish)=>c.origin==="born" && wishMatches(field(c.g,c.sex),wish);
 const steps=(s,id)=>s.cards.filter(card=>card.guest===id).length;
 const completed=s=>s.cards.filter(c=>c.step===2).length;
 const availableColors=s=>1+[5,15,30].filter(n=>completed(s)>=n).length;
+// Each finished story advances one of the three guest slots. Scan the
+// postcards once instead of counting every previous guest's cards separately.
 function activeGuests(s) {
-  return [0,1,2].map(id=>{
-    while(steps(s,id)===3) id+=3;
-    return id;
-  });
+  const active=[0,1,2];
+  for(const card of s.cards) if(card.step===2) active[card.guest%3]+=3;
+  return active;
 }
 const regularUpgrades=["regulars","regulars2","regulars3"];
 const regularCount=s=>regularUpgrades.filter(key=>s.owned.includes(key)).length;
