@@ -103,7 +103,7 @@ test("Shop rotates four carrier combinations without selling diluted or spotted 
       expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
       const shown=shopGenes(s,key);
       expect(purchaseCat(s,key));
-      equal(s.cats.at(-1).g,sex==="male"?[...shown.slice(0,5),(shown[5].includes("O")?"O":"o")+"-",...shown.slice(6)]:shown);
+      equal(s.cats.at(-1).g,s.cats.at(-1).sex==="male"?[...shown.slice(0,5),(shown[5].includes("O")?"O":"o")+"-",...shown.slice(6)]:shown);
       equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
     equal(offers(s),initial);
@@ -148,7 +148,7 @@ test("Five base lines and unique names",()=>{
     equal(cat.g[0],bases[key][0]);
     expect(variants[6].includes(cat.g[6]));
     equal(cat.sex,sex);
-    equal(cat.g[5]==="OO",key==="Saffron");
+    equal(cat.g[5],sex==="male"?(key==="Saffron"?"O-":"o-"):(key==="Saffron"?"OO":"oo"));
   }
   equal(total(s),7);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
@@ -196,7 +196,7 @@ test("65,536 paths, 6,561 genotypes, 480 pictures",()=>{
   const distribution=odds(full,full);
   equal(distribution.filter(Boolean).length,480);
   equal(distribution.reduce((a,b)=>a+b),ways);
-  equal(traits[0].map((_,i)=>distribution.slice(i*24,i*24+24).reduce((a,b)=>a+b)+distribution.slice(baseFieldCount+i*24,baseFieldCount+i*24+24).reduce((a,b)=>a+b)),[9216,3072,3072,1024,12288,4096,18432,6144,6144,2048]);
+  equal(traits[0].map((_,i)=>distribution.slice(i*24,i*24+24).reduce((a,b)=>a+b)+distribution.slice(baseFieldCount+i*24,baseFieldCount+i*24+24).reduce((a,b)=>a+b)),[18432,6144,6144,2048,36864,12288,9216,3072,3072,1024]);
   for(const a of [full,...Object.values(bases)]) for(const b of [full,...Object.values(bases)]) {
     for(const id of fields) {
       const result=targetCount(a,b,id);
@@ -1039,7 +1039,7 @@ test("AND across loci and OR within a locus",()=>{
 test("Hidden B alleles with hints off",()=>{
   const s=fresh(),f=searchOptions();
   s.hints=false;
-  purchaseCat(s,"Saffron");purchaseCat(s,"Saffron");
+  purchaseCat(s,"Saffron","female");purchaseCat(s,"Saffron","female");
   s.cats[2].g[0]="BB";
   s.cats[2].g[6]=s.cats[3].g[6];
   equal(field(s.cats[2].g),field(s.cats[3].g));
