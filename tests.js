@@ -62,6 +62,9 @@ function carriers() {
   const sirePhoto=field(s.cats[2].g,s.cats[2].sex);
   s.album[sirePhoto]={name:s.cats[2].name,g:[...s.cats[2].g],at:clock,depth:1};
   s.cats[3].g=genes("BB Dd AA Ll Ss oo PP Cc");
+  s.cats[3].origin="album";
+  const damPhoto=field(s.cats[3].g,s.cats[3].sex);
+  s.album[damPhoto]={name:s.cats[3].name,g:[...s.cats[3].g],at:clock,depth:0};
   for(let i=0;i<2;i++) {
     const baby=birthOf(s,3,4,picks("000100010101001"),1,clock+20000*i,()=>i).babies[0].cat;
     const expected=[...full];
@@ -614,7 +617,7 @@ test("One victory at 480 through repeated breeding",()=>{
   all.coins=2500;
   for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
   action(all,"wear",{id:1,key:"bow"},clock+1000000);
-  const result=birthOf(all,5,6,picks("0000000000000000"+"1111111111111111"+"0000000000000000"),3,clock+1000000);
+  const result=birthOf(all,5,6,picks("000000000000000"+"111111111111111"+"000000000000000"),3,clock+1000000);
   expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6),`litter awards: ${result.awards}`);
   for(const baby of result.babies) moveHome(all,baby.cat.id,null,clock+1000000);
   for(let i=0;i<9;i++) fulfill(all,i%3,clock+1020000+i*20000);
@@ -1194,7 +1197,7 @@ test("Guest payments reward rare coats even after parents leave",()=>{
   const rareSex=()=>parts(rareId)[0]===4 || parts(rareId)[0]===5?0:.75;
   const common=birthOf(s,5,6,drawFor(commonId),1,now,commonSex).babies[0].cat;
   const rare=birthOf(s,5,6,drawFor(rareId),1,now+20000,rareSex).babies[0].cat;
-  expect(guestPay(rare,0)>guestPay(common,0));
+  expect(guestPay(rare,0)>guestPay(common,0),JSON.stringify({commonId,rareId,common:guestPay(common,0),rare:guestPay(rare,0),commonG:common.g,rareG:rare.g,commonParents:common.parents,rareParents:rare.parents}));
   const pay=guestPay(rare,0);
   expect(moveHome(s,5,null,now+20000));
   const before=s.coins;
