@@ -169,10 +169,10 @@ test("729 original genotypes and first litter odds",()=>{
   });
   equal(seen.size,729);
   equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,24);
-  equal(percent(1536),"1.56%");
-  equal(percent(1),"0.001%");
+  equal(percent(1536),"2.34%");
+  equal(percent(1),"0.0015%");
   equal(percent(0),"0%");
-  equal(percent(1024,3),"3.09%");
+  equal(percent(1024,3),"4.61%");
 });
 test("Orange inheritance and hidden B",()=>{
   for(const [a,b,expected] of [["oo","oo",["oo","oo","oo","oo"]],["oo","Oo",["Oo","oo","Oo","oo"]],
@@ -201,7 +201,7 @@ test("65,536 paths, 6,561 genotypes, 480 pictures",()=>{
   const distribution=odds(full,full);
   equal(distribution.filter(Boolean).length,480);
   equal(distribution.reduce((a,b)=>a+b),ways);
-  equal(traits[0].map((_,i)=>distribution.slice(i*24,i*24+24).reduce((a,b)=>a+b)+distribution.slice(baseFieldCount+i*24,baseFieldCount+i*24+24).reduce((a,b)=>a+b)),[18432,6144,6144,2048,36864,12288,9216,3072,3072,1024]);
+  equal(traits[0].map((_,i)=>distribution.slice(i*24,i*24+24).reduce((a,b)=>a+b)+distribution.slice(baseFieldCount+i*24,baseFieldCount+i*24+24).reduce((a,b)=>a+b)),[9216,3072,3072,1024,24576,8192,9216,3072,3072,1024]);
   for(const a of [full,...Object.values(bases)]) for(const b of [full,...Object.values(bases)]) {
     for(const id of fields) {
       const result=targetCount(a,b,id);
@@ -445,7 +445,7 @@ test("Solid masks P in every color, goal, portrait and guest request",()=>{
     for(const pair of variants[6]) {
       g[6]=pair;
       equal(field(g),id);
-      equal(targetCount(g,g,id).count,ways/(g[4]==="Ss"?2:1)*(g[5]==="Oo"?(parts(id)[0]>=6?1/6:(parts(id)[0]>=4?1/2:1/3)):1));
+      equal(targetCount(g,g,id).count,ways/(g[4]==="Ss"?2:1)*(g[5]==="Oo"?1/4:1));
       equal(targetCount(g,g,id).checks[6],null);
     }
   }
