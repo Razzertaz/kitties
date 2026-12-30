@@ -69,7 +69,7 @@ const extraAchievements=[
 const achievements=[
   ["Four Little Paws","Welcome a kitten."],["Gentle Hands","Fill 10 bowls and 10 hearts."],
   ["The First Five","Collect all five base coats."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
-  ["Hidden Color","Breed a dd kitten from two Dd parents."],["Six of a Kind","Breed a Bb Dd Aa Ll Ss Oo kitten."],
+  ["Hidden Color","Breed a dd kitten from two Dd parents."],["Seven of a Kind","Breed a Bb Dd Aa Ll Ss Oo Pp kitten."],
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
   ["Room to Grow","Buy the brush, tray, bench, and basket."],["Picture Perfect","Dress a cat with a decoration on display."],
@@ -329,7 +329,7 @@ const jobs=[
   ["Pastry chef",["The kitchen has a new visitor.","We baked a tray of little pies.","Our pastry shop is open at last."]],
   ["Librarian",["A new reader claimed the window seat.","We sorted the shelves together.","Our reading room is full of friends."]]
 ];
-const firstWishes=["Tabby","Solid","Short hair","Long hair","No white markings","White socks","White blaze"];
+const firstWishes=["Tabby","Solid",...traits[2],"Short hair","Long hair","No white markings","White socks","White blaze"];
 const colorWishes=[...traits[0],"Any tortoiseshell mix"];
 const extraWishes=["with socks","with a blaze","with long hair","with short hair","without white"];
 const firstNames="Alice June Rose Alex Molly Sam Willa Jack Fern Robin Emma Max Lee Ivy Grace Drew Harper Nora Finn Oakley Poppy".split(" ");
