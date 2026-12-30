@@ -64,6 +64,7 @@ function cat(id,accessory="",shadow=true) {
   body+=outline(face)+path("M34 42Q31 25 36 17L53 33ZM128 42Q131 25 126 17L109 33Z","#eb9d92",ink,2);
   if(patch) body+=path("M36 55Q51 56 41 72Q41 81 53 89Q47 103 34 93Q23 77 36 55ZM90 31Q111 31 124 48Q134 58 124 66Q109 49 97 52Q92 45 90 31Z",patch);
   if(striped) body+=path("M59 33L73 56L69 30ZM75 28L81 54L87 28ZM93 30L89 56L103 33ZM28 65L46 72L27 74ZM134 65L116 72L135 74ZM33 85L50 83L38 94ZM129 85L112 83L124 94Z",mark);
+  if(agouti) body+=path("M67 43Q81 50 95 43M72 50Q81 56 90 50","none",mark,2);
   if(white===2) body+=path("M77 36L85 36L89 69Q112 90 98 103Q81 113 64 103Q50 90 73 69Z",cream);
   for(const x of [56,106]) {
     body+=oval(x,65,10,12,ink,'class="eye"')+oval(x,68,7,7,color%2===1?"#8bd3b9":"#ffce77",'class="eye"')+
@@ -350,6 +351,7 @@ function sleepingCat(id,wear="") {
   if(striped) body+=path("M89 82L100 105M110 78L121 102M135 86L146 115M157 104L170 131","none",mark,6);
   if(patternType===1) body+=path("M82 88Q104 99 91 119T105 151M112 87Q133 104 119 122T137 151M54 91Q36 109 52 128T42 151","none",mark,5);
   if(patternType===2) body+=repeat(7,i=>oval([46,70,94,119,145,62,132][i],[112,132,105,143,125,155,162][i],5,7,mark));
+  if(agouti) body+=path("M82 101Q96 110 110 101M86 109Q96 116 106 109","none",mark,2);
   body+=path(long?"M180 144L185 156L179 155L179 166Q147 195 78 177L81 169L73 167Q75 138 104 146Q145 160 166 122Z":"M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",coat,ink,3);
   if(patch) body+=path("M122 162Q146 163 163 145L168 170Q151 178 120 179Z",patch);
   if(striped) body+=path("M92 154L88 175M112 160L110 179M135 161L137 178M158 151L166 168","none",mark,5);
