@@ -58,7 +58,7 @@ function carriers() {
   purchaseCat(s,"Mist","female");
   for(let i=0;i<2;i++) {
     const baby=birthOf(s,3,4,picks("0010010110000101"),1,clock+20000*i,()=>i).babies[0].cat;
-    equal(baby.g,full);
+    equal(baby.g,baby.sex==="male"?[...full.slice(0,5),"O-",...full.slice(6)]:full);
   }
   return s;
 }
@@ -223,7 +223,7 @@ test("Sex, age, identity and pair selection",()=>{
 test("Last adult of each sex and empty wallet",()=>{
   const s=fresh();
   s.coins=0;
-  const c=birthOf(s).babies[0].cat;
+  const c=birthOf(s,1,2,()=>.75,1,clock,()=>.25).babies[0].cat;
   for(const id of [1,2]) for(const guest of [null,0,1,2]) unchanged(s,()=>moveHome(s,id,guest));
   expect(moveHome(s,1,null,clock+60000));
   equal(s.coins,10);
@@ -437,7 +437,7 @@ test("Solid masks P in every color, goal, portrait and guest request",()=>{
     for(const pair of variants[6]) {
       g[6]=pair;
       equal(field(g),id);
-      equal(targetCount(g,g,id).count,ways/(g[4]==="Ss"?2:1)/(g[5]==="Oo"?2:1));
+      equal(targetCount(g,g,id).count,ways/(g[4]==="Ss"?2:1)*(g[5]==="Oo"?(parts(id)[0]>=6?1/6:(parts(id)[0]>=4?1/2:1/3)):1));
       equal(targetCount(g,g,id).checks[6],null);
     }
   }
