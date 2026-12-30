@@ -137,7 +137,7 @@ function albumOffer(s,id) {
   return {cost,depth,reason:!free(s)?fullMessage:s.coins<cost?"Not enough coins":""};
 }
 function register(s,c,now) {
-  const id=field(c.g);
+  const id=field(c.g,c.sex);
   if(s.album[id]) return false;
   s.album[id]={name:c.name,g:[...c.g],at:now,depth:breedingDepth(c)};
   return true;
@@ -237,12 +237,12 @@ function validCat(c,s,now) {
     !time(c.adultAt) || !natural(c.restUntil) || c.restUntil>now+restMs || c.restUntil>0 && (c.sex!=="female" || !adult(c,now)) ||
     typeof c.food!=="boolean" || typeof c.love!=="boolean" ||
     c.wear!=="" && !(accessories.includes(c.wear) && s.owned.includes(c.wear)) ||
-    !Array.isArray(c.parents) || !s.album[field(c.g)]) return false;
+    !Array.isArray(c.parents) || !s.album[field(c.g,c.sex)]) return false;
   if(c.handFed!==undefined && (c.handFed!==true || c.origin!=="born" || !c.food && !adult(c,now))) return false;
   if(c.locked!==undefined && typeof c.locked!=="boolean") return false;
   if(c.depth!==undefined && !natural(c.depth)) return false;
   if(c.origin==="album") {
-    const photo=s.album[field(c.g)]?.g;
+    const photo=s.album[field(c.g,c.sex)]?.g;
     const normalized=photo?(c.sex==="male" && !["O-","o-"].includes(photo[5])?
       [...photo.slice(0,5),(photo[5].includes("O")?"O":"o")+"-",...photo.slice(6)]:
       c.sex==="female" && ["O-","o-"].includes(photo[5])?
@@ -381,7 +381,7 @@ const rewards=[18,26,36];
 // Use the actual chance of this visible coat for this pair, including hidden alleles.
 function rarityBonus(c) {
   const [a,b]=c.parents;
-  const {count}=targetCount(a.g,b.g,field(c.g),a.sex,b.sex);
+  const {count}=targetCount(a.g,b.g,field(c.g,c.sex),a.sex,b.sex);
   return Math.round(4*Math.log2(ways/count));
 }
 const guestPay=(c,step)=>rewards[step]+rarityBonus(c);
@@ -532,12 +532,12 @@ function finish(s,now,babies=[]) {
   for(const baby of babies) {
     const c=baby.cat;
     // Keep the result with each kitten, independent of later goal changes.
-    baby.repeatGoalMatch=s.targetSticky && s.target===field(c.g);
+    baby.repeatGoalMatch=s.targetSticky && s.target===field(c.g,c.sex);
     const parents=c.parents.map(p=>p.g);
     if(c.g[3]==="ll" && parents.every(g=>g[3]!=="ll")) values[3]=[1,1];
     if(c.g[1]==="dd" && parents.every(g=>g[1]==="Dd")) values[4]=[1,1];
     if(c.g.every((pair,i)=>pair===variants[i][1])) values[5]=[1,1];
-    if(parts(field(c.g))[0]===3) values[6]=[1,1];
+    if(parts(field(c.g,c.sex))[0]===3) values[6]=[1,1];
   }
   result.awards=grantAwards(s,now,values);
   if(s.target!==null) {
