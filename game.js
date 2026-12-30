@@ -141,9 +141,9 @@ function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
   s.cats.push(c);
   return c;
 }
-function addBase(s,base,sex,now) {
+function addBase(s,base,sex,now,randomPattern=true) {
   const name=++s.purchases[base]===1?base:nextName(s)+" · "+base;
-  const g=[...bases[base],variants[6][Math.floor(Math.random()*3)]];
+  const g=[...bases[base],variants[6][randomPattern?Math.floor(Math.random()*3):0]];
   const c=addCat(s,name,g,sex,seatsFor(s,1)[0],base,now);
   register(s,c,now);
   return c;
@@ -153,8 +153,8 @@ function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
-  addBase(s,"Miso","male",now);
-  addBase(s,"Cinnamon","female",now);
+  addBase(s,"Miso","male",now,false);
+  addBase(s,"Cinnamon","female",now,false);
   for(let i=0;i<3;i++) s.guests[i]=makeGuest(s,i);
   return s;
 }
