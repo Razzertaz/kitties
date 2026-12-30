@@ -32,8 +32,18 @@ const icons = {
 };
 const icon = name => name==="paw" ? paw() : svg("0 0 48 48",icons[name]);
 
+// Reuse the same crown and cheek markings at both head sizes.
+function facePattern(type,mark) {
+  if(type===0) return path("M59 33L73 56L69 30ZM75 28L81 54L87 28ZM93 30L89 56L103 33ZM28 65L46 72L27 74ZM134 65L116 72L135 74ZM33 85L50 83L38 94ZM129 85L112 83L124 94Z",mark);
+  if(type===1) return path("M52 34Q70 23 72 39Q73 46 65 51Q69 37 52 34ZM110 34Q92 23 90 39Q89 46 97 51Q93 37 110 34ZM75 29Q81 27 87 29Q88 41 81 49Q74 41 75 29ZM29 62Q45 64 43 79Q31 76 29 62ZM133 62Q117 64 119 79Q131 76 133 62Z",mark);
+  if(type===2) return oval(81,36,5,6,mark)+oval(65,42,5,4,mark)+oval(97,42,5,4,mark)+
+    oval(36,65,5,6,mark)+oval(126,65,5,6,mark)+oval(41,76,3,3,mark)+oval(121,76,3,3,mark);
+  return "";
+}
+
 function cat(id,accessory="",shadow=true) {
-  const [color,striped,long,white] = parts(id);
+  const [color,,patternType,long,white] = parts(id);
+  const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
   const coat=fur[color%6], mark=stripes[color%6];
   const patch=color>=6?fur[color>=8?5:4]:null;
   const outline = d=>path(d,coat,ink,3.4);
@@ -46,10 +56,13 @@ function cat(id,accessory="",shadow=true) {
   body += `<g class="tail">`+(long ?
     outline("M106 149Q137 154 144 142L139 130L147 133Q142 113 155 102L156 110Q169 93 183 107L178 110Q191 124 185 142L191 139Q190 163 174 173L181 176Q150 197 104 179Z") : outline(tail))+
     (patch?path("M157 128Q166 111 176 122Q184 132 181 146Q173 141 168 148Q164 153 158 151Q162 144 157 128Z",patch)+path("M136 162Q136 169 143 171L146 180L131 181L127 163Z",patch):"")+
-    (striped?pattern("M128 161L126 179M146 162L153 178M158 151L180 156M159 136L181 134")+(long?pattern("M153 122L178 115"):""):"")+"</g>";
+    (striped?pattern("M146 165L153 177M160 153L178 157M163 136L179 134")+(long?pattern("M153 122L178 115"):""):marbled?pattern("M142 166Q152 167 151 178M163 145Q174 144 179 136"):
+      spotted?oval(145,173,6,6,mark)+oval(164,163,5,5,mark)+oval(171,136,6,7,mark):"")+"</g>";
   body += outline("M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z");
   if(patch) body+=path("M34 118Q52 118 46 132Q45 143 31 153L28 151Q27 137 34 118ZM111 110Q127 116 132 145Q114 151 110 131Z",patch);
-  if(striped) body+=pattern("M34 124L48 132M30 141L44 146M128 124L114 132M132 141L118 146");
+  if(striped) body+=pattern("M37 124L48 132M31 141L44 146M125 124L114 132M131 141L118 146");
+  if(marbled) body+=path("M43 116C60 128 39 130 35 141C31 154 47 157 45 144M119 116C102 128 123 130 127 141C131 154 115 157 117 144","none",mark,6);
+  if(spotted) body+=repeat(6,i=>oval([41,35,42,121,127,120][i],[124,138,150][i%3],5,6,mark));
   for(const x of [38,124]) body+=oval(x,171,19,11,white?cream:coat,'stroke="#36283a" stroke-width="3"');
   for(const x of [62,100]) {
     body+=`<g class="foot">`+path(`M${x-12} 137V165Q${x-22} 184 ${x} 184Q${x+22} 184 ${x+12} 165V137`,coat,ink,3)+
@@ -60,7 +73,7 @@ function cat(id,accessory="",shadow=true) {
   if(white===2) body+=path("M57 99Q55 126 81 145Q107 126 105 99Z",cream);
   body+=outline(face)+path("M34 42Q31 25 36 17L53 33ZM128 42Q131 25 126 17L109 33Z","#eb9d92",ink,2);
   if(patch) body+=path("M36 55Q51 56 41 72Q41 81 53 89Q47 103 34 93Q23 77 36 55ZM90 31Q111 31 124 48Q134 58 124 66Q109 49 97 52Q92 45 90 31Z",patch);
-  if(striped) body+=path("M59 33L73 56L69 30ZM75 28L81 54L87 28ZM93 30L89 56L103 33ZM28 65L46 72L27 74ZM134 65L116 72L135 74ZM33 85L50 83L38 94ZM129 85L112 83L124 94Z",mark);
+  body+=facePattern(patternType,mark);
   if(white===2) body+=path("M77 36L85 36L89 69Q112 90 98 103Q81 113 64 103Q50 90 73 69Z",cream);
   for(const x of [56,106]) {
     body+=oval(x,65,10,12,ink,'class="eye"')+oval(x,68,7,7,color%2===1?"#8bd3b9":"#ffce77",'class="eye"')+
@@ -338,20 +351,25 @@ function yarn(color) {
     path("M17 13Q45 21 55 47M10 24Q36 25 48 55M9 35Q32 37 37 58M30 7Q28 24 11 36M44 9Q41 22 32 27M52 17L41 34M58 31L49 42","none","#fff4dfaa",3));
 }
 function sleepingCat(id,wear="") {
-  const [col,striped,long,white]=parts(id);
+  const [col,,patternType,long,white]=parts(id);
+  const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
   const coat=fur[col%6],patch=col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
   let body=oval(95,180,90,9,"#35203238")+
     path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",coat,ink,3.4);
   if(patch) body+=path("M75 91Q130 59 150 102Q135 123 119 111Q93 117 75 91Z",patch);
-  if(striped) body+=path("M89 82L100 105M110 78L121 102M135 86L146 115M157 104L170 131","none",mark,6);
+  if(striped) body+=path("M89 82L100 105M110 80L121 102M135 86L146 115M157 104L170 131","none",mark,6);
+  if(marbled) body+=path("M88 83Q117 90 114 119C110 150 151 150 151 122C151 99 124 102 129 121Q131 129 138 123M120 83Q161 89 165 119","none",mark,7);
+  if(spotted) body+=repeat(7,i=>oval([90,111,135,118,144,164,132][i],[87,97,93,119,114,124,138][i],6,7,mark));
   body+=path(long?"M180 144L185 156L179 155L179 166Q147 195 78 177L81 169L73 167Q75 138 104 146Q145 160 166 122Z":"M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",coat,ink,3);
   if(patch) body+=path("M122 162Q146 163 163 145L168 170Q151 178 120 179Z",patch);
   if(striped) body+=path("M92 154L88 175M112 160L110 179M135 161L137 178M158 151L166 168","none",mark,5);
+  if(marbled) body+=path("M101 158Q110 166 104 177M139 160Q152 166 148 174","none",mark,7);
+  if(spotted) body+=oval(95,167,6,6,mark)+oval(120,172,6,5,mark)+oval(148,166,6,6,mark)+oval(168,151,5,6,mark);
   body+=oval(52,169,32,13,white?cream:coat,'stroke="#36283a" stroke-width="3"');
   body+=path(long?"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112L115 135L106 134L112 145L101 144Q83 172 37 159L16 148L8 151L12 139L5 137Z":"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",coat,ink,3);
   body+=path("M22 104L22 86L36 97ZM98 104L99 86L85 97Z","#f09e95");
   if(patch) body+=path("M22 114Q39 96 48 111Q43 128 31 139L19 132ZM71 94Q91 95 101 117L84 112Z",patch);
-  if(striped) body+=path("M40 97L49 113M59 93L60 112M78 97L71 113M20 124L35 128M102 124L88 128","none",mark,5);
+  if(patternType>=0) body+='<g transform="translate(-5 70) scale(.8)">'+facePattern(patternType,mark)+'</g>';
   if(white===2) body+=path("M55 99H65L70 133Q92 162 60 162Q26 162 50 133Z",cream);
   body+=path("M32 127Q42 137 50 127M70 127Q79 137 88 127","none",ink,3)+
     path("M55 139Q60 134 65 139L60 145Z","#f69b83",ink,2)+path("M60 145Q56 150 52 147M60 145Q64 150 68 147","none",ink,2);

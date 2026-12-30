@@ -1,7 +1,10 @@
 "use strict";
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
-const storageKey="kitties.v2"+(previewPath?":"+previewPath[1]:"");
+const saveSuffix=previewPath?":"+previewPath[1]:"";
+// Keep the schema version in previews too. The Pages builder rewrites the old storageKey declaration to v2.
+const cafeSaveKey="kitties.v3"+saveSuffix;
+const legacyKey="kitties.v2"+saveSuffix;
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const roomSize=15, restMs=20000, growthMs=60000, feedBoostMs=30000;
@@ -66,21 +69,21 @@ const extraAchievements=[
   ["A Little Extra Care","Hand-feed a kitten to help it grow faster.",s=>[Number(s.cats.some(c=>c.handFed)),1]],
   ["Forever Home","Protect a cat from adoption.",s=>[Number(s.cats.some(c=>c.locked)),1]]
 ];
+const milestones=[12,30,60,90,fields.length];
 const achievements=[
   ["Four Little Paws","Welcome a kitten."],["Gentle Hands","Fill 10 bowls and 10 hearts."],
   ["The First Five","Collect all five base coats."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
-  ["Hidden Color","Breed a dd kitten from two Dd parents."],["Six of a Kind","Breed a Bb Dd Aa Ll Ss Oo kitten."],
+  ["Hidden Color","Breed a dd kitten from two Dd parents."],["Seven of a Kind","Breed a Bb Dd Aa Ll Ss Oo Pp kitten."],
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
   ["Room to Grow","Buy the brush, tray, bench, and basket."],["Picture Perfect","Dress a cat with a decoration on display."],
-  ...["First Page","Harbor Views","Halfway There","Almost Home","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+[12,30,60,90,120][i]+" photos."]),
+  ...["First Page","Harbor Views","Harbor Explorer","Coat Collector","Every Color in the Harbor"].map((name,i)=>[name,"Collect "+milestones[i]+" photos."]),
   ...extraAchievements.map(([name,desc])=>[name,desc])
 ];
 const awardId=i=>String(i+1).padStart(2,"0");
 const earnedAward=(s,i)=>Object.hasOwn(s.awards,awardId(i));
 const awardCount=s=>achievements.filter((_,i)=>earnedAward(s,i)).length;
 const allAchievementsEarned=s=>awardCount(s)===achievements.length;
-const milestones=[12,30,60,90,120];
 const natural=n=>Number.isSafeInteger(n) && n>=0;
 const time=n=>natural(n) && n<=8640000000000000;
 const sameGenes=(a,b)=>a.join("")===b.join("");
@@ -119,13 +122,13 @@ function seatsFor(s,n) {
   return (spaces.find(list=>list.length>=n)||spaces.flat()).slice(0,n);
 }
 function breedingDepth(c) {
-  return c.depth ?? (Object.values(bases).some(g=>sameGenes(g,c.g))?0:1);
+  return c.depth ?? (shopGenotypes.some(g=>sameGenes(g,c.g))?0:1);
 }
 function albumOffer(s,id) {
   const photo=fields.includes(id)?s.album[id]:null;
   if(!photo) return {reason:"Photo not collected"};
   const depth=breedingDepth(photo);
-  const distance=Math.min(...Object.values(bases).map(g=>g.filter((pair,i)=>pair!==photo.g[i]).length));
+  const distance=Math.min(...shopGenotypes.map(g=>g.filter((pair,i)=>pair!==photo.g[i]).length));
   const cost=80+60*Math.min(depth,16)+25*distance;
   return {cost,depth,reason:!free(s)?fullMessage:s.coins<cost?"Not enough coins":""};
 }
@@ -141,19 +144,24 @@ function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
   s.cats.push(c);
   return c;
 }
-function addBase(s,base,sex,now) {
+function shopGenes(s,base) {
+  const index=Object.values(s.purchases).reduce((sum,count)=>sum+count,0);
+  return shopLines[base][(s.seed+index+shopOffset[base])%shopPairs.length];
+}
+function addBase(s,base,sex,now,shop=true) {
+  const g=shop?shopGenes(s,base):bases[base];
   const name=++s.purchases[base]===1?base:nextName(s)+" · "+base;
-  const c=addCat(s,name,bases[base],sex,seatsFor(s,1)[0],base,now);
+  const c=addCat(s,name,g,sex,seatsFor(s,1)[0],base,now);
   register(s,c,now);
   return c;
 }
 function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
-  const s={version:2,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
+  const s={version:3,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
-  addBase(s,"Miso","male",now);
-  addBase(s,"Cinnamon","female",now);
+  addBase(s,"Miso","male",now,false);
+  addBase(s,"Cinnamon","female",now,false);
   for(let i=0;i<3;i++) s.guests[i]=makeGuest(s,i);
   return s;
 }
@@ -225,7 +233,12 @@ function validCat(c,s,now) {
   if(c.locked!==undefined && typeof c.locked!=="boolean") return false;
   if(c.depth!==undefined && !natural(c.depth)) return false;
   if(c.origin==="album") return !c.parents.length && sameGenes(c.g,s.album[field(c.g)].g);
-  if(c.origin!=="born") return Object.hasOwn(bases,c.origin) && sameGenes(c.g,bases[c.origin]) && !c.parents.length;
+  if(c.origin!=="born") {
+    if(!Object.hasOwn(bases,c.origin) || c.parents.length) return false;
+    if(shopLines[c.origin].some(g=>sameGenes(c.g,g))) return true;
+    // Earlier v3 previews sold blue Mist and allowed pp on every line.
+    return c.g.slice(0,6).every((pair,i)=>pair===(i===1?(c.origin==="Mist"?"dd":"DD"):bases[c.origin][i]));
+  }
   if(c.parents.length!==2 || !c.parents.every(p=>p && natural(p.id) && p.id>0 && p.id<c.id && validGenes(p.g) && Object.hasOwn(sexNames,p.sex)) ||
     c.parents[0].id===c.parents[1].id || c.parents[0].sex===c.parents[1].sex) return false;
   const [a,b]=c.parents;
@@ -236,22 +249,25 @@ function decode(raw,now=Date.now()) {
   try {
     const data=JSON.parse(raw);
     // Preserve each room and local seat in saves made with ten seats per room.
-    if(data.version===2 && data.roomSize===undefined) {
+    if(data.version===3 && data.roomSize===undefined) {
       for(const c of data.cats) {
         if(!natural(c.seat) || c.seat>=(data.owned.includes("bench")?data.roomCount*10:6)) return null;
         c.seat=Math.floor(c.seat/10)*roomSize+c.seat%10;
       }
       data.roomSize=roomSize;
     }
-    // Older v2 saves only supported goals for missing album entries.
-    if(data.version===2 && data.targetSticky===undefined) data.targetSticky=false;
+    // Older saves only supported goals for missing album entries.
+    if(data.version===3 && data.targetSticky===undefined) data.targetSticky=false;
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
 function loadGame(storage,now=Date.now()) {
   const fresh=newGame(now);
   try {
-    const raw=storage.getItem(storageKey);
+    if(!previewPath) {
+      try { storage.removeItem(legacyKey); } catch {}
+    }
+    const raw=storage.getItem(cafeSaveKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
     if(!state) return {state:fresh,damaged:raw};
@@ -261,7 +277,7 @@ function loadGame(storage,now=Date.now()) {
 }
 function saveGame(storage,s) {
   try {
-    storage.setItem(storageKey,JSON.stringify(s));
+    storage.setItem(cafeSaveKey,JSON.stringify(s));
     return true;
   } catch { return false; }
 }
@@ -328,7 +344,7 @@ const jobs=[
   ["Pastry chef",["The kitchen has a new visitor.","We baked a tray of little pies.","Our pastry shop is open at last."]],
   ["Librarian",["A new reader claimed the window seat.","We sorted the shelves together.","Our reading room is full of friends."]]
 ];
-const firstWishes=["Tabby","Solid","Short hair","Long hair","No white markings","White socks","White blaze"];
+const firstWishes=["Tabby","Solid",...traits[2],"Short hair","Long hair","No white markings","White socks","White blaze"];
 const colorWishes=[...traits[0],"Any tortoiseshell mix"];
 const extraWishes=["with socks","with a blaze","with long hair","with short hair","without white"];
 const firstNames="Alice June Rose Alex Molly Sam Willa Jack Fern Robin Emma Max Lee Ivy Grace Drew Harper Nora Finn Oakley Poppy".split(" ");
@@ -351,11 +367,11 @@ function makeGuest(s,id) {
   return {id,name,job,requests,story};
 }
 function wishMatches(id,wish) {
-  const [col,pattern,length,white]=parts(id);
-  const tests={"Tabby":pattern===1,"Solid":!pattern,"Short hair":!length,"Long hair":!!length,
+  const [col,agouti,pPattern,length,white]=parts(id);
+  const tests={"Tabby":agouti===1,"Solid":!agouti,"Striped":pPattern===0,"Marbled":pPattern===1,"Spotted":pPattern===2,"Short hair":!length,"Long hair":!!length,
     "No white markings":!white,"White socks":white===1,"White blaze":white===2,
-    "Tabby with socks":!!pattern && white===1,"Long-haired tabby":!!pattern && !!length,
-    "Torbie":col>=6 && !!pattern && white!==2,"with socks":white===1,"with a blaze":white===2,
+    "Tabby with socks":!!agouti && white===1,"Long-haired tabby":!!agouti && !!length,
+    "Torbie":col>=6 && !!agouti && white!==2,"with socks":white===1,"with a blaze":white===2,
     "with long hair":!!length,"with short hair":!length,"without white":!white};
   if(Object.hasOwn(tests,wish)) return tests[wish];
   const color=col>=6 && wish.startsWith("Any tortoiseshell mix")?"Any tortoiseshell mix":traits[0][col];
@@ -435,7 +451,7 @@ function buy(s,key,now,sex,room) {
 }
 function progress(s) {
   const photos=total(s);
-  return [[s.born,1],[Math.min(s.food,s.love),10],[baseFields.filter(id=>s.album[id]).length,5],
+  return [[s.born,1],[Math.min(s.food,s.love),10],[baseCoats.filter(ids=>ids.some(id=>s.album[id])).length,5],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
     ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
@@ -629,7 +645,7 @@ function validStories(s) {
     });
 }
 function validGame(s,now=Date.now()) {
-  if(!s || s.version!==2 || s.roomSize!==roomSize || !time(s.start) || typeof s.reduced!=="boolean" || typeof s.hints!=="boolean" ||
+  if(!s || s.version!==3 || s.roomSize!==roomSize || !time(s.start) || typeof s.reduced!=="boolean" || typeof s.hints!=="boolean" ||
     ![s.nextId,s.seed,s.coins,s.food,s.love,s.born,s.adopted,s.nameIndex,s.roomCount,s.currentRoom,s.ballColor].every(natural) ||
     s.seed>4294967295 || s.coins>Number.MAX_SAFE_INTEGER-(Math.max(...rewards)+4*loci.length*2) || s.roomCount<1 || s.roomCount>10 ||
     !s.currentRoom || s.currentRoom>s.roomCount || !s.purchases || !Object.keys(bases).every(k=>natural(s.purchases[k])) ||

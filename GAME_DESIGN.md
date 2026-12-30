@@ -4,11 +4,11 @@ This describes implemented gameplay, not a roadmap. Use it for brainstorming and
 
 ## Experience and goals
 
-A cozy English-language, single-player harbor café with original SVG cats and scenery. The core loop is care → breed → discover coats → find homes → reinvest in upgrades. Start with 30 coins, Miso (male), Cinnamon (female), one 15-seat room and two album photos. Complete the 120-photo album to win; collecting all 38 achievements is a separate goal. Guest stories, room expansion and cosmetic projects provide additional progression.
+A cozy English-language, single-player harbor café with original SVG cats and scenery. The core loop is care → breed → discover coats → find homes → reinvest in upgrades. Start with 30 coins, Miso (male), Cinnamon (female), one 15-seat room and two album photos. Complete the 240-photo album to win; collecting all 38 achievements is a separate goal. Guest stories, room expansion and cosmetic projects provide additional progression.
 
 ## Genetics and breeding
 
-Six independently inherited diploid loci, in order B D A L S O. Each parent contributes one random allele at each locus. Sex is independent of coat genetics; all coats are possible in both sexes.
+Seven independently inherited diploid loci, in order B D A L S O P. Each parent contributes one random allele at each locus. Sex is independent of coat genetics; all coats are possible in both sexes.
 
 | Locus | Expression |
 | --- | --- |
@@ -18,18 +18,19 @@ Six independently inherited diploid loci, in order B D A L S O. Each parent cont
 | L | L short hair; ll long hair |
 | S | ss no white, Ss socks, SS blaze |
 | O | oo non-orange, OO red/cream (masks B), Oo tortoiseshell mix |
+| P | PP striped, Pp marbled, pp spotted |
 
-Ten color groups × two patterns × two lengths × three white markings = 120 visible phenotypes. There are 729 possible six-locus genotypes. Tortoiseshell pattern names include torbie and calico. Five base cats are purchasable for 12 coins each, with selectable sex:
+Ten color groups × four visible coats (solid or one of three tabby patterns) × two lengths × three white markings = 240 visible phenotypes. There are 2,187 possible seven-locus genotypes. P has three distinct outcomes: PP striped, Pp marbled, and pp spotted. AA and Aa show the pattern. With aa the P pair is inherited but hidden, including on red and patched cats. All P pairs then count as one photo, with their odds combined. Pattern requests only accept tabbies. Tortoiseshell pattern names include torbie and calico. Five base cats cost 12 coins each with selectable sex. The starters carry Pp. The shop only sells black, chocolate and red cats. All four combinations of DD or Dd with PP or Pp are available together. Each base purchase advances all offers through DD/PP, Dd/PP, Dd/Pp and DD/Pp. Diluted colors and spotted tabbies require breeding before they can be repurchased from the album. Cinnamon and Mist always show different patterns. Any pattern counts for the corresponding base coat achievement. Reference genotypes follow. D and P vary in the shop.
 
 | Base | Genotype |
 | --- | --- |
-| Miso | BB DD aa Ll ss oo |
-| Cinnamon | bb DD AA Ll Ss oo |
-| Truffle | bb DD aa Ll ss oo |
-| Mist | BB dd AA Ll Ss oo |
-| Saffron | bb DD aa Ll ss OO |
+| Miso | BB DD aa Ll ss oo Pp |
+| Cinnamon | bb DD AA Ll Ss oo Pp |
+| Truffle | bb DD aa Ll ss oo Pp |
+| Mist | BB Dd AA Ll Ss oo Pp |
+| Saffron | bb DD aa Ll ss OO Pp |
 
-Breeding requires two distinct adults of opposite sex, both fed and petted, a rested mother and available capacity. Parents lose both care flags after breeding. Mother rests 20 seconds; kittens mature in 60 seconds. One manual feeding can subtract 30 seconds from a born kitten's remaining growth time, even if its bowl was already filled automatically. Large Basket enables litters of up to three, constrained by capacity. Breeding selectors are alphabetical. Target hints rank available pairs by phenotype probability, compatible loci and missing care. Any album coat can be selected as a breeding goal, including collected photos via their detail dialog. A missing coat clears the goal when discovered; a collected coat becomes a persistent repeat goal until cleared or replaced and survives saving/reloading. Clicking an active missing goal again, using Clear Breeding Goal in the Album, photo detail or Breeding dialog clears either type. Each matching kitten for a repeat goal receives a Breeding Goal Met stamp on its birth photo; genuinely new discoveries retain the New in Album stamp. Goals match phenotypes, not exact genotypes. Exact single-kitten odds use 4^6 equally weighted inheritance paths; chance of at least one match in n kittens is 1−(1−p)^n.
+Breeding requires two distinct adults of opposite sex, both fed and petted, a rested mother and available capacity. Parents lose both care flags after breeding. Mother rests 20 seconds; kittens mature in 60 seconds. One manual feeding can subtract 30 seconds from a born kitten's remaining growth time, even if its bowl was already filled automatically. Large Basket enables litters of up to three, constrained by capacity. Breeding selectors are alphabetical. Target hints rank available pairs by phenotype probability, compatible loci and missing care. Any album coat can be selected as a breeding goal, including collected photos via their detail dialog. A missing coat clears the goal when discovered; a collected coat becomes a persistent repeat goal until cleared or replaced and survives saving/reloading. Clicking an active missing goal again, using Clear Breeding Goal in the Album, photo detail or Breeding dialog clears either type. Each matching kitten for a repeat goal receives a Breeding Goal Met stamp on its birth photo; genuinely new discoveries retain the New in Album stamp. Goals match phenotypes, not exact genotypes. Exact single-kitten odds use 4^7 equally weighted inheritance paths; chance of at least one match in n kittens is 1−(1−p)^n.
 
 ## Care and room life
 
@@ -71,11 +72,11 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 
 ## Achievements
 
-38 persistent achievements cover first litter, care counts (10/100/500), five base coats, recessive long hair and dilution, all six heterozygous loci, lilac, all white markings, guest requests and stories (3/10/30), four core upgrades, decoration/accessory combination, album milestones (12/30/60/90/120), births (25/100/500), adoptions (25/100), rooms (5/10), simultaneous cats (15/150), regulars, all six Harbor Projects, two dressed cats, three journal pairs, three displayed postcards, album purchase, manual kitten boost and protection. The achievements button becomes gold with a medal when all are earned. Existing IDs must remain stable; new achievements can be backfilled when save evidence supports them. Achievement notifications include a synthesized chime.
+38 persistent achievements cover first litter, care counts (10/100/500), five base coats, recessive long hair and dilution, all seven heterozygous loci, lilac, all white markings, guest requests and stories (3/10/30), four core upgrades, decoration/accessory combination, album milestones (12/30/60/90/240), births (25/100/500), adoptions (25/100), rooms (5/10), simultaneous cats (15/150), regulars, all six Harbor Projects, two dressed cats, three journal pairs, three displayed postcards, album purchase, manual kitten boost and protection. The achievements button becomes gold with a medal when all are earned. Existing IDs must remain stable; new achievements can be backfilled when save evidence supports them. Achievement notifications include a synthesized chime.
 
 ## Interface and persistence
 
-My Cats supports searching and filtering by room, sex, age and genes. Move cats mode supports selecting individual cards or all matches across pages, and choosing a destination with a live free-space check. The Cosmetics shortcut above the café manages owned decorations (rug, plant, cozy corner and blanket), unlocked harbor skies, yarn ball visibility and colors, and opens the postcard rail controls without visiting the Shop. It uses the same saved choices as the Shop across all rooms; cat accessories remain in the individual cat profile. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 2 and localStorage; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
+My Cats supports searching and filtering by room, sex, age and genes. Move cats mode supports selecting individual cards or all matches across pages, and choosing a destination with a live free-space check. The Cosmetics shortcut above the café manages owned decorations (rug, plant, cozy corner and blanket), unlocked harbor skies, yarn ball visibility and colors, and opens the postcard rail controls without visiting the Shop. It uses the same saved choices as the Shop across all rooms; cat accessories remain in the individual cat profile. Breeding includes probability guidance and optional hints. Settings supports reduced motion, hints and JSON save export/import. Saves use version 3 and localStorage; production deletes the v2 save on startup; previews have isolated keys. Existing room assignments are migrated from older capacity layouts. Invalid imports must not overwrite the current café; damaged or blocked storage is handled with warnings and export/recovery options.
 
 ## Design guardrails
 
