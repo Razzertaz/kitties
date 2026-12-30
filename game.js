@@ -304,7 +304,7 @@ function decode(raw,now=Date.now()) {
       for(const cat of data.cats) {
         normalize(cat,cat.sex);
         for(const parent of cat.parents||[]) normalize(parent,parent.sex);
-        const id=field(cat.g);
+        const id=field(cat.g,cat.sex);
         if(!data.album[id]) data.album[id]={name:cat.name,g:[...cat.g],at:data.start,depth:cat.depth??1};
       }
       data.version=5;
@@ -434,7 +434,7 @@ function wishMatches(id,wish) {
   const color=col>=6 && wish.startsWith("Any tortoiseshell mix")?"Any tortoiseshell mix":traits[0][col];
   return wish===color || wish.startsWith(color+" ") && tests[wish.slice(color.length+1)]===true;
 }
-const matches=(c,wish)=>c.origin==="born" && wishMatches(field(c.g),wish);
+const matches=(c,wish)=>c.origin==="born" && wishMatches(field(c.g,c.sex),wish);
 const steps=(s,id)=>s.cards.filter(card=>card.guest===id).length;
 const completed=s=>s.cards.filter(c=>c.step===2).length;
 const availableColors=s=>1+[5,15,30].filter(n=>completed(s)>=n).length;
