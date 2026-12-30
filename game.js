@@ -2,9 +2,9 @@
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
 const saveSuffix=previewPath?":"+previewPath[1]:"";
-// Keep the schema version in previews too. The Pages builder rewrites the old storageKey declaration to v2.
-const cafeSaveKey="kitties.v3"+saveSuffix;
-const legacyKey="kitties.v2"+saveSuffix;
+// Keep the schema version in previews too; production removes v3 saves on startup.
+const cafeSaveKey="kitties.v4"+saveSuffix;
+const legacyKey="kitties.v3"+saveSuffix;
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const roomSize=15, restMs=20000, growthMs=60000, feedBoostMs=30000;
@@ -156,7 +156,7 @@ function addBase(s,base,sex,now,shop=true) {
   return c;
 }
 function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
-  const s={version:3,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
+  const s={version:4,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
@@ -367,9 +367,9 @@ function makeGuest(s,id) {
   return {id,name,job,requests,story};
 }
 function wishMatches(id,wish) {
-  const [col,agouti,pPattern,length,white]=parts(id);
+  const [col,agouti,pPattern,length,white,colorpoint]=parts(id);
   const tests={"Tabby":agouti===1,"Solid":!agouti,"Striped":pPattern===0,"Marbled":pPattern===1,"Spotted":pPattern===2,"Short hair":!length,"Long hair":!!length,
-    "No white markings":!white,"White socks":white===1,"White blaze":white===2,
+    "No white markings":!white,"White socks":white===1,"White blaze":white===2,"Colorpoint":!!colorpoint,"Non-colorpoint":!colorpoint,
     "Tabby with socks":!!agouti && white===1,"Long-haired tabby":!!agouti && !!length,
     "Torbie":col>=6 && !!agouti && white!==2,"with socks":white===1,"with a blaze":white===2,
     "with long hair":!!length,"with short hair":!length,"without white":!white};
@@ -645,7 +645,7 @@ function validStories(s) {
     });
 }
 function validGame(s,now=Date.now()) {
-  if(!s || s.version!==3 || s.roomSize!==roomSize || !time(s.start) || typeof s.reduced!=="boolean" || typeof s.hints!=="boolean" ||
+  if(!s || s.version!==4 || s.roomSize!==roomSize || !time(s.start) || typeof s.reduced!=="boolean" || typeof s.hints!=="boolean" ||
     ![s.nextId,s.seed,s.coins,s.food,s.love,s.born,s.adopted,s.nameIndex,s.roomCount,s.currentRoom,s.ballColor].every(natural) ||
     s.seed>4294967295 || s.coins>Number.MAX_SAFE_INTEGER-(Math.max(...rewards)+4*loci.length*2) || s.roomCount<1 || s.roomCount>10 ||
     !s.currentRoom || s.currentRoom>s.roomCount || !s.purchases || !Object.keys(bases).every(k=>natural(s.purchases[k])) ||
