@@ -34,7 +34,7 @@ const icon = name => name==="paw" ? paw() : svg("0 0 48 48",icons[name]);
 
 function cat(id,accessory="",shadow=true) {
   const [color,agouti,patternType,long,white] = parts(id);
-  const striped=!!agouti;
+  const striped=patternType===0;
   const coat=fur[color%6], mark=stripes[color%6];
   const patch=color>=6?fur[color>=8?5:4]:null;
   const outline = d=>path(d,coat,ink,3.4);
