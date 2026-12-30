@@ -37,7 +37,8 @@ function allGenes(id) {
 }
 function drawFor(id) {
   const bits=allGenes(id).map((pair,i)=>[...pair].map(letter=>full[i].indexOf(letter)).join("")).join("");
-  return picks(bits);
+  // O is X-linked: only the maternal allele is selected at this locus.
+  return picks(bits.slice(0,11)+bits.slice(12));
 }
 function photos(s,n,skip=-1) {
   for(const id of fields) if(total(s)<n && id!==skip && !s.album[id]) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
@@ -373,7 +374,7 @@ test("Repeat goal matches are recorded separately for each kitten in a litter",(
   expect(action(s,"target",{id},now));
   const draws=[drawFor(id),drawFor(other),drawFor(id)];
   let draw=0;
-  const litter=birthOf(s,5,6,()=>draws[Math.floor(draw++/16)](),3,now);
+  const litter=birthOf(s,5,6,()=>draws[Math.floor(draw++/15)](),3,now);
   expect(litter.matched);
   equal(litter.babies.map(b=>field(b.cat.g)),[id,other,id]);
   equal(litter.babies.map(b=>b.repeatGoalMatch),[true,false,true]);
@@ -1177,7 +1178,7 @@ test("Feeding a kitten once shortens growth but bulk care does not",()=>{
 });
 test("Guest payments reward rare coats even after parents leave",()=>{
   const s=carriers(),now=clock+80000;
-  const distribution=odds(s.cats[4].g,s.cats[5].g);
+  const distribution=odds(s.cats[5].g,s.cats[4].g,s.cats[5].sex,s.cats[4].sex);
   const possible=fields.filter(id=>distribution[id]>0 && wishMatches(id,s.guests[0].requests[0]));
   const commonId=possible.reduce((best,id)=>distribution[id]>distribution[best]?id:best,possible[0]);
   const rareId=possible.reduce((best,id)=>distribution[id]<distribution[best]?id:best,possible[0]);
