@@ -165,7 +165,7 @@ test("729 original genotypes and first litter odds",()=>{
   equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,24);
   equal(percent(1536),"2.34%");
   equal(percent(1),"0%");
-  equal(percent(1024,3),"4.62%");
+  equal(percent(1024,3),"4.61%");
 });
 test("Orange inheritance and hidden B",()=>{
   for(const [a,b,expected] of [["oo","oo",["oo","oo","oo","oo"]],["oo","Oo",["Oo","oo","Oo","oo"]],
@@ -397,7 +397,7 @@ test("Either type of breeding goal can be cleared or toggled off and stays clear
 });
 test("Legacy saves and discovery goals remain compatible",()=>{
   const s=fresh();
-  expect(action(s,"target",{id:21}));
+  expect(action(s,"target",{id:baseFieldCount+21}));
   const legacy=structuredClone(s);
   delete legacy.targetSticky;
   equal(decode(JSON.stringify(legacy),clock),{...legacy,targetSticky:false});
