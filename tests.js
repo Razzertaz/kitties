@@ -1530,8 +1530,10 @@ test("Guests can request colorpoint and non-colorpoint coats",()=>{
 test("O is X-linked: males have one allele and daughters receive paternal O",()=>{
   const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
   const dad=genes("Bb Dd Aa Ll Ss O- Pp Cc");
-  const sonO=inherit(mom,dad,"female","male","male",picks("00000000"));
-  const sono=inherit(mom,dad,"female","male","male",picks("10000000"));
+  const chooseO=()=>{let i=0;return ()=>i++===10?.25:.25;};
+  const chooseo=()=>{let i=0;return ()=>i++===10?.75:.25;};
+  const sonO=inherit(mom,dad,"female","male","male",chooseO());
+  const sono=inherit(mom,dad,"female","male","male",chooseo());
   equal(sonO[5],"O-");
   equal(sono[5],"o-");
   const daughterO=inherit(mom,dad,"female","male","female",()=>0);
@@ -1545,12 +1547,12 @@ test("O is X-linked: males have one allele and daughters receive paternal O",()=
   equal(parts(field(daughterT,"female"))[0],6);
 });
 test("Male orange and non-orange phenotypes never become tortoiseshell",()=>{
-  const orange=genes("bb DD aa Ll ss O- Pp Cc");
-  const nonorange=genes("bb DD aa Ll ss o- Pp Cc");
+  const orange=genes("bb DD aa Ll ss OO Pp Cc");
+  const nonorange=genes("bb DD aa Ll ss oo Pp Cc");
   equal(parts(field(orange,"male"))[0],4);
   equal(parts(field(nonorange,"male"))[0],1);
-  equal(odds(orange,orange,"male","male").reduce((a,b)=>a+b),ways);
-  expect(odds(orange,orange,"male","male").every((n,id)=>!n || parts(id)[0]!==6 && parts(id)[0]!==7 && parts(id)[0]!==8 && parts(id)[0]!==9));
+  equal(odds(orange,genes("bb DD aa Ll ss O- Pp Cc"),"female","male").reduce((a,b)=>a+b),ways);
+  expect(odds(orange,genes("bb DD aa Ll ss O- Pp Cc"),"female","male").every((n,id)=>!n || parts(id)[0]!==6 && parts(id)[0]!==7 && parts(id)[0]!==8 && parts(id)[0]!==9));
 });
 \nfunction runTests() {
   return testCases.map(({name,run})=>{
