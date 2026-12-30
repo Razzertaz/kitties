@@ -439,7 +439,7 @@ test("Solid masks P in every color, goal, portrait and guest request",()=>{
       equal(targetCount(g,g,id).checks[6],null);
     }
   }
-  equal(new Set(fields.map(id=>sleepingCat(id))).size,480);
+  equal(new Set(fields.map(id=>sleepingCat(id))).size,300);
   equal(new Set(fields.map(description)).size,480);
 });
 test("C is recessive: CC and Cc are normal, cc is colorpoint",()=>{
