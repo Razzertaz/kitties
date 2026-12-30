@@ -87,7 +87,7 @@ function storageFor(raw) {
 }
 test("Five base lines and unique names",()=>{
   const s=bigCafe(2);
-  s.album={0:s.album[0],[baseFields[1]]:s.album[baseFields[1]]};
+  s.album={[baseFields[0]]:s.album[baseFields[0]],[baseFields[1]]:s.album[baseFields[1]]};
   s.awards={};
   for(const key of Object.keys(bases)) for(const sex of ["male","female"]) {
     purchaseCat(s,key,sex);
@@ -238,7 +238,7 @@ test("Brush price, first sale and two early purchases",()=>{
   s.coins=30;
   moveHome(s,birthOf(s).babies[0].cat.id,0);
   action(s,"buy",{key:"brush"});
-  equal(s.coins,16);
+  equal(s.coins,24);
   unchanged(s,()=>action(s,"buy",{key:"brush"}));
   equal(decode(JSON.stringify(s),clock).owned,["brush"]);
   for(const purchases of [0,2]) {
@@ -270,12 +270,13 @@ test("Hints do not change genes, outcomes or goals",()=>{
   expect(!b.babies[0].tip && !decode(JSON.stringify(t),clock).hints);
   const original=fresh();
   purchaseCat(original,"Truffle","female");
-  original.album[6]={name:"Clover",at:clock,g:genes("Bb DD Aa Ll ss oo Pp")};
-  action(original,"target",{id:15});
+  const duplicateGenes=genes("Bb DD Aa Ll ss oo PP");
+  original.album[field(duplicateGenes)]={name:"Clover",at:clock,g:duplicateGenes};
+  action(original,"target",{id:19});
   const duplicate=birthOf(original,1,2,picks("000000011100")).babies[0];
   expect(!duplicate.fresh);
   equal(duplicate.tip,{partner:"Truffle",from:0,to:256});
-  equal(percent(duplicate.tip.to),"6.25%");
+  equal(percent(duplicate.tip.to),"1.56%");
 });
 test("Collected breeding goals persist through matching births and reloads",()=>{
   const s=carriers();
@@ -1246,7 +1247,7 @@ test("Guest milestones and a full postcard rail earn their new achievements",()=
 });
 test("The last achievement completes the medal and survives reload",()=>{
   const s=fresh();
-  photos(s,120);
+  photos(s,360);
   // Previously earned goals remain earned even if their live criteria no longer hold.
   for(let i=0;i<achievements.length-1;i++) s.awards[awardId(i)]=clock;
   equal(awardCount(s),achievements.length-1);
