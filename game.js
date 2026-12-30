@@ -2,7 +2,7 @@
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
 const saveSuffix=previewPath?":"+previewPath[1]:"";
-const storageKey="kitties.v3"+saveSuffix+(previewPath?":240":"");
+const storageKey="kitties.v3"+saveSuffix+(previewPath?":tabby-240":"");
 const legacyKey="kitties.v2"+saveSuffix;
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
