@@ -1,6 +1,7 @@
 "use strict";
 
 const clock=1700000000000;
+const fullMale=genes("Bb Dd Aa Ll Ss o- Pp Cc");
 const full=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
 const testCases=[];
 function test(name,run) { testCases.push({name,run}); }
@@ -11,14 +12,14 @@ function equal(actual,expected) {
   expect(JSON.stringify(actual)===JSON.stringify(expected),JSON.stringify(actual)+" ≠ "+JSON.stringify(expected));
 }
 function fresh() { return newGame(clock,77); }
-function action(s,type,options={},now=clock,random=()=>.75,sex=()=>.25) {
+function action(s,type,options={},now=clock,random=()=>.75,sex=()=>.75) {
   return act(s,{type,...options},now,random,sex);
 }
 function purchaseCat(s,key,sex="male") { return action(s,"buy",{key,sex}); }
 function feedPair(s,a=1,b=2,now=clock) {
   for(const id of [a,b]) for(const key of ["food","love"]) action(s,"care",{id,key},now);
 }
-function birthOf(s,a=1,b=2,random=()=>.75,n=1,now=clock,sex=()=>.25) {
+function birthOf(s,a=1,b=2,random=()=>.75,n=1,now=clock,sex=()=>.75) {
   feedPair(s,a,b,now);
   return action(s,"breed",{a,b,n},now,random,sex);
 }
@@ -37,7 +38,8 @@ function allGenes(id) {
 }
 function drawFor(id) {
   const bits=allGenes(id).map((pair,i)=>[...pair].map(letter=>full[i].indexOf(letter)).join("")).join("");
-  return picks(bits);
+  // O is X-linked: only the maternal allele is selected at this locus.
+  return picks(bits.slice(0,11)+bits.slice(12));
 }
 function photos(s,n,skip=-1) {
   for(const id of fields) if(total(s)<n && id!==skip && !s.album[id]) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
@@ -57,8 +59,10 @@ function carriers() {
   purchaseCat(s,"Saffron");
   purchaseCat(s,"Mist","female");
   for(let i=0;i<2;i++) {
-    const baby=birthOf(s,3,4,picks("0010010110000101"),1,clock+20000*i,()=>i).babies[0].cat;
-    equal(baby.g,full);
+    const baby=birthOf(s,3,4,picks("001001011000101"),1,clock+20000*i,()=>i).babies[0].cat;
+    const expected=[...full];
+    if(baby.sex==="male") expected[5]="o-";
+    equal(baby.g,expected);
   }
   return s;
 }
@@ -70,7 +74,8 @@ function unchanged(s,fn) {
 function fulfill(s,slot,now) {
   const guest=activeGuests(s)[slot],wish=s.guests[guest].requests[steps(s,guest)];
   const id=fields.find(id=>wishMatches(id,wish));
-  const c=birthOf(s,5,6,drawFor(id),1,now).babies[0].cat;
+  const sex=()=>parts(id)[0]===4 || parts(id)[0]===5?0:.75;
+  const c=birthOf(s,5,6,drawFor(id),1,now,sex).babies[0].cat;
   expect(moveHome(s,c.id,guest,now));
 }
 function storyCafe(n) {
@@ -85,54 +90,95 @@ function storageFor(raw) {
   const store=new Map([[legacyKey,raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
-test("Shop rotates four carrier combinations without selling diluted or spotted cats",()=>{
-  for(const seed of [0,1,2,3,4294967295]) {
-    const s=newGame(clock,seed);
-    s.coins=48;
-    const keys=Object.keys(bases);
-    const offers=state=>keys.map(key=>shopGenes(state,key));
-    const initial=offers(s),seen=keys.map(()=>new Set());
-    for(const key of ["Mist","Truffle","Miso","Saffron"]) {
-      const pairs=offers(s).map((g,i)=>{
-        expect([0,1,4].includes(parts(field(g))[0]));
-        const pair=g[1]+" "+g[6];
-        seen[i].add(pair);
-        return pair;
-      });
-      equal([...new Set(pairs)].sort(),["DD PP","DD Pp","Dd PP","Dd Pp"]);
+test("Shop text distinguishes visible traits, hidden patterns and carrier genes",()=>{
+  for(const g of shopGenotypes) for(const sex of ["male","female"]) {
+    const actual=genesForSex(g,sex),info=geneDetails(actual);
+    equal(info.length,loci.length);
+    expect(info.every(Boolean));
+    equal(info[1].includes("carries dilution"),actual[1]==="Dd");
+    equal(info[7].includes("carries colorpoint"),actual[7]==="Cc");
+    equal(info[5].includes("daughters only"),sex==="male");
+    equal(info[6].includes("hidden by solid"),actual[2]==="aa");
+    equal(info[0].includes("hidden by orange"),actual[5][0]==="O");
+    const text=coatDescription(field(actual),true);
+    expect(text.endsWith("No colorpoint") && !/carries|hidden/i.test(text));
+    if(actual[2]==="aa") expect(!text.includes("Marbled") && !text.includes("Striped"));
+  }
+  for(const id of fields) {
+    expect(geneDetails(allGenes(id)).every(Boolean));
+    equal(coatDescription(id,true).endsWith("No colorpoint"),id<baseFieldCount);
+  }
+});
+test("Each shop line rotates all 288 legal combinations with fixed orange",()=>{
+  for(const [key,line] of Object.entries(shopLines)) {
+    equal(line.length,288);
+    equal(new Set(line.map(g=>g.join(" "))).size,288);
+    for(const g of line) {
+      expect(validGenes(g,"female"));
+      equal(g[5],bases[key][5]);
+      expect(["LL","Ll"].includes(g[3]));
+      equal(geneDetails(g)[3].includes("carries long hair"),g[3]==="Ll");
+      expect(g[4]!=="SS" && g[1]!=="dd" && g[6]!=="pp" && g[7]!=="cc");
+    }
+  }
+});
+test("Shop previews and purchases only allow DD/Dd, PP/Pp and CC/Cc",()=>{
+  const keys=Object.keys(bases);
+  const offers=state=>keys.map(key=>shopGenes(state,key));
+  for(const key of keys) for(const sex of ["male","female"]) {
+    const s=newGame(clock,4294967295);
+    s.coins=96;
+    const seen=new Set();
+    for(let i=0;i<8;i++) {
+      const current=offers(s);
+      equal([...new Set(current.map(g=>g[1]+" "+g[6]))].sort(),["DD PP","DD Pp","Dd PP","Dd Pp"]);
+      equal([...new Set(current.map(g=>g[7]))].sort(),["CC","Cc"]);
       expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
       const shown=shopGenes(s,key);
-      expect(purchaseCat(s,key));
-      equal(s.cats.at(-1).g,shown);
+      expect(purchaseCat(s,key,sex));
+      const actual=s.cats.at(-1).g;
+      equal(actual,genesForSex(shown,sex));
+      expect(["DD","Dd"].includes(actual[1]) && ["PP","Pp"].includes(actual[6]) && ["CC","Cc"].includes(actual[7]));
+      seen.add([actual[1],actual[6],actual[7]].join(" "));
       equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
-    equal(offers(s),initial);
-    expect(seen.every(line=>line.size===4));
+    equal(seen.size,8);
   }
+});
+test("Earlier colorpoint shop cats still load without returning to the shop",()=>{
+  const s=fresh();
+  purchaseCat(s,"Mist","female");
+  const mist=s.cats.at(-1);
+  mist.g[7]="cc";
+  register(s,mist,clock);
+  const loaded=decode(JSON.stringify(s),clock);
+  equal(loaded,s);
+  expect(shopGenes(loaded,"Mist")[7]!=="cc");
 });
 test("An earlier blue spotted Mist survives a preview reload and album repurchase",()=>{
   const s=fresh();
   purchaseCat(s,"Mist");
   const mist=s.cats.at(-1);
-  delete s.album[field(mist.g)];
-  mist.g=genes("BB dd AA Ll Ss oo pp Cc");
+  if(!baseFields.includes(field(mist.g))) delete s.album[field(mist.g)];
+  mist.g=genes("BB dd AA Ll Ss o- pp Cc");
   register(s,mist,clock);
   const loaded=decode(JSON.stringify(s),clock);
   equal(loaded,s);
   loaded.coins=1000;
   expect(action(loaded,"buyAlbum",{id:field(mist.g),sex:"female"}));
-  equal(loaded.cats.at(-1).g,mist.g);
+  equal(loaded.cats.at(-1).g,[...mist.g.slice(0,5),"oo",...mist.g.slice(6)]);
 });
 test("Every shop rotation can lead to all 480 coats",()=>{
-  for(let seed=0;seed<4;seed++) {
+  for(let seed=0;seed<288;seed++) {
     const s=newGame(clock,seed);
+    equal([...new Set(Object.keys(bases).map(key=>shopGenes(s,key)[3]))].sort(),["LL","Ll"]);
     purchaseCat(s,"Saffron","male");
     purchaseCat(s,"Mist","female");
-    let carriers=0;
-    paths(s.cats[2].g,s.cats[3].g,g=>{if(sameGenes(g,full)) carriers++;});
-    expect(carriers>0);
-    equal(odds(full,full).filter(Boolean).length,480);
+    const [dad,mom]=s.cats.slice(2);
+    for(const child of [fullMale,full])
+      expect(child.every((pair,i)=>rolls(dad.g,mom.g,i).includes(pair)));
   }
+  equal(odds(fullMale,full).filter(Boolean).length,480);
 });
 test("Five base lines and unique names",()=>{
   const s=bigCafe(2);
@@ -142,67 +188,56 @@ test("Five base lines and unique names",()=>{
     const preview=shopGenes(s,key);
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
-    equal(cat.g,preview);
-    equal(cat.g.slice(2,6),bases[key].slice(2,6));
-    equal(cat.g[0],bases[key][0]);
+    equal(cat.g,sex==="male"?[...preview.slice(0,5),(preview[5].includes("O")?"O":"o")+"-",...preview.slice(6)]:preview);
+    expect(["Ss","ss"].includes(cat.g[4]));
+    equal(cat.g[5],sex==="male"?(bases[key][5].includes("O")?"O":"o")+"-":bases[key][5]);
+    expect(variants[0].includes(cat.g[0]));
     expect(variants[6].includes(cat.g[6]));
     equal(cat.sex,sex);
-    equal(cat.g[5]==="OO",key==="Saffron");
+    equal(cat.g[5],sex==="male"?(key==="Saffron"?"O-":"o-"):(key==="Saffron"?"OO":"oo"));
   }
-  equal(total(s),7);
+  equal(total(s),new Set(s.cats.map(c=>field(c.g))).size);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
   equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp"]);
 });
-test("729 original genotypes and first litter odds",()=>{
-  const seen=new Set();
-  paths(full,full,g=>{
-    const old=g.slice(0,6);
-    seen.add(old.join(""));
-    const col=Number(old[0]==="bb")+2*Number(old[1]==="dd");
-    equal(field([...old.slice(0,5),"oo","Pp"]),col*24+12*Number(old[2]!=="aa")+3*Number(old[3]==="ll")+2-variants[4].indexOf(old[4]));
-  });
-  equal(seen.size,729);
-  equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,24);
+test("First litter odds",()=>{
+  equal(odds(genesForSex(bases.Miso,"male"),bases.Cinnamon).filter(Boolean).length,24);
   equal(percent(1536),"2.34%");
   equal(percent(1),"0.0015%");
   equal(percent(0),"0%");
   equal(percent(1024,3),"4.61%");
 });
-test("Orange inheritance and hidden B",()=>{
-  for(const [a,b,expected] of [["oo","oo",["oo","oo","oo","oo"]],["oo","Oo",["Oo","oo","Oo","oo"]],
-    ["oo","OO",["Oo","Oo","Oo","Oo"]],["Oo","Oo",["OO","Oo","Oo","oo"]],["Oo","OO",["OO","OO","Oo","Oo"]],["OO","OO",["OO","OO","OO","OO"]]]) {
-    const results=[];
-    for(const x of [0,1]) for(const y of [0,1]) results.push(inherit([a],[b],picks(""+x+y))[0]);
-    equal(results,expected);
-  }
+test("Orange masks B without preventing its inheritance",()=>{
   for(const d of ["DD","dd"]) {
-    const a=["BB",d,"aa","LL","ss","OO","Pp"],b=["bb",d,"aa","LL","ss","OO","Pp"];
+    const a=genes("BB DD aa LL ss OO Pp Cc"),b=genes("bb DD aa LL ss OO Pp Cc");
+    a[1]=b[1]=d;
     equal(field(a),field(b));
-    equal(inherit(a,b,()=>.5)[0],"Bb");
-    const child=inherit(b,bases.Truffle,()=>.5);
-    equal(child[0],"bb");
-    equal(child[5],"Oo");
-    equal(parts(field(child))[0],7);
+    const child=inherit(b,genesForSex(bases.Truffle,"male"),"female",()=>.5);
+    equal([child[0],child[5],parts(field(child))[0]],["bb","Oo",7]);
   }
 });
-test("65,536 paths, 6,561 genotypes, 480 pictures",()=>{
-  let count=0;
-  paths(bases.Saffron,bases.Mist,g=>{if(sameGenes(g,full)) count++;});
-  equal(count,2048);
+test("All six O crosses agree with 65,536 actual inheritance draws in both orders",()=>{
   const seen=new Set();
-  paths(full,full,g=>seen.add(g.join("")));
-  equal(seen.size,6561);
-  const distribution=odds(full,full);
-  equal(distribution.filter(Boolean).length,480);
-  equal(distribution.reduce((a,b)=>a+b),65536);
-  equal(traits[0].map((_,i)=>distribution.slice(i*24,i*24+24).reduce((a,b)=>a+b)+distribution.slice(baseFieldCount+i*24,baseFieldCount+i*24+24).reduce((a,b)=>a+b)),[9216,3072,3072,1024,12288,4096,18432,6144,6144,2048]);
-  for(const a of [full,...Object.values(bases)]) for(const b of [full,...Object.values(bases)]) {
+  for(const motherO of ["OO","Oo","oo"]) for(const fatherO of ["O-","o-"]) {
+    const mom=[...full],dad=[...fullMale];
+    mom[5]=motherO;
+    dad[5]=fatherO;
+    const exact=fields.map(()=>0);
+    for(let bits=0;bits<ways;bits++) {
+      let draw=bits>>1;
+      const child=inherit(dad,mom,bits&1?"male":"female",()=>{const v=draw&1;draw>>=1;return v;});
+      exact[field(child)]++;
+      seen.add(child.join(""));
+    }
+    equal(odds(mom,dad),exact);
+    equal(odds(dad,mom),exact);
     for(const id of fields) {
-      const result=targetCount(a,b,id);
-      equal(result.count,odds(a,b)[id]);
-      equal(result.checks.every(v=>v!==false),result.count>0);
+      const result=targetCount(dad,mom,id);
+      equal(result.count,exact[id]);
+      equal(result.checks.every(v=>v!==false),exact[id]>0);
     }
   }
+  equal(seen.size,3**7*5);
 });
 test("Sex, age, identity and pair selection",()=>{
   const s=fresh();
@@ -212,8 +247,7 @@ test("Sex, age, identity and pair selection",()=>{
   const baby=birthOf(s).babies[0].cat;
   unchanged(s,()=>action(s,"breed",{a:2,b:baby.id}));
   const count=odds(s.cats[0].g,s.cats[1].g);
-  s.cats[0].sex="female";s.cats[1].sex="male";
-  equal(odds(s.cats[0].g,s.cats[1].g),count);
+  equal(odds(s.cats[1].g,s.cats[0].g),count);
   const pair=bestPair(s.cats,7,null,clock);
   expect(!pairReason(pair.a,pair.b,clock));
   const swapped=bestPair(s.cats,7,baby,clock);
@@ -222,7 +256,7 @@ test("Sex, age, identity and pair selection",()=>{
 test("Last adult of each sex and empty wallet",()=>{
   const s=fresh();
   s.coins=0;
-  const c=birthOf(s).babies[0].cat;
+  const c=birthOf(s,1,2,()=>.75,1,clock,()=>.25).babies[0].cat;
   for(const id of [1,2]) for(const guest of [null,0,1,2]) unchanged(s,()=>moveHome(s,id,guest));
   expect(moveHome(s,1,null,clock+60000));
   equal(s.coins,10);
@@ -338,6 +372,9 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   const set=action(s,"target",{id},now);
   expect(set && !set.matched);
   equal([s.target,s.targetSticky],[id,true]);
+  const badCats=s.cats.filter(cat=>!validCat(cat,s,now)).map(cat=>({id:cat.id,sex:cat.sex,origin:cat.origin,g:cat.g,parents:cat.parents}));
+  expect(!badCats.length,"Invalid cats: "+JSON.stringify(badCats));
+  expect(validStories(s),"Invalid stories");
   const saved=decode(JSON.stringify(s),now);
   equal(saved,s);
   const nonMatch=birthOf(s,5,6,drawFor(1),1,now);
@@ -368,7 +405,7 @@ test("Repeat goal matches are recorded separately for each kitten in a litter",(
   expect(action(s,"target",{id},now));
   const draws=[drawFor(id),drawFor(other),drawFor(id)];
   let draw=0;
-  const litter=birthOf(s,5,6,()=>draws[Math.floor(draw++/16)](),3,now);
+  const litter=birthOf(s,5,6,()=>draws[Math.floor(draw++/15)](),3,now);
   expect(litter.matched);
   equal(litter.babies.map(b=>field(b.cat.g)),[id,other,id]);
   equal(litter.babies.map(b=>b.repeatGoalMatch),[true,false,true]);
@@ -436,20 +473,22 @@ test("Solid masks P in every color, goal, portrait and guest request",()=>{
     for(const pair of variants[6]) {
       g[6]=pair;
       equal(field(g),id);
-      equal(targetCount(g,g,id).count,ways/(g[4]==="Ss"?2:1)/(g[5]==="Oo"?2:1));
-      equal(targetCount(g,g,id).checks[6],null);
+      equal(targetCount(g,genesForSex(g,"male"),id).count,ways/(g[4]==="Ss"?2:1)*(g[5]==="Oo"?1/4:1));
+      equal(targetCount(g,genesForSex(g,"male"),id).checks[6],null);
     }
   }
   equal(new Set(fields.map(id=>sleepingCat(id))).size,480);
   equal(new Set(fields.map(description)).size,480);
 });
-test("Optimized coat odds match exhaustive inheritance including hidden loci",()=>{
-  for(const [a,b] of [[full,full],[bases.Miso,bases.Cinnamon],[allGenes(479),full]]) {
-    const exact=fields.map(()=>0);
-    paths(a,b,g=>exact[field(g)]++);
-    equal(odds(a,b),exact);
-  }
-  equal(odds(bases.Miso,bases.Cinnamon).slice(baseFieldCount).reduce((a,b)=>a+b),ways/4);
+test("A mixed coat is female only and cannot be purchased as another coat",()=>{
+  const s=fresh();
+  s.coins=1000;
+  const id=field(full);
+  s.album[id]={name:"Poppy",g:full,at:clock};
+  unchanged(s,()=>action(s,"buyAlbum",{id,sex:"male"}));
+  expect(action(s,"buyAlbum",{id,sex:"female"}));
+  equal(s.cats.at(-1).g,full);
+  equal(decode(JSON.stringify(s),clock),s);
 });
 test("C is recessive: CC and Cc are normal, cc is colorpoint",()=>{
   const base="BB DD aa Ll ss oo Pp ";
@@ -464,16 +503,17 @@ test("C is recessive: CC and Cc are normal, cc is colorpoint",()=>{
 test("A hidden P pair resurfaces in tabby offspring",()=>{
   const solid=genes("BB DD aa LL ss oo pp CC");
   const tabby=genes("BB DD AA LL ss oo PP CC");
-  const child=inherit(solid,tabby);
+  const child=inherit(solid,genesForSex(tabby,"male"),"female");
   equal(child,genes("BB DD Aa LL ss oo Pp CC"));
   expect(wishMatches(field(child),"Marbled"));
-  const mix=odds(child,child);
+  const mix=odds(child,genesForSex(child,"male"));
   equal([0,6,12,18].map(id=>mix[id]/ways),[1/4,3/16,6/16,3/16]);
 });
 test("All five shop lines count regardless of the P pair",()=>{
   for(let seed=0;seed<3;seed++) {
     const s=newGame(clock,seed);
     s.coins=36;
+    equal(progress(s)[2],[2,5]);
     for(const key of ["Truffle","Mist","Saffron"]) expect(purchaseCat(s,key));
     expect(earnedAward(s,2));
     equal(decode(JSON.stringify(s),clock),s);
@@ -487,11 +527,11 @@ test("All 480 coats and curled poses",()=>{
   }
   equal(field(genes("bb dd Aa ll SS Oo pp CC")),239);
 });
-test("Fresh V4 storage, invalid legacy data, corruption and blocked storage",()=>{
+test("Fresh V5 storage, invalid legacy data, corruption and blocked storage",()=>{
   for(const raw of ['{"version":1,"wonAt":1}',"{bad"]) {
     const storage=storageFor(raw);
     const s=loadGame(storage,clock).state;
-    equal([s.version,s.coins,total(s)],[4,30,2]);
+    equal([s.version,s.coins,total(s)],[5,30,2]);
     s.coins=17;
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
@@ -508,6 +548,47 @@ test("Fresh V4 storage, invalid legacy data, corruption and blocked storage",()=
     equal(decode(JSON.stringify(s),clock),null);
   }
 });
+test("A v4 mixed male and his album copy survive migration, adoption and reload",()=>{
+  const s=carriers(),now=clock+80000;
+  s.version=4;
+  const son=s.cats[4];
+  son.g[5]="Oo";
+  for(const entry of [...s.cats,...s.cats.flatMap(c=>c.parents),...Object.values(s.album)])
+    if(maleGenes(entry.g)) entry.g[5]=entry.g[5][0].repeat(2);
+  const oldId=field(son.g),redId=field(genesForSex(son.g,"male"));
+  s.target=redId;
+  s.cats.push({...son,id:s.nextId++,name:"Clover",seat:6,parents:[],origin:"album"});
+  s.albumPurchases=1;
+  const storage=storageFor(null);
+  storage.setItem(legacyKeys[0],JSON.stringify(s));
+  const result=loadGame(storage,now),m=result.state;
+  expect(!result.damaged && !result.blocked);
+  equal([m.version,m.target,m.cats[4].g[5],m.cats[6].g[5]],[5,null,"O-","O-"]);
+  expect(m.album[oldId] && m.album[redId] && !storage.store.has(legacyKeys[0]));
+  expect(Number.isFinite(guestPay(m.cats[4],0)));
+  equal(loadGame(storage,now).state,m);
+  const next=birthOf(m,5,2,()=>0,1,now,()=>0).babies[0].cat;
+  equal(next.g[5],"o-");
+  expect(moveHome(m,5,null,now));
+  equal(decode(JSON.stringify(m),now),m);
+});
+test("Male and female base photos cost the same and use the same breeding depth",()=>{
+  const s=fresh();
+  const id=baseFields[0],photo=s.album[id];
+  equal([photo.depth,albumOffer(s,id).cost],[0,80]);
+  photo.g=genesForSex(photo.g,"female");
+  equal(albumOffer(s,id).cost,80);
+  s.coins=200;
+  expect(action(s,"buyAlbum",{id,sex:"male"}));
+  equal(s.cats.at(-1).g[5],"o-");
+  equal(decode(JSON.stringify(s),clock),s);
+});
+test("V5 rejects an impossible paternal orange allele in a son",()=>{
+  const s=carriers();
+  s.cats[4].g[5]="O-";
+  register(s,s.cats[4],clock);
+  equal(decode(JSON.stringify(s),clock+80000),null);
+});
 test("V3 saves migrate all cat and album genes to Cc without losing progress",()=>{
   const old=fresh();
   old.version=3;
@@ -521,7 +602,7 @@ test("V3 saves migrate all cat and album genes to Cc without losing progress",()
   const storage=storageFor(JSON.stringify(old));
   const result=loadGame(storage,clock);
   const migrated=result.state;
-  equal([migrated.version,migrated.coins,migrated.food,total(migrated)],[4,987,12,2]);
+  equal([migrated.version,migrated.coins,migrated.food,total(migrated)],[5,987,12,2]);
   expect(migrated.cats.every(cat=>cat.g.length===8 && cat.g[7]==="Cc"));
   expect(Object.values(migrated.album).every(entry=>entry.g.length===8 && entry.g[7]==="Cc"));
   equal(migrated.cats.map(cat=>field(cat.g)),old.cats.map(cat=>field([...cat.g,"Cc"])));
@@ -588,7 +669,8 @@ test("One victory at 480 through repeated breeding",()=>{
   moveHome(s,2,null,now);
   purchaseCat(s,"Truffle");
   for(const id of fields) if(!s.album[id]) {
-    const result=birthOf(s,5,6,drawFor(id),1,now);
+    const sex=()=>parts(id)[0]===4 || parts(id)[0]===5?0:.75;
+    const result=birthOf(s,5,6,drawFor(id),1,now,sex);
     expect(result.babies[0].fresh,`loop id=${id}, baby=${field(result.babies[0].cat.g)}, total=${total(s)}`);
     wins+=Number(result.won);
     moveHome(s,result.babies[0].cat.id,null,now);
@@ -601,7 +683,7 @@ test("One victory at 480 through repeated breeding",()=>{
   all.coins=2500;
   for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
   action(all,"wear",{id:1,key:"bow"},clock+1000000);
-  const result=birthOf(all,5,6,picks("0000000000000000"+"1111111111111111"+"0000000000000000"),3,clock+1000000);
+  const result=birthOf(all,5,6,picks("000000000000000"+"111111111111111"+"000000000000000"),3,clock+1000000);
   expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6),`litter awards: ${result.awards}`);
   for(const baby of result.babies) moveHome(all,baby.cat.id,null,clock+1000000);
   for(let i=0;i<9;i++) fulfill(all,i%3,clock+1020000+i*20000);
@@ -968,6 +1050,7 @@ test("150 cats, exact target counts and care tie-break",()=>{
   const s=bigCafe();
   equal(s.cats.filter(c=>c.sex==="male").length,75);
   for(const a of s.cats.slice(0,5)) for(const b of s.cats.slice(6,11)) {
+    if(a.sex===b.sex) continue;
     for(const id of fields) equal(targetCount(a.g,b.g,id).count,odds(a.g,b.g)[id]);
   }
   for(const id of [15,48,66,79,119]) {
@@ -977,6 +1060,8 @@ test("150 cats, exact target counts and care tie-break",()=>{
   }
   const t=newGame(clock,1); // Both males carry Pp, so all four pairs tie on marbling odds.
   purchaseCat(t,"Miso");purchaseCat(t,"Cinnamon","female");
+  t.cats[2].g=[...t.cats[0].g];
+  t.cats[3].g=[...t.cats[1].g];
   equal(bestPair(t.cats,13,null,clock).a.id,1);
   feedPair(t,3,4);
   equal(bestPair(t.cats,13,null,clock).a.id,3);
@@ -1039,9 +1124,9 @@ test("AND across loci and OR within a locus",()=>{
 test("Hidden B alleles with hints off",()=>{
   const s=fresh(),f=searchOptions();
   s.hints=false;
-  purchaseCat(s,"Saffron");purchaseCat(s,"Saffron");
-  s.cats[2].g[0]="BB";
-  s.cats[2].g[6]=s.cats[3].g[6];
+  purchaseCat(s,"Saffron","female");purchaseCat(s,"Saffron","female");
+  s.cats[3].g[0]="bb";
+  s.cats[2].g=["BB",...s.cats[3].g.slice(1)];
   equal(field(s.cats[2].g),field(s.cats[3].g));
   f.genes[0]=["bb"];f.genes[5]=["OO"];
   equal(filterCats(s,f,clock).map(c=>c.id),[4]);
@@ -1104,7 +1189,8 @@ test("Album purchases preserve genes, cost coins and survive save reload",()=>{
   const cost=albumOffer(s,id).cost;
   expect(action(s,"buyAlbum",{id,sex:"female"}));
   equal(s.coins,10000-cost);
-  equal(s.cats.at(-1).g,photo.g);
+  equal(s.cats.at(-1).g,s.cats.at(-1).sex==="female" && ["O-","o-"].includes(photo.g[5])?
+    [...photo.g.slice(0,5),photo.g[5][0].repeat(2),...photo.g.slice(6)]:photo.g);
   equal(s.cats.at(-1).sex,"female");
   expect(adult(s.cats.at(-1),clock));
   equal(s.born,0);
@@ -1172,13 +1258,15 @@ test("Feeding a kitten once shortens growth but bulk care does not",()=>{
 });
 test("Guest payments reward rare coats even after parents leave",()=>{
   const s=carriers(),now=clock+80000;
-  const distribution=odds(s.cats[4].g,s.cats[5].g);
+  const distribution=odds(s.cats[5].g,s.cats[4].g);
   const possible=fields.filter(id=>distribution[id]>0 && wishMatches(id,s.guests[0].requests[0]));
   const commonId=possible.reduce((best,id)=>distribution[id]>distribution[best]?id:best,possible[0]);
   const rareId=possible.reduce((best,id)=>distribution[id]<distribution[best]?id:best,possible[0]);
-  const common=birthOf(s,5,6,drawFor(commonId),1,now).babies[0].cat;
-  const rare=birthOf(s,5,6,drawFor(rareId),1,now+20000).babies[0].cat;
-  expect(guestPay(rare,0)>guestPay(common,0));
+  const commonSex=()=>parts(commonId)[0]===4 || parts(commonId)[0]===5?0:.75;
+  const rareSex=()=>parts(rareId)[0]===4 || parts(rareId)[0]===5?0:.75;
+  const common=birthOf(s,5,6,drawFor(commonId),1,now,commonSex).babies[0].cat;
+  const rare=birthOf(s,5,6,drawFor(rareId),1,now+20000,rareSex).babies[0].cat;
+  expect(guestPay(rare,0)>guestPay(common,0),JSON.stringify({commonId,rareId,common:guestPay(common,0),rare:guestPay(rare,0),commonG:common.g,rareG:rare.g,commonParents:common.parents,rareParents:rare.parents}));
   const pay=guestPay(rare,0);
   expect(moveHome(s,5,null,now+20000));
   const before=s.coins;
@@ -1526,6 +1614,38 @@ test("Guests can request colorpoint and non-colorpoint coats",()=>{
   expect(fields.filter(id=>parts(id)[5]===1).every(id=>wishMatches(id,"Colorpoint")));
   expect(fields.filter(id=>parts(id)[5]===0).every(id=>wishMatches(id,"Non-colorpoint")));
 });
+
+test("O is X-linked: males have one allele and daughters receive paternal O",()=>{
+  const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const dad=genes("Bb Dd Aa Ll Ss O- Pp Cc");
+  const chooseO=()=>.25;
+  const chooseo=picks("00000000001");
+  const sonO=inherit(mom,dad,"male",chooseO);
+  const sono=inherit(mom,dad,"male",chooseo);
+  equal(sonO[5],"O-");
+  equal(sono[5],"o-");
+  const daughterO=inherit(mom,dad,"female",()=>0);
+  equal(daughterO[5],"OO");
+  const daughterT=inherit(mom,dad,"female",()=>.75);
+  equal(daughterT[5],"Oo");
+  const dadNonorange=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  equal(inherit(mom,dadNonorange,"female",()=>0)[5],"Oo");
+  equal(inherit(mom,dadNonorange,"male",()=>0)[5],"O-");
+  expect(validGenes(sonO,"male") && !validGenes(sonO,"female"));
+  expect(validGenes(daughterO,"female") && !validGenes(daughterO,"male"));
+  equal(parts(field(sonO,"male"))[0],4);
+  equal(parts(field(sono,"male"))[0],0);
+  expect(parts(field(daughterT,"female"))[0]>=6);
+});
+test("Male orange and non-orange phenotypes never become tortoiseshell",()=>{
+  const orange=genes("bb DD aa Ll ss OO Pp Cc");
+  const nonorange=genes("bb DD aa Ll ss oo Pp Cc");
+  equal(parts(field(orange,"male"))[0],4);
+  equal(parts(field(nonorange,"male"))[0],1);
+  equal(odds(orange,genes("bb DD aa Ll ss O- Pp Cc")).reduce((a,b)=>a+b),ways);
+  expect(odds(orange,genes("bb DD aa Ll ss O- Pp Cc")).every((n,id)=>!n || parts(id)[0]!==6 && parts(id)[0]!==7 && parts(id)[0]!==8 && parts(id)[0]!==9));
+});
+
 function runTests() {
   return testCases.map(({name,run})=>{
     try { run(); return {name,ok:true}; }
