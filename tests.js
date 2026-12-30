@@ -407,8 +407,9 @@ test("One victory at 360 by birth or purchase",()=>{
     s.album={};
     for(const id of fields) if(id!==0 && id!==last) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
     finish(s,clock);
-    expect(!s.wonAt);
-    expect(!purchaseCat(s,"Miso").won);
+    expect(!s.wonAt,`premature win before shop: last=${last}, total=${total(s)}`);
+    const firstPurchase=purchaseCat(s,"Miso");
+    expect(firstPurchase && !firstPurchase.won,`first shop purchase: last=${last}, total=${total(s)}, result=${JSON.stringify(firstPurchase)}`);
     const result=last===33?birthOf(s):purchaseCat(s,"Saffron");
     expect(result.won && result.awards.includes(16),`win case ${last}: total=${total(s)}, won=${result.won}, awards=${result.awards}, baby=${result.babies?.[0]?.cat.g}, field=${result.babies?.[0]?field(result.babies[0].cat.g):"n/a"}`);
     const loaded=decode(JSON.stringify(s),clock);
