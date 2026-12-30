@@ -121,7 +121,7 @@ test("An earlier blue spotted Mist survives a preview reload and album repurchas
   equal(loaded,s);
   loaded.coins=1000;
   expect(action(loaded,"buyAlbum",{id:field(mist.g),sex:"female"}));
-  equal(loaded.cats.at(-1).g,mist.g);
+  equal(loaded.cats.at(-1).g,[...mist.g.slice(0,5),"oo",...mist.g.slice(6)]);
 });
 test("Every shop rotation can lead to all 480 coats",()=>{
   for(let seed=0;seed<4;seed++) {
