@@ -272,7 +272,7 @@ test("Hints do not change genes, outcomes or goals",()=>{
   purchaseCat(original,"Truffle","female");
   const duplicateGenes=genes("Bb DD Aa Ll ss oo PP");
   original.album[field(duplicateGenes)]={name:"Clover",at:clock,g:duplicateGenes};
-  action(original,"target",{id:19});
+  action(original,"target",{id:15});
   const duplicate=birthOf(original,1,2,picks("000000011100")).babies[0];
   expect(!duplicate.fresh);
   equal(duplicate.tip,{partner:"Truffle",from:0,to:256});
