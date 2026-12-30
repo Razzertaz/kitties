@@ -865,7 +865,10 @@ document.addEventListener("change",e=>{
   if(input.id==="bulkRoom") {moveRoom=Number(input.value);renderPanel();}
   if(input.id==="wear") dispatch({type:"wear",id:selected,key:input.value});
   if(input.id==="room" || input.id==="move") dispatch({type:input.id,id:selected,room:Number(input.value)});
-  if(input.dataset.sex) selectedSex[input.dataset.sex]=input.value;
+  if(input.dataset.sex) {
+    selectedSex[input.dataset.sex]=input.value;
+    renderPanel();
+  }
   if(input.id==="litter") wanted=Number(input.value);
   if(input.dataset.parent!==undefined) pair[input.dataset.parent]=Number(input.value)||null;
   if(["age","sex","filterRoom"].includes(input.id)) {
