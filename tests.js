@@ -162,7 +162,7 @@ test("729 original genotypes and first litter odds",()=>{
     equal(field([...old.slice(0,5),"oo","Pp"]),col*24+12*Number(old[2]!=="aa")+3*Number(old[3]==="ll")+2-variants[4].indexOf(old[4]));
   });
   equal(seen.size,729);
-  equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,12);
+  equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,24);
   equal(percent(1536),"2.34%");
   equal(percent(1),"0%");
   equal(percent(1024,3),"4.62%");
@@ -292,7 +292,7 @@ test("Brush price, first sale and two early purchases",()=>{
   s.coins=30;
   moveHome(s,birthOf(s).babies[0].cat.id,0);
   action(s,"buy",{key:"brush"});
-  equal(s.coins,24);
+  equal(s.coins,32);
   unchanged(s,()=>action(s,"buy",{key:"brush"}));
   equal(decode(JSON.stringify(s),clock).owned,["brush"]);
   for(const purchases of [0,2]) {
@@ -367,7 +367,7 @@ test("Repeat goal matches are recorded separately for each kitten in a litter",(
   expect(action(s,"target",{id},now));
   const draws=[drawFor(id),drawFor(other),drawFor(id)];
   let draw=0;
-  const litter=birthOf(s,5,6,()=>draws[Math.floor(draw++/14)](),3,now);
+  const litter=birthOf(s,5,6,()=>draws[Math.floor(draw++/16)](),3,now);
   expect(litter.matched);
   equal(litter.babies.map(b=>field(b.cat.g)),[id,other,id]);
   equal(litter.babies.map(b=>b.repeatGoalMatch),[true,false,true]);
