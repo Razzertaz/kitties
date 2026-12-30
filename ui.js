@@ -564,7 +564,7 @@ function shop() {
   }
   const colors=yarnColors();
   return heading("Shop",tabs+`<p>${free(s)?free(s)+" free spaces":fullMessage}</p>
-    <p>Select a cat’s genes for details. Green tiles show mixed pairs. Breed two <span class="shopKey">Dd</span> carriers for a chance at diluted colors or two <span class="shopKey">Pp</span> carriers for spotted tabbies. D and P rotate after each purchase.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
+    <p>Select a cat’s genes for details. Green tiles show mixed pairs. Breed two <span class="shopKey">Dd</span> carriers for a chance at diluted colors, two <span class="shopKey">Pp</span> carriers for spotted tabbies, or two <span class="shopKey">Cc</span> carriers for colorpoint kittens. D, P and C rotate through their genotypes as you buy cats.</p><div class="grid bases">${cats}</div><h3>Care and Play</h3>
     ${product("brush")}${product("ball")}<div class="tabs">${colors}</div><small>Unlock colors after 5, 15, and 30 completed guest stories.</small>
     ${product("tray")}${regularUpgrades.map(product).join("")}${product("coffee1")}${product("coffee2")}${product("bench")}${expansion}${product("basket")}<h3>Accessories and Décor</h3>
     ${["bow","scarf","rug","plant"].map(product).join("")}`);
