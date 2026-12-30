@@ -57,7 +57,7 @@ function carriers() {
   purchaseCat(s,"Saffron");
   purchaseCat(s,"Mist","female");
   for(let i=0;i<2;i++) {
-    const baby=birthOf(s,3,4,picks("000100010100101"),1,clock+20000*i,()=>i).babies[0].cat;
+    const baby=birthOf(s,3,4,picks("000100010101001"),1,clock+20000*i,()=>i).babies[0].cat;
     const expected=[...full];
     if(baby.sex==="male") expected[5]="o-";
     equal(baby.g,expected);
