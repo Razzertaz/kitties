@@ -82,7 +82,7 @@ function storyCafe(n) {
   return s;
 }
 function storageFor(raw) {
-  const store=new Map([["kitties.v3",raw]]);
+  const store=new Map([["kitties.v2",raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v)};
 }
 test("Five base lines and unique names",()=>{
@@ -141,7 +141,7 @@ test("16,384 paths, 2,187 genotypes, 360 pictures",()=>{
   const distribution=odds(full,full);
   equal(distribution.filter(Boolean).length,360);
   equal(distribution.reduce((a,b)=>a+b),16384);
-  equal(traits[0].map((_,i)=>distribution.slice(i*12,i*12+12).reduce((a,b)=>a+b)),[2304,768,768,256,3072,1024,4608,1536,1536,512]);
+  equal(traits[0].map((_,i)=>distribution.slice(i*36,i*36+36).reduce((a,b)=>a+b)),[2304,768,768,256,3072,1024,4608,1536,1536,512]);
   for(const a of [full,...Object.values(bases)]) for(const b of [full,...Object.values(bases)]) {
     for(const id of fields) {
       const result=targetCount(a,b,id);
@@ -386,7 +386,7 @@ test("Fresh V3 storage, corruption and blocked storage",()=>{
     s.coins=17;
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
-    equal(storage.store.get("kitties.v3"),raw);
+    equal(storage.store.get("kitties.v2"),raw);
     storage.store.set(storageKey,"broken");
     equal(loadGame(storage,clock).damaged,"broken");
   }
