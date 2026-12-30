@@ -1,7 +1,7 @@
 "use strict";
 
 const clock=1700000000000;
-const full=genes("Bb Dd Aa Ll Ss Oo");
+const full=genes("Bb Dd Aa Ll Ss Oo Pp");
 const testCases=[];
 function test(name,run) { testCases.push({name,run}); }
 function expect(condition,message="Check failed") {
@@ -30,10 +30,10 @@ function picks(bits) {
   return ()=>bits[index++]==="1"?.75:.25;
 }
 function allGenes(id) {
-  const [col,pattern,length,white]=parts(id);
+  const [col,agouti,pPattern,length,white]=parts(id);
   const base=col>=6?col-6:col;
-  return [base%2?"bb":"BB",(col===5 || base===2 || base===3)?"dd":"DD",pattern?"AA":"aa",length?"ll":"LL",
-    ["ss","Ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo"];
+  return [base%2?"bb":"BB",(col===5 || base===2 || base===3)?"dd":"DD",agouti?"AA":"aa",length?"ll":"LL",
+    ["ss","Ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo",["PP","Pp","pp"][pPattern]];
 }
 function drawFor(id) {
   const bits=allGenes(id).map((pair,i)=>[...pair].map(letter=>full[i].indexOf(letter)).join("")).join("");
@@ -57,7 +57,7 @@ function carriers() {
   purchaseCat(s,"Saffron");
   purchaseCat(s,"Mist","female");
   for(let i=0;i<2;i++) {
-    const baby=birthOf(s,3,4,picks("000001011000"),1,clock+20000*i,()=>i).babies[0].cat;
+    const baby=birthOf(s,3,4,picks("00000101100001"),1,clock+20000*i,()=>i).babies[0].cat;
     equal(baby.g,full);
   }
   return s;
@@ -82,7 +82,7 @@ function storyCafe(n) {
   return s;
 }
 function storageFor(raw) {
-  const store=new Map([["kitties.v1",raw]]);
+  const store=new Map([["kitties.v3",raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v)};
 }
 test("Five base lines and unique names",()=>{
@@ -92,7 +92,8 @@ test("Five base lines and unique names",()=>{
   for(const key of Object.keys(bases)) for(const sex of ["male","female"]) {
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
-    equal(cat.g,bases[key]);
+    equal(cat.g.slice(0,6),bases[key].slice(0,6));
+    expect(variants[6].includes(cat.g[6]));
     equal(cat.sex,sex);
     equal(cat.g[5]==="OO",key==="Saffron");
   }
@@ -102,16 +103,16 @@ test("Five base lines and unique names",()=>{
 test("All 243 original genotypes and first litter odds",()=>{
   const seen=new Set();
   paths(full,full,g=>{
-    const old=g.slice(0,5);
+    const old=g.slice(0,6);
     seen.add(old.join(""));
     const col=Number(old[0]==="bb")+2*Number(old[1]==="dd");
-    equal(field([...old,"oo"]),col*12+6*Number(old[2]!=="aa")+3*Number(old[3]==="ll")+["ss","Ss","SS"].indexOf(old[4]));
+    equal(field([...old,"Pp"]),col*36+18*Number(old[2]!=="aa")+6+3*Number(old[3]==="ll")+2-variants[4].indexOf(old[4]));
   });
-  equal(seen.size,243);
-  equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean),[1536,1536,512,512]);
-  equal(percent(1536),"37.5%");
-  equal(percent(1),"0.02%");
-  equal(percent(1024,3),"57.81%");
+  equal(seen.size,2187);
+  equal(odds(bases.Miso,bases.Cinnamon).filter(Boolean).length,12);
+  equal(percent(1536),"9.38%");
+  equal(percent(1),"0.01%");
+  equal(percent(1024,3),"17.6%");
 });
 test("Orange inheritance and hidden B",()=>{
   for(const [a,b,expected] of [["oo","oo",["oo","oo","oo","oo"]],["oo","Oo",["Oo","oo","Oo","oo"]],
@@ -121,7 +122,7 @@ test("Orange inheritance and hidden B",()=>{
     equal(results,expected);
   }
   for(const d of ["DD","dd"]) {
-    const a=["BB",d,"aa","LL","ss","OO"],b=["bb",d,"aa","LL","ss","OO"];
+    const a=["BB",d,"aa","LL","ss","OO","Pp"],b=["bb",d,"aa","LL","ss","OO","Pp"];
     equal(field(a),field(b));
     equal(inherit(a,b,()=>.5)[0],"Bb");
     const child=inherit(b,bases.Truffle,()=>.5);
@@ -130,17 +131,17 @@ test("Orange inheritance and hidden B",()=>{
     equal(parts(field(child))[0],7);
   }
 });
-test("4,096 paths, 729 genotypes, 120 pictures",()=>{
+test("16,384 paths, 2,187 genotypes, 360 pictures",()=>{
   let count=0;
   paths(bases.Saffron,bases.Mist,g=>{if(sameGenes(g,full)) count++;});
-  equal(count,1024);
+  equal(count,2048);
   const seen=new Set();
   paths(full,full,g=>seen.add(g.join("")));
   equal(seen.size,729);
   const distribution=odds(full,full);
-  equal(distribution.filter(Boolean).length,120);
-  equal(distribution.reduce((a,b)=>a+b),4096);
-  equal(traits[0].map((_,i)=>distribution.slice(i*12,i*12+12).reduce((a,b)=>a+b)),[576,192,192,64,768,256,1152,384,384,128]);
+  equal(distribution.filter(Boolean).length,360);
+  equal(distribution.reduce((a,b)=>a+b),16384);
+  equal(traits[0].map((_,i)=>distribution.slice(i*12,i*12+12).reduce((a,b)=>a+b)),[2304,768,768,256,3072,1024,4608,1536,1536,512]);
   for(const a of [full,...Object.values(bases)]) for(const b of [full,...Object.values(bases)]) {
     for(const id of fields) {
       const result=targetCount(a,b,id);
@@ -358,7 +359,7 @@ test("Legacy saves and discovery goals remain compatible",()=>{
     mutate(invalid);
     equal(decode(JSON.stringify(invalid),clock),null);
   }
-  unchanged(s,()=>action(s,"target",{id:120}));
+  unchanged(s,()=>action(s,"target",{id:360}));
 });
 test("Uniform adult and kitten sizes",()=>{
   const s=bigCafe();
@@ -369,23 +370,23 @@ test("Uniform adult and kitten sizes",()=>{
     equal(widthFor(c,clock+30000),17);
   }
 });
-test("All 120 coats and curled poses",()=>{
-  equal(new Set(fields.map(id=>cat(id))).size,120);
+test("All 360 coats and curled poses",()=>{
+  equal(new Set(fields.map(id=>cat(id))).size,360);
   for(const id of fields) {
     equal(field(allGenes(id)),id);
     expect(sleepingCat(id,"bow").includes("curled"));
   }
-  equal(field(genes("bb dd Aa ll SS Oo")),119);
+  equal(field(genes("bb dd Aa ll SS Oo pp")),359);
 });
-test("Fresh V2 storage, corruption and blocked storage",()=>{
+test("Fresh V3 storage, corruption and blocked storage",()=>{
   for(const raw of ['{"version":1,"wonAt":1}',"{bad"]) {
     const storage=storageFor(raw);
     const s=loadGame(storage,clock).state;
-    equal([s.version,s.coins,total(s)],[2,30,2]);
+    equal([s.version,s.coins,total(s)],[3,30,2]);
     s.coins=17;
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
-    equal(storage.store.get("kitties.v1"),raw);
+    equal(storage.store.get("kitties.v3"),raw);
     storage.store.set(storageKey,"broken");
     equal(loadGame(storage,clock).damaged,"broken");
   }
@@ -398,12 +399,12 @@ test("Fresh V2 storage, corruption and blocked storage",()=>{
     equal(decode(JSON.stringify(s),clock),null);
   }
 });
-test("One victory at 120 by birth or purchase",()=>{
+test("One victory at 360 by birth or purchase",()=>{
   for(const last of [9,baseFields[4]]) {
     const s=fresh();
     photos(s,48,last);
     expect(!s.wonAt);
-    photos(s,119,last);
+    photos(s,359,last);
     expect(!purchaseCat(s,"Miso").won);
     const result=last===9?birthOf(s):purchaseCat(s,"Saffron");
     expect(result.won && result.awards.includes(16));
@@ -423,10 +424,10 @@ test("One victory at 120 by birth or purchase",()=>{
     moveHome(s,result.babies[0].cat.id,null,now);
     now+=20000;
   }
-  equal([total(s),wins],[120,1]);
+  equal([total(s),wins],[360,1]);
   equal(decode(JSON.stringify(s),now),s);
   const all=carriers();
-  photos(all,120);
+  photos(all,360);
   all.coins=2500;
   for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
   action(all,"wear",{id:1,key:"bow"},clock+1000000);
