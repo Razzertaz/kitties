@@ -58,6 +58,9 @@ function carriers() {
   purchaseCat(s,"Saffron");
   purchaseCat(s,"Mist","female");
   s.cats[2].g=genes("bb DD aa Ll Ss O- Pp Cc");
+  s.cats[2].origin="album";
+  const sirePhoto=field(s.cats[2].g,s.cats[2].sex);
+  s.album[sirePhoto]={name:s.cats[2].name,g:[...s.cats[2].g],at:clock,depth:1};
   s.cats[3].g=genes("BB Dd AA Ll Ss oo PP Cc");
   for(let i=0;i<2;i++) {
     const baby=birthOf(s,3,4,picks("000100010101001"),1,clock+20000*i,()=>i).babies[0].cat;
@@ -75,7 +78,8 @@ function unchanged(s,fn) {
 function fulfill(s,slot,now) {
   const guest=activeGuests(s)[slot],wish=s.guests[guest].requests[steps(s,guest)];
   const id=fields.find(id=>wishMatches(id,wish));
-  const c=birthOf(s,5,6,drawFor(id),1,now).babies[0].cat;
+  const sex=()=>parts(id)[0]===4 || parts(id)[0]===5?0:.75;
+  const c=birthOf(s,5,6,drawFor(id),1,now,sex).babies[0].cat;
   expect(moveHome(s,c.id,guest,now));
 }
 function storyCafe(n) {
@@ -596,7 +600,8 @@ test("One victory at 480 through repeated breeding",()=>{
   moveHome(s,2,null,now);
   purchaseCat(s,"Truffle");
   for(const id of fields) if(!s.album[id]) {
-    const result=birthOf(s,5,6,drawFor(id),1,now);
+    const sex=()=>parts(id)[0]===4 || parts(id)[0]===5?0:.75;
+    const result=birthOf(s,5,6,drawFor(id),1,now,sex);
     expect(result.babies[0].fresh,`loop id=${id}, baby=${field(result.babies[0].cat.g)}, total=${total(s)}`);
     wins+=Number(result.won);
     moveHome(s,result.babies[0].cat.id,null,now);
@@ -1185,8 +1190,10 @@ test("Guest payments reward rare coats even after parents leave",()=>{
   const possible=fields.filter(id=>distribution[id]>0 && wishMatches(id,s.guests[0].requests[0]));
   const commonId=possible.reduce((best,id)=>distribution[id]>distribution[best]?id:best,possible[0]);
   const rareId=possible.reduce((best,id)=>distribution[id]<distribution[best]?id:best,possible[0]);
-  const common=birthOf(s,5,6,drawFor(commonId),1,now).babies[0].cat;
-  const rare=birthOf(s,5,6,drawFor(rareId),1,now+20000).babies[0].cat;
+  const commonSex=()=>parts(commonId)[0]===4 || parts(commonId)[0]===5?0:.75;
+  const rareSex=()=>parts(rareId)[0]===4 || parts(rareId)[0]===5?0:.75;
+  const common=birthOf(s,5,6,drawFor(commonId),1,now,commonSex).babies[0].cat;
+  const rare=birthOf(s,5,6,drawFor(rareId),1,now+20000,rareSex).babies[0].cat;
   expect(guestPay(rare,0)>guestPay(common,0));
   const pay=guestPay(rare,0);
   expect(moveHome(s,5,null,now+20000));
