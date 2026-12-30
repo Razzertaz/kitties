@@ -427,8 +427,8 @@ test("Uniform adult and kitten sizes",()=>{
 });
 test("Solid masks P in every color, goal, portrait and guest request",()=>{
   for(const id of fields) {
-    const [,agouti,pattern]=parts(id);
-    equal(traits[2].filter(w=>wishMatches(id,w)),agouti?[traits[2][pattern]]:[]);
+    const [,agouti,pattern,, ,colorpoint]=parts(id);
+    equal(traits[2].filter(w=>wishMatches(id,w)),agouti && !colorpoint?[traits[2][pattern]]:[]);
     if(agouti) continue;
     const g=allGenes(id);
     expect(!traits[2].some(w=>description(id).includes(w)));
