@@ -65,8 +65,8 @@ function requirements(id) {
   const base=color>=6?color-6:color;
   const dominant=(i,yes)=>yes?variants[i].slice(0,2):[variants[i][2]];
   return [orange?null:dominant(0,base%2===0),dominant(1,orange?color===4:base<2),
-    dominant(2,agouti),[variants[6][pattern]],[variants[3][!length?0:2]],
-    [variants[4][2-white]],[variants[5][orange?0:color>=6?1:2]]];
+    dominant(2,agouti),dominant(3,!length),[variants[4][2-white]],
+    [variants[5][orange?0:color>=6?1:2]],[variants[6][pattern]]];
 }
 const targets=fields.map(requirements);
 function targetCount(a,b,id) {
