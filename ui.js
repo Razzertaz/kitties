@@ -587,6 +587,7 @@ function guestPage() {
     <div class="matches">${cats.slice(guestPageIndex*12,guestPageIndex*12+12).map(c=>{
       const error=adoptionError(s,c,Date.now());
       return `<div class="product">${portrait(c,true)}<strong>${label(c)} · Room ${roomOf(c)}</strong>
+        <small>${parts(field(c.g))[5]?"Colorpoint":"No colorpoint"}</small>
         ${!matches(c,wish)?c.origin!=="born"?"Must be born in the café":"Needs "+wish:error||btn("adopt "+c.id+" "+guest,"Adopt "+price(values.get(c.id)),"primary")}</div>`;
     }).join("")}</div>
     ${s.cards.filter(c=>c.guest===guest).map(postcard).join("")}`);
