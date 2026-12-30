@@ -1554,7 +1554,8 @@ test("Male orange and non-orange phenotypes never become tortoiseshell",()=>{
   equal(odds(orange,genes("bb DD aa Ll ss O- Pp Cc"),"female","male").reduce((a,b)=>a+b),ways);
   expect(odds(orange,genes("bb DD aa Ll ss O- Pp Cc"),"female","male").every((n,id)=>!n || parts(id)[0]!==6 && parts(id)[0]!==7 && parts(id)[0]!==8 && parts(id)[0]!==9));
 });
-\nfunction runTests() {
+
+function runTests() {
   return testCases.map(({name,run})=>{
     try { run(); return {name,ok:true}; }
     catch(error) { return {name,ok:false,error:error.message}; }
