@@ -442,6 +442,16 @@ test("Solid masks P in every color, goal, portrait and guest request",()=>{
   equal(new Set(fields.map(id=>sleepingCat(id))).size,480);
   equal(new Set(fields.map(description)).size,480);
 });
+test("C is recessive: CC and Cc are normal, cc is colorpoint",()=>{
+  const base="BB DD aa Ll ss oo Pp ";
+  const normal=field(genes(base+"CC"));
+  equal(field(genes(base+"Cc")),normal);
+  equal(parts(normal)[5],0);
+  equal(parts(field(genes(base+"cc")))[5],1);
+  equal(field(genes(base+"cc")),normal+baseFieldCount);
+  equal(targets[normal][7],[ "CC","Cc" ]);
+  equal(targets[normal+baseFieldCount][7],["cc"]);
+});
 test("A hidden P pair resurfaces in tabby offspring",()=>{
   const solid=genes("BB DD aa LL ss oo pp CC");
   const tabby=genes("BB DD AA LL ss oo PP CC");
