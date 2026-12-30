@@ -1104,7 +1104,8 @@ test("Album purchases preserve genes, cost coins and survive save reload",()=>{
   const cost=albumOffer(s,id).cost;
   expect(action(s,"buyAlbum",{id,sex:"female"}));
   equal(s.coins,10000-cost);
-  equal(s.cats.at(-1).g,photo.g);
+  equal(s.cats.at(-1).g,s.cats.at(-1).sex==="female" && ["O-","o-"].includes(photo.g[5])?
+    [...photo.g.slice(0,5),photo.g[5][0].repeat(2),...photo.g.slice(6)]:photo.g);
   equal(s.cats.at(-1).sex,"female");
   expect(adult(s.cats.at(-1),clock));
   equal(s.born,0);
