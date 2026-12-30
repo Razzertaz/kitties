@@ -249,7 +249,7 @@ function decode(raw,now=Date.now()) {
   try {
     const data=JSON.parse(raw);
     // Preserve each room and local seat in saves made with ten seats per room.
-    if(data.version===3 && data.roomSize===undefined) {
+    if(data.version===4 && data.roomSize===undefined) {
       for(const c of data.cats) {
         if(!natural(c.seat) || c.seat>=(data.owned.includes("bench")?data.roomCount*10:6)) return null;
         c.seat=Math.floor(c.seat/10)*roomSize+c.seat%10;
@@ -257,7 +257,7 @@ function decode(raw,now=Date.now()) {
       data.roomSize=roomSize;
     }
     // Older saves only supported goals for missing album entries.
-    if(data.version===3 && data.targetSticky===undefined) data.targetSticky=false;
+    if(data.version===4 && data.targetSticky===undefined) data.targetSticky=false;
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
