@@ -303,7 +303,7 @@ function catList() {
     <div class="grid cats">${list.slice(catPage*12,catPage*12+12).map(c=>{
       const checked=moveSelection.has(c.id);
       return btn((movingCats?"selectMove ":"cat ")+c.id,
-        (movingCats?`<span class="move-check" aria-hidden="true">${checked?"✓":" "}</span>`:"")+portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span>`+geneRow(c,true)+status(c),
+        (movingCats?`<span class="move-check" aria-hidden="true">${checked?"✓":" "}</span>`:"")+portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span><span>${description(field(c.g,c.sex))}${parts(field(c.g,c.sex))[5]?"":" · No colorpoint"}</span>`+geneRow(c,true)+status(c),
         "tile"+(movingCats?" move-tile"+(checked?" marked":""):""),false,movingCats?'aria-pressed="'+checked+'"':"");
     }).join("")}</div>
     ${list.length?"":"No cats match these filters."}`);
@@ -587,7 +587,6 @@ function guestPage() {
     <div class="matches">${cats.slice(guestPageIndex*12,guestPageIndex*12+12).map(c=>{
       const error=adoptionError(s,c,Date.now());
       return `<div class="product">${portrait(c,true)}<strong>${label(c)} · Room ${roomOf(c)}</strong>
-        <small>${parts(field(c.g))[5]?"Colorpoint":"No colorpoint"}</small>
         ${!matches(c,wish)?c.origin!=="born"?"Must be born in the café":"Needs "+wish:error||btn("adopt "+c.id+" "+guest,"Adopt "+price(values.get(c.id)),"primary")}</div>`;
     }).join("")}</div>
     ${s.cards.filter(c=>c.guest===guest).map(postcard).join("")}`);
