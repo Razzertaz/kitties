@@ -8,13 +8,16 @@ const legacyKey="kitties.v3"+saveSuffix;
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
 const roomSize=15, restMs=20000, growthMs=60000, feedBoostMs=30000;
-const visitMs=10000, standardPay=10;
+const standardPay=10;
+const cafeVisitMs=s=>s.owned.includes("coffee2")?10000:s.owned.includes("coffee1")?30000:60000;
 const items={
   brush:["Grooming Brush",44,"Fill all of a cat's hearts with one tap."],
   ball:["Yarn Ball",48,"Tap to start a passing game. Kittens love to pounce!"],
   regulars:["Café Regulars",150,"Seat one guest. Every 10s they pet and feed one cat, starting in this room.",8],
   regulars2:["Second Guest",250,"Seat two guests. Each cares for a different cat every 10s.",8,"regulars"],
-  regulars3:["Third Guest",400,"Seat three guests. Each cares for a different cat every 10s.",8,"regulars2"],
+  regulars3:["Third Guest",400,"Seat three guests. Each cares for a different cat every 60s, or faster with coffee.",8,"regulars2"],
+  coffee1:["Coffee Upgrade I",150,"Serve better coffee. Café guests care for cats every 30 seconds.",0,"regulars"],
+  coffee2:["Coffee Upgrade II",300,"Perfect the blend. Café guests care for cats every 10 seconds.",0,"coffee1"],
   tray:["Pair Care Tray",200,"Feed and pet both parents.",8,"brush"],
   bench:["Window Bench",270,"Add a window perch and unlock rooms with 15 spaces each.",16],
   basket:["Large Basket",750,"Welcome up to three kittens at a time.",24],
