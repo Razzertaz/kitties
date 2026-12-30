@@ -478,7 +478,7 @@ test("All 480 coats and curled poses",()=>{
   }
   equal(field(genes("bb dd Aa ll SS Oo pp CC")),239);
 });
-test("Fresh V4 storage, v3 wipe, corruption and blocked storage",()=>{
+test("Fresh V4 storage, invalid legacy data, corruption and blocked storage",()=>{
   for(const raw of ['{"version":1,"wonAt":1}',"{bad"]) {
     const storage=storageFor(raw);
     const s=loadGame(storage,clock).state;
@@ -486,7 +486,7 @@ test("Fresh V4 storage, v3 wipe, corruption and blocked storage",()=>{
     s.coins=17;
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
-    equal(storage.store.get(legacyKey),previewPath?raw:undefined);
+    equal(storage.store.get(legacyKey),raw);
     storage.store.set(cafeSaveKey,"broken");
     equal(loadGame(storage,clock).damaged,"broken");
   }
@@ -498,6 +498,27 @@ test("Fresh V4 storage, v3 wipe, corruption and blocked storage",()=>{
     mutate(s);
     equal(decode(JSON.stringify(s),clock),null);
   }
+});
+test("V3 saves migrate all cat and album genes to Cc without losing progress",()=>{
+  const old=fresh();
+  old.version=3;
+  delete old.roomSize;
+  delete old.targetSticky;
+  old.coins=987;
+  old.food=12;
+  old.cats[0].g=old.cats[0].g.slice(0,7);
+  old.cats[1].g=old.cats[1].g.slice(0,7);
+  for(const entry of Object.values(old.album)) entry.g=entry.g.slice(0,7);
+  const storage=storageFor(JSON.stringify(old));
+  const result=loadGame(storage,clock);
+  const migrated=result.state;
+  equal([migrated.version,migrated.coins,migrated.food,total(migrated)],[4,987,12,2]);
+  expect(migrated.cats.every(cat=>cat.g.length===8 && cat.g[7]==="Cc"));
+  expect(Object.values(migrated.album).every(entry=>entry.g.length===8 && entry.g[7]==="Cc"));
+  equal(migrated.cats.map(cat=>field(cat.g)),old.cats.map(cat=>field([...cat.g,"Cc"])));
+  expect(storage.store.has(cafeSaveKey));
+  equal(storage.store.has(legacyKey),false);
+  equal(decode(storage.store.get(cafeSaveKey),clock),migrated);
 });
 function nearComplete(s,last) {
   for(const id of fields) if(id!==last && !s.album[id]) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
