@@ -145,6 +145,7 @@ function register(s,c,now) {
 function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
   const genes=[...g];
   if(sex==="male" && !["O-","o-"].includes(genes[5])) genes[5]=(genes[5].includes("O")?"O":"o")+"-";
+  if(sex==="female" && ["O-","o-"].includes(genes[5])) genes[5]=genes[5][0].repeat(2);
   const c={id:s.nextId++,name,g:genes,sex,seat,origin,parents,adultAt:now+(parents.length?growthMs:0),
     restUntil:0,food:false,love:false,wear:""};
   s.cats.push(c);
@@ -242,8 +243,10 @@ function validCat(c,s,now) {
   if(c.depth!==undefined && !natural(c.depth)) return false;
   if(c.origin==="album") {
     const photo=s.album[field(c.g)]?.g;
-    const normalized=photo && c.sex==="male" && !["O-","o-"].includes(photo[5])?
-      [...photo.slice(0,5),(photo[5].includes("O")?"O":"o")+"-",...photo.slice(6)]:photo;
+    const normalized=photo?(c.sex==="male" && !["O-","o-"].includes(photo[5])?
+      [...photo.slice(0,5),(photo[5].includes("O")?"O":"o")+"-",...photo.slice(6)]:
+      c.sex==="female" && ["O-","o-"].includes(photo[5])?
+      [...photo.slice(0,5),photo[5][0].repeat(2),...photo.slice(6)]:photo):null;
     return !c.parents.length && !!normalized && sameGenes(c.g,normalized);
   }
   if(c.origin!=="born") {
@@ -590,6 +593,7 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       s.coins-=offer.cost;
       const cat=addCat(s,nextName(s),s.album[id].g,action.sex,seatsFor(s,1)[0],"album",now);
       cat.depth=offer.depth;
+      register(s,cat,now);
       s.albumPurchases=(s.albumPurchases||0)+1;
       break;
     }
