@@ -6,7 +6,7 @@ const label=c=>escapeText(c.name);
 const btn=(action,body,cls="",disabled=false,extra="")=>
   `<button type="button" class="${cls}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${body}</button>`;
 const price=n=>`<span class="price">${icon("coin")}${number(n)}</span>`;
-const portrait=(c,wear=false)=>cat(field(c.g),wear?c.wear:"");
+const portrait=(c,wear=false)=>cat(field(c.g,c.sex),wear?c.wear:"");
 const sex=c=>c.sex==="male"?"♂ Male":"♀ Female";
 const roomName=r=>r+" · "+rooms[r-1].name;
 const age=c=>adult(c,Date.now())?"Adult":"Kitten · "+Math.ceil((c.adultAt-Date.now())/1000)+"s";
@@ -144,7 +144,7 @@ function profile() {
   const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
   $("profile").innerHTML=`<div class="profileTop"><h2 title="${label(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
     <div class="portrait">${portrait(c,true)}</div>
-    <div class="traits">${description(field(c.g))}</div>${geneRow(c)}
+    <div class="traits">${description(field(c.g,c.sex))}</div>${geneRow(c)}
     <div class="care">${btn("care food",svg("0 0 48 48",bowl(c.food))+feedLabel,c.food&&!boost?"ready":"primary",!!busy,boost?'title="Hand-feed once to grow up 30 seconds sooner"':"")}
       ${petButton(c)}</div>
     <small id="catActivity" class="cat-activity" role="status">${activityLabel[busy]||""}</small>
@@ -582,7 +582,7 @@ function showBirth() {
   const options=offers(s,c);
   showDialog(detail,heading(label(c),`<div class="center"><div class="snapshot">${portrait(c)}
     ${fresh||repeatGoalMatch?`<div class="stamp">${paw("#20695d")}${fresh?"New in Album":"Breeding Goal Met"}</div>`:""}</div>
-    <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g))}</p>${geneRow(c)}
+    <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g,c.sex))}</p>${geneRow(c)}
     ${s.hints && tip?`<p class="guide">Once ${label(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
     <div class="actions">${btn("keep","Keep Kitten","primary")}
     ${options.map(({guest,step})=>btn("adopt "+c.id+" "+guest,"Adopt · "+label(s.guests[guest])+" · "+guestPay(c,step)+" coins")).join("")}
