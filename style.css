@@ -529,3 +529,5 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
   background:#ffe5a0;color:#69421d;font-size:18px;text-align:center;
 }
 .achievement-complete-summary svg {width:42px}
+
+.bases .shopGenePairs .genes span {font-size:16px;padding:7px 0}
