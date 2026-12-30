@@ -400,13 +400,13 @@ test("Fresh V3 storage, corruption and blocked storage",()=>{
   }
 });
 test("One victory at 360 by birth or purchase",()=>{
-  for(const last of [9,baseFields[4]]) {
+  for(const last of [33,baseFields[4]]) {
     const s=fresh();
     photos(s,48,last);
     expect(!s.wonAt);
     photos(s,359,last);
     expect(!purchaseCat(s,"Miso").won);
-    const result=last===9?birthOf(s):purchaseCat(s,"Saffron");
+    const result=last===33?birthOf(s):purchaseCat(s,"Saffron");
     expect(result.won && result.awards.includes(16));
     const loaded=decode(JSON.stringify(s),clock);
     expect(loaded && !finish(loaded,clock+1).won);
