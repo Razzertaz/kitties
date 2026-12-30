@@ -459,7 +459,7 @@ test("One victory at 360 through repeated breeding",()=>{
   all.coins=2500;
   for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
   action(all,"wear",{id:1,key:"bow"},clock+1000000);
-  const result=birthOf(all,5,6,picks("000000000000111111111111000000000000"),3,clock+1000000);
+  const result=birthOf(all,5,6,picks("00000000000000"+"11111111111111"+"00000000000000"),3,clock+1000000);
   expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6),`litter awards: ${result.awards}`);
   for(const baby of result.babies) moveHome(all,baby.cat.id,null,clock+1000000);
   for(let i=0;i<9;i++) fulfill(all,i%3,clock+1020000+i*20000);
