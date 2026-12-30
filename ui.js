@@ -119,7 +119,10 @@ function renderRoomNav() {
   $("roomNav").innerHTML=rooms+btn("cosmetics",icon("cosmetics")+"<span>Cosmetics</span>","cosmeticsShortcut",false,'aria-label="Cosmetics" title="Cosmetics"');
 }
 function geneRow(c,highlight=false) {
-  return `<div class="genes">${c.g.map((p,i)=>`<span class="${highlight && filters.genes[i].includes(p)?"marked":""}" title="${geneNames[i]}">${p}</span>`).join("")}</div>`;
+  return `<div class="genes">${c.g.map((p,i)=>{
+    const shown=i===5 && c.sex==="male"?p[0]+"-":p;
+    return `<span class="${highlight && filters.genes[i].includes(p)?"marked":""}" title="${geneNames[i]}">${shown}</span>`;
+  }).join("")}</div>`;
 }
 function petContents(c) {
   const steps=c.love?3:petSteps.get(c.id)||0;
@@ -502,7 +505,7 @@ function shop() {
     const g=shopGenes(s,key);
     const {cost,reason}=purchase(s,key);
     const pick=selectedSex[key]||suggestedSex(s);
-    return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${description(field(g))}</span>${geneRow({g})}
+    return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${description(field(g))}</span>${geneRow({g,sex:pick})}
       <select data-sex="${key}" aria-label="${key} sex">${Object.keys(sexNames).map(v=>`<option value="${v}" ${pick===v?"selected":""}>${sex({sex:v})}</option>`).join("")}</select>
       ${btn("buy "+key,"Buy "+price(cost),"primary",!!reason)}</div>`;
   }).join("");
