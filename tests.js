@@ -85,11 +85,32 @@ function storageFor(raw) {
   const store=new Map([[legacyKey,raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
+test("Shop offers all P pairs together and rotates each line through all three",()=>{
+  for(const seed of [0,1,2,4294967295]) {
+    const s=newGame(clock,seed);
+    s.coins=36;
+    const keys=Object.keys(bases);
+    const offers=()=>keys.map(key=>shopGenes(s,key)[6]);
+    const initial=offers();
+    for(const key of ["Mist","Truffle","Miso"]) {
+      const pairs=offers();
+      equal([...new Set(pairs)].sort(),variants[6]);
+      expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
+      const shown=shopGenes(s,key);
+      expect(purchaseCat(s,key));
+      equal(s.cats.at(-1).g,shown);
+      equal(offers(),pairs.map(pair=>variants[6][(variants[6].indexOf(pair)+1)%3]));
+      const loaded=decode(JSON.stringify(s),clock);
+      equal(keys.map(k=>shopGenes(loaded,k)[6]),offers());
+    }
+    equal(offers(),initial);
+  }
+});
 test("Five base lines and unique names",()=>{
   const s=bigCafe(2);
   s.album={[baseFields[0]]:s.album[baseFields[0]],[baseFields[1]]:s.album[baseFields[1]]};
   s.awards={};
-  for(const key of Object.keys(bases)) for(const sex of ["male","female"]) {
+  for(const sex of ["male","female"]) for(const key of Object.keys(bases)) {
     const preview=shopGenes(s,key);
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
@@ -99,7 +120,7 @@ test("Five base lines and unique names",()=>{
     equal(cat.sex,sex);
     equal(cat.g[5]==="OO",key==="Saffron");
   }
-  equal(total(s),8);
+  equal(total(s),7);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
   equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp","pp"]);
 });
@@ -862,7 +883,7 @@ test("150 cats, exact target counts and care tie-break",()=>{
     expect(pair.a.sex!==pair.b.sex);
     equal(pair.count,odds(pair.a.g,pair.b.g)[id]);
   }
-  const t=fresh();
+  const t=newGame(clock,78); // Both males carry Pp, so all four pairs tie on marbling odds.
   purchaseCat(t,"Miso");purchaseCat(t,"Cinnamon","female");
   equal(bestPair(t.cats,13,null,clock).a.id,1);
   feedPair(t,3,4);

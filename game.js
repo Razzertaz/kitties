@@ -146,7 +146,10 @@ function addCat(s,name,g,sex,seat,origin,now,parents=[]) {
 }
 function shopGenes(s,base) {
   const index=Object.values(s.purchases).reduce((sum,count)=>sum+count,0);
-  return [...bases[base].slice(0,6),variants[6][(s.seed+index+2)%3]];
+  // Stagger the five offers so all three pairs are always available.
+  const patterns=variants[6];
+  const slot=Object.keys(bases).indexOf(base);
+  return [...bases[base].slice(0,6),patterns[(s.seed+index+2+slot)%patterns.length]];
 }
 function addBase(s,base,sex,now,shop=true) {
   const g=shop?shopGenes(s,base):bases[base];
