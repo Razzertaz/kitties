@@ -401,21 +401,45 @@ test("Fresh V3 storage, corruption and blocked storage",()=>{
     equal(decode(JSON.stringify(s),clock),null);
   }
 });
-test("One victory at 360 by birth or purchase",()=>{
-  for(const last of [33,baseFields[4]]) {
-    const s=fresh();
-    s.album={};
-    for(const id of fields) if(id!==0 && id!==last) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
-    finish(s,clock);
-    expect(!s.wonAt,`premature win before shop: last=${last}, total=${total(s)}`);
-    const firstPurchase=purchaseCat(s,"Miso");
-    expect(firstPurchase && !firstPurchase.won,`first shop purchase: last=${last}, total=${total(s)}, result=${JSON.stringify(firstPurchase)}`);
-    const result=last===33?birthOf(s):purchaseCat(s,"Saffron");
-    expect(result.won && result.awards.includes(16),`win case ${last}: total=${total(s)}, won=${result.won}, awards=${result.awards}, baby=${result.babies?.[0]?.cat.g}, field=${result.babies?.[0]?field(result.babies[0].cat.g):"n/a"}`);
-    const loaded=decode(JSON.stringify(s),clock);
-    expect(loaded && !finish(loaded,clock+1).won);
-    equal(loaded.wonAt,clock);
-  }
+function nearComplete(s,last) {
+  s.album={};
+  for(const id of fields) if(id!==0 && id!==last) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
+  finish(s,clock);
+}
+function assertWon(s,result) {
+  equal(total(s),360);
+  equal(result.won,true);
+  expect(result.awards.includes(16));
+  const loaded=decode(JSON.stringify(s),clock);
+  expect(!!loaded);
+  equal(finish(loaded,clock+1).won,false);
+  equal(loaded.wonAt,clock);
+}
+test("One victory at 360 by birth",()=>{
+  const s=fresh(),last=33;
+  nearComplete(s,last);
+  equal(total(s),358);
+  const first=purchaseCat(s,"Miso");
+  equal(first.won,false);
+  equal(field(s.cats.at(-1).g),0);
+  equal(total(s),359);
+  const result=birthOf(s);
+  equal(field(result.babies[0].cat.g),last);
+  assertWon(s,result);
+});
+test("One victory at 360 by shop purchase",()=>{
+  const s=fresh(),last=baseFields[4];
+  nearComplete(s,last);
+  equal(total(s),358);
+  const first=purchaseCat(s,"Miso");
+  equal(first.won,false);
+  equal(field(s.cats.at(-1).g),0);
+  equal(total(s),359);
+  const result=purchaseCat(s,"Saffron");
+  equal(field(s.cats.at(-1).g),last);
+  assertWon(s,result);
+});
+test("One victory at 360 through repeated breeding",()=>{
   const s=carriers();
   let now=clock+80000,wins=0;
   moveHome(s,1,null,now);
