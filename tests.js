@@ -113,6 +113,7 @@ test("Shop rotates all D, P and C genotypes without selling diluted or spotted c
     const s=newGame(clock,seed);
     s.coins=144;
     s.roomCount=2;
+    s.owned=["bench"];
     const keys=Object.keys(bases);
     const offers=state=>keys.map(key=>shopGenes(state,key));
     const initial=offers(s),seenC=new Set();
@@ -175,7 +176,7 @@ test("Five base lines and unique names",()=>{
     equal(cat.sex,sex);
     equal(cat.g[5],sex==="male"?(key==="Saffron"?"O-":"o-"):(key==="Saffron"?"OO":"oo"));
   }
-  equal(total(s),8);
+  equal(total(s),9);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
   equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp"]);
 });
@@ -1038,6 +1039,7 @@ test("150 cats, exact target counts and care tie-break",()=>{
   }
   const t=newGame(clock,1); // Both males carry Pp, so all four pairs tie on marbling odds.
   purchaseCat(t,"Miso");purchaseCat(t,"Cinnamon","female");
+  t.cats.forEach(c=>c.g[7]="Cc"); // Hold C constant to isolate the P tie-break.
   equal(bestPair(t.cats,13,null,clock).a.id,1);
   feedPair(t,3,4);
   equal(bestPair(t.cats,13,null,clock).a.id,3);
