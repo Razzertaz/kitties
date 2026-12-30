@@ -400,6 +400,9 @@ function help() {
         <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
         <tr><td>Pp</td><td>Marbled</td></tr>
         <tr><td>pp</td><td>Spotted</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
+        <tr><td>Pp</td><td>Marbled</td></tr>
+        <tr><td>pp</td><td>Spotted</td></tr>
         <tr><th scope="rowgroup" rowspan="2">L · Coat Length</th><td>LL / Ll</td><td>Short hair</td></tr>
         <tr><td>ll</td><td>Long hair</td></tr>
         <tr><th scope="rowgroup" rowspan="3">S · White Markings</th><td>SS</td><td>White blaze, chest and paws</td></tr>
@@ -719,7 +722,7 @@ $("importFile").addEventListener("change",async event=>{
   try {
     const raw=await file.text();
     const version=JSON.parse(raw)?.version;
-    if(version!==undefined && version!==2) return notify(versionMessage);
+    if(version!==undefined && version!==3) return notify(versionMessage);
     const data=decode(raw);
     if(data) return confirmReplace(data);
   } catch {}
@@ -945,7 +948,7 @@ document.addEventListener("click",event=>{
     case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
     case "keep": nextBirth();break;
     case "confirm": confirmBox.close();confirmAction();break;
-    case "export": download(JSON.stringify(s,null,2),"kitties-v2.json");break;
+    case "export": download(JSON.stringify(s,null,2),"kitties-v3.json");break;
     case "backup": download(damaged,"kitties-original.json");break;
     case "reset": confirmReplace(null);break;
     case "import": $("importFile").click();break;
