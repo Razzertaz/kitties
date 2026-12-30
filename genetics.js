@@ -85,10 +85,14 @@ function geneDetails(g) {
   ];
 }
 const baseFields = Object.values(bases).map(field);
-// Shop offers rotate through all D, P and C genotypes. Each D/P
-// combination is paired with CC, Cc and cc before moving to the next one.
-const shopPairs=["DD","Dd"].flatMap(d=>["PP","Pp"].flatMap(p=>["CC","Cc","cc"].map(c=>[d,p,c])));
-const shopOffset={Miso:0,Cinnamon:3,Truffle:0,Mist:9,Saffron:6};
+// Shop offers rotate through all D, P and C genotypes. D/P keeps its
+// four-step cycle while C changes on every purchase.
+const shopPairs=Array.from({length:12},(_,i)=>[
+  [["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]][i%4][0],
+  [["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]][i%4][1],
+  ["CC","Cc","cc"][i%3]
+]);
+const shopOffset={Miso:0,Cinnamon:1,Truffle:0,Mist:3,Saffron:2};
 const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>[
   name,shopPairs.map(([d,p,c])=>[g[0],d,g[2],g[3],g[4],g[5],p,c])
 ]));
