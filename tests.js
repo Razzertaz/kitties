@@ -115,7 +115,7 @@ test("An earlier blue spotted Mist survives a preview reload and album repurchas
   purchaseCat(s,"Mist");
   const mist=s.cats.at(-1);
   delete s.album[field(mist.g)];
-  mist.g=genes("BB dd AA Ll Ss oo pp");
+  mist.g=genes("BB dd AA Ll Ss oo pp Cc");
   register(s,mist,clock);
   const loaded=decode(JSON.stringify(s),clock);
   equal(loaded,s);
@@ -324,7 +324,7 @@ test("Hints do not change genes, outcomes or goals",()=>{
   expect(!b.babies[0].tip && !decode(JSON.stringify(t),clock).hints);
   const original=fresh();
   purchaseCat(original,"Truffle","female");
-  const duplicateGenes=genes("Bb DD Aa Ll ss oo PP");
+  const duplicateGenes=genes("Bb DD Aa Ll ss oo PP Cc");
   original.album[field(duplicateGenes)]={name:"Clover",at:clock,g:duplicateGenes};
   action(original,"target",{id:15});
   const duplicate=birthOf(original,1,2,picks("000000011100")).babies[0];
@@ -548,7 +548,7 @@ test("One victory at 480 through repeated breeding",()=>{
   all.coins=2500;
   for(const key of ["brush","tray","bench","basket","bow","rug"]) action(all,"buy",{key},clock+1000000);
   action(all,"wear",{id:1,key:"bow"},clock+1000000);
-  const result=birthOf(all,5,6,picks("00000000000000"+"11111111111111"+"00000000000000"),3,clock+1000000);
+  const result=birthOf(all,5,6,picks("0000000000000000"+"1111111111111111"+"0000000000000000"),3,clock+1000000);
   expect(result.awards.includes(3) && result.awards.includes(4) && result.awards.includes(6),`litter awards: ${result.awards}`);
   for(const baby of result.babies) moveHome(all,baby.cat.id,null,clock+1000000);
   for(let i=0;i<9;i++) fulfill(all,i%3,clock+1020000+i*20000);
