@@ -487,11 +487,11 @@ test("All 480 coats and curled poses",()=>{
   }
   equal(field(genes("bb dd Aa ll SS Oo pp CC")),239);
 });
-test("Fresh V4 storage, invalid legacy data, corruption and blocked storage",()=>{
+test("Fresh V5 storage, invalid legacy data, corruption and blocked storage",()=>{
   for(const raw of ['{"version":1,"wonAt":1}',"{bad"]) {
     const storage=storageFor(raw);
     const s=loadGame(storage,clock).state;
-    equal([s.version,s.coins,total(s)],[4,30,2]);
+    equal([s.version,s.coins,total(s)],[5,30,2]);
     s.coins=17;
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
@@ -521,7 +521,7 @@ test("V3 saves migrate all cat and album genes to Cc without losing progress",()
   const storage=storageFor(JSON.stringify(old));
   const result=loadGame(storage,clock);
   const migrated=result.state;
-  equal([migrated.version,migrated.coins,migrated.food,total(migrated)],[4,987,12,2]);
+  equal([migrated.version,migrated.coins,migrated.food,total(migrated)],[5,987,12,2]);
   expect(migrated.cats.every(cat=>cat.g.length===8 && cat.g[7]==="Cc"));
   expect(Object.values(migrated.album).every(entry=>entry.g.length===8 && entry.g[7]==="Cc"));
   equal(migrated.cats.map(cat=>field(cat.g)),old.cats.map(cat=>field([...cat.g,"Cc"])));
