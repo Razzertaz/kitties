@@ -33,7 +33,8 @@ const icons = {
 const icon = name => name==="paw" ? paw() : svg("0 0 48 48",icons[name]);
 
 function cat(id,accessory="",shadow=true) {
-  const [color,striped,long,white] = parts(id);
+  const [color,agouti,patternType,long,white] = parts(id);
+  const striped=!!agouti;
   const coat=fur[color%6], mark=stripes[color%6];
   const patch=color>=6?fur[color>=8?5:4]:null;
   const outline = d=>path(d,coat,ink,3.4);
@@ -50,6 +51,8 @@ function cat(id,accessory="",shadow=true) {
   body += outline("M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z");
   if(patch) body+=path("M34 118Q52 118 46 132Q45 143 31 153L28 151Q27 137 34 118ZM111 110Q127 116 132 145Q114 151 110 131Z",patch);
   if(striped) body+=pattern("M34 124L48 132M30 141L44 146M128 124L114 132M132 141L118 146");
+  if(patternType===1) body+=path("M37 118Q56 130 43 148T57 169M126 118Q106 132 121 148T108 169M56 108Q70 124 61 139T76 160M106 108Q92 124 101 139T86 160","none",mark,5);
+  if(patternType===2) body+=repeat(8,i=>oval([39,55,72,91,111,126,60,104][i],[124,145,116,151,126,148,166,169][i],5,7,mark));
   for(const x of [38,124]) body+=oval(x,171,19,11,white?cream:coat,'stroke="#36283a" stroke-width="3"');
   for(const x of [62,100]) {
     body+=`<g class="foot">`+path(`M${x-12} 137V165Q${x-22} 184 ${x} 184Q${x+22} 184 ${x+12} 165V137`,coat,ink,3)+
@@ -338,12 +341,15 @@ function yarn(color) {
     path("M17 13Q45 21 55 47M10 24Q36 25 48 55M9 35Q32 37 37 58M30 7Q28 24 11 36M44 9Q41 22 32 27M52 17L41 34M58 31L49 42","none","#fff4dfaa",3));
 }
 function sleepingCat(id,wear="") {
-  const [col,striped,long,white]=parts(id);
+  const [col,agouti,patternType,long,white]=parts(id);
+  const striped=!!agouti;
   const coat=fur[col%6],patch=col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
   let body=oval(95,180,90,9,"#35203238")+
     path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",coat,ink,3.4);
   if(patch) body+=path("M75 91Q130 59 150 102Q135 123 119 111Q93 117 75 91Z",patch);
   if(striped) body+=path("M89 82L100 105M110 78L121 102M135 86L146 115M157 104L170 131","none",mark,6);
+  if(patternType===1) body+=path("M82 88Q104 99 91 119T105 151M112 87Q133 104 119 122T137 151M54 91Q36 109 52 128T42 151","none",mark,5);
+  if(patternType===2) body+=repeat(7,i=>oval([46,70,94,119,145,62,132][i],[112,132,105,143,125,155,162][i],5,7,mark));
   body+=path(long?"M180 144L185 156L179 155L179 166Q147 195 78 177L81 169L73 167Q75 138 104 146Q145 160 166 122Z":"M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",coat,ink,3);
   if(patch) body+=path("M122 162Q146 163 163 145L168 170Q151 178 120 179Z",patch);
   if(striped) body+=path("M92 154L88 175M112 160L110 179M135 161L137 178M158 151L166 168","none",mark,5);
