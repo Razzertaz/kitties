@@ -15,8 +15,10 @@ const traits = [
 const loci = "BDALSOPC";
 const geneNames = ["Coat Color","Dilution","Agouti","Coat Length","White Markings","Orange","Tabby Pattern","Colorpoint"];
 const variants = [...loci].map(u=>[u+u,u+u.toLowerCase(),u.toLowerCase().repeat(2)]);
-const validGenes = g => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>variants[i].includes(pair));
-const ways = 4**loci.length;
+variants[5]=["OO","Oo","oo","O-","o-"];
+const validGenes = (g,sex) => Array.isArray(g) && g.length===loci.length && g.every((pair,i)=>
+  i===5 ? (sex==="male"?["O-","o-"].includes(pair):sex==="female"?["OO","Oo","oo"].includes(pair):["OO","Oo","oo","O-","o-"].includes(pair)) : variants[i].includes(pair));
+const ways = 8*4**(loci.length-1);
 // Each color has four visible coats: solid, striped, marbled and spotted.
 const coatSize=traits[3].length*traits[4].length;
 const pageSize=(1+traits[2].length)*coatSize;
@@ -33,10 +35,12 @@ function description(id) {
   const coat=col<6 ? traits[1][agouti] : white===2 ? (agouti?"Patched Tabby & White":"Calico") : agouti?"Torbie":"Tortoiseshell";
   return [traits[0][col],agouti?traits[2][pattern]+" "+coat:coat,traits[3][length],traits[4][white],colorpoint?"Colorpoint":""].filter(Boolean).join(" · ");
 }
-function field(g) {
+function field(g,sex) {
   const dilute=Number(g[1]==="dd");
   const base=Number(g[0]==="bb")+2*dilute;
-  const color=g[5]==="OO"?4+dilute:g[5]==="Oo"?6+base:base;
+  const orange=g[5]==="O-" || g[5]==="OO";
+  const tortie=g[5]==="Oo";
+  const color=orange?4+dilute:tortie?6+base:base;
   const coat=g[2]==="aa"?0:1+variants[6].indexOf(g[6]);
   return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4])+baseFieldCount*Number(g[7]==="cc");
 }
@@ -51,8 +55,17 @@ const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>[
 const shopGenotypes=Object.values(shopLines).flat();
 const baseCoats=Object.values(shopLines).map(line=>[...new Set(line.map(field))]);
 const combine = (a,b)=>a<=b?a+b:b+a;
-function inherit(a,b,random=Math.random) {
-  return a.map((pair,i)=>combine(pair[Number(random()>=.5)],b[i][Number(random()>=.5)]));
+function inherit(a,b,sexA="female",sexB="female",childSex="female",random=Math.random) {
+  const motherGenes=sexA==="female"?a:b, fatherGenes=sexA==="male"?a:b;
+  return a.map((pair,i)=>{
+    if(i===5) {
+      const maternal=motherGenes[i][Number(random()>=.5)];
+      if(childSex==="male") return maternal+"-";
+      const paternal=fatherGenes[i][0];
+      return combine(maternal,paternal);
+    }
+    return combine(pair[Number(random()>=.5)],b[i][Number(random()>=.5)]);
+  });
 }
 function paths(a,b,visit) {
   const result=[];
@@ -65,28 +78,40 @@ function paths(a,b,visit) {
   }
   walk(0);
 }
+const orangeClass=id=>{const color=parts(id)[0];return color===4||color===5?"orange":color>=6?"tortie":"normal";};
+function oAlleles(g,sex) {
+  return sex==="male"?[g[5][0]]:[...g[5]];
+}
+function oMatches(genotype,sex,wanted) {
+  const orange=sex==="male"?genotype==="O-":genotype==="OO";
+  const tortie=sex==="female" && genotype==="Oo";
+  return wanted==="orange"?orange:wanted==="tortie"?tortie:!orange&&!tortie;
+}
 const oddsCache=new Map();
-function odds(a,b) {
-  const key=[a.join(""),b.join("")].sort().join("/");
+function odds(a,b,sexA="female",sexB="female") {
+  const key=[a.join(""),sexA,b.join(""),sexB].sort().join("/");
   if(!oddsCache.has(key)) {
     const counts=fields.map(()=>0);
-    // Count each parental allele pairing once per locus, then multiply the
-    // independent probabilities. Hidden loci accept all four outcomes.
-    const rolls=a.map((pair,i)=>[...pair].flatMap(x=>[...b[i]].map(y=>combine(x,y))));
+    const mother=sexA==="female"?a:b, father=sexA==="male"?a:b;
+    const maleO=oAlleles(mother,"female").map(x=>x+"-");
+    const femaleO=oAlleles(mother,"female").flatMap(x=>oAlleles(father,"male").map(y=>combine(x,y)));
+    const other=a.map((pair,i)=>i===5?null:[...pair].flatMap(x=>[...b[i]].map(y=>combine(x,y))));
     for(const id of fields) {
       let count=1;
-      for(let i=0;i<loci.length && count;i++) {
+      for(let i=0;i<loci.length;i++) if(i!==5) {
         const allowed=targets[id][i];
-        count*=allowed?rolls[i].filter(pair=>allowed.includes(pair)).length:4;
+        count*=allowed?other[i].filter(pair=>allowed.includes(pair)).length:4;
       }
-      counts[id]=count;
+      const wanted=orangeClass(id);
+      const m=maleO.filter(g=>oMatches(g,"male",wanted)).length;
+      const f=femaleO.filter(g=>oMatches(g,"female",wanted)).length;
+      counts[id]=count*(2*m+2*f);
     }
     if(oddsCache.size>=256) oddsCache.delete(oddsCache.keys().next().value);
     oddsCache.set(key,counts);
   }
   return oddsCache.get(key);
 }
-// Each requirement is a list of acceptable allele pairs. A null list leaves a hidden locus unrestricted.
 function requirements(id) {
   const [color,agouti,pattern,length,white,colorpoint]=parts(id);
   const orange=color===4 || color===5;
@@ -94,13 +119,14 @@ function requirements(id) {
   const dominant=(i,yes)=>yes?variants[i].slice(0,2):[variants[i][2]];
   return [orange?null:dominant(0,base%2===0),dominant(1,orange?color===4:base<2),
     dominant(2,agouti),dominant(3,!length),[variants[4][2-white]],
-    [variants[5][orange?0:color>=6?1:2]],agouti?[variants[6][pattern]]:null,
+    null,agouti?[variants[6][pattern]]:null,
     colorpoint?[variants[7][2]]:variants[7].slice(0,2)];
 }
 const targets=fields.map(requirements);
-function targetCount(a,b,id) {
+function targetCount(a,b,id,sexA="female",sexB="female") {
   let count=1,score=0;
   const checks=targets[id].map((allowed,i)=>{
+    if(i===5) return null;
     if(!allowed) { count*=4; return null; }
     let votes=0;
     for(const x of a[i]) for(const y of b[i]) if(allowed.includes(combine(x,y))) votes++;
@@ -108,6 +134,14 @@ function targetCount(a,b,id) {
     if(votes) score++;
     return votes>0;
   });
+  const mother=sexA==="female"?a:b, father=sexA==="male"?a:b;
+  const wanted=orangeClass(id);
+  const male=oAlleles(mother,"female").filter(x=>oMatches(x+"-","male",wanted)).length;
+  const female=oAlleles(mother,"female").flatMap(x=>oAlleles(father,"male").map(y=>combine(x,y))).filter(x=>oMatches(x,"female",wanted)).length;
+  const oVotes=2*male+2*female;
+  count*=oVotes;
+  checks[5]=oVotes>0;
+  if(oVotes) score++;
   return {count,checks,score};
 }
 const missingCare = c=>Number(!c.food)+Number(!c.love);
