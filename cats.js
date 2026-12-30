@@ -366,7 +366,7 @@ function sleepingCat(id,wear="") {
   if(marbled) body+=path("M101 158Q110 166 104 177M139 160Q152 166 148 174","none",mark,7);
   if(spotted) body+=oval(95,167,6,6,mark)+oval(120,172,6,5,mark)+oval(148,166,6,6,mark)+oval(168,151,5,6,mark);
   body+=oval(52,169,32,13,white?cream:coat,'stroke="#36283a" stroke-width="3"');
-  body+=path(long?"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112L115 135L106 134L112 145L101 144Q83 172 37 159L16 148L8 151L12 139L5 137Z":"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",coat,ink,3);
+  body+=path(long?"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112L115 135L106 134L112 145L101 144Q83 172 37 159L16 148L8 151L12 139L5 137Z":"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",colorpoint?point:coat,ink,3);
   body+=path("M22 104L22 86L36 97ZM98 104L99 86L85 97Z",colorpoint?point:"#f09e95");
   if(patch) body+=path("M22 114Q39 96 48 111Q43 128 31 139L19 132ZM71 94Q91 95 101 117L84 112Z",patch);
   if(patternType>=0) body+='<g transform="translate(-5 70) scale(.8)">'+facePattern(patternType,mark)+'</g>';
