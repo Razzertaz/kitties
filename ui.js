@@ -505,7 +505,7 @@ function shop() {
     const g=shopGenes(s,key);
     const {cost,reason}=purchase(s,key);
     const pick=selectedSex[key]||suggestedSex(s);
-    return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${description(field(g))}</span>${geneRow({g,sex:pick})}
+    return `<div class="tile">${cat(field(g))}<strong>${key}</strong><span>${description(field(g))}</span><div class="shopGenePairs">${geneRow({g,sex:pick})}</div>
       <select data-sex="${key}" aria-label="${key} sex">${Object.keys(sexNames).map(v=>`<option value="${v}" ${pick===v?"selected":""}>${sex({sex:v})}</option>`).join("")}</select>
       ${btn("buy "+key,"Buy "+price(cost),"primary",!!reason)}</div>`;
   }).join("");
