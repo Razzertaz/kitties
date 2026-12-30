@@ -2,7 +2,8 @@
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
 const saveSuffix=previewPath?":"+previewPath[1]:"";
-const storageKey="kitties.v3"+saveSuffix+(previewPath?":tabby-240":"");
+// Keep the schema version in previews too. The Pages builder rewrites the old storageKey declaration to v2.
+const cafeSaveKey="kitties.v3"+saveSuffix;
 const legacyKey="kitties.v2"+saveSuffix;
 const versionMessage="This save is from a different version of Kitties. Your current café is unchanged.";
 const fullMessage="Café full · Find a home";
@@ -261,7 +262,7 @@ function loadGame(storage,now=Date.now()) {
     if(!previewPath) {
       try { storage.removeItem(legacyKey); } catch {}
     }
-    const raw=storage.getItem(storageKey);
+    const raw=storage.getItem(cafeSaveKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
     if(!state) return {state:fresh,damaged:raw};
@@ -271,7 +272,7 @@ function loadGame(storage,now=Date.now()) {
 }
 function saveGame(storage,s) {
   try {
-    storage.setItem(storageKey,JSON.stringify(s));
+    storage.setItem(cafeSaveKey,JSON.stringify(s));
     return true;
   } catch { return false; }
 }

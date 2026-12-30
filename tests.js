@@ -427,7 +427,7 @@ test("Fresh V3 storage, corruption and blocked storage",()=>{
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
     equal(storage.store.get(legacyKey),previewPath?raw:undefined);
-    storage.store.set(storageKey,"broken");
+    storage.store.set(cafeSaveKey,"broken");
     equal(loadGame(storage,clock).damaged,"broken");
   }
   const blocked={getItem(){throw Error()},setItem(){throw Error()}};
@@ -1267,12 +1267,12 @@ test("Saved games backfill new goals once without changing original awards",()=>
   s.awards=Object.fromEntries(Object.entries(s.awards).filter(([id])=>Number(id)<=17));
   const original=structuredClone(s.awards);
   const storage=storageFor(null);
-  storage.setItem(storageKey,JSON.stringify(s));
+  storage.setItem(cafeSaveKey,JSON.stringify(s));
   const loaded=loadGame(storage,clock+1000);
   expect(!loaded.damaged && !loaded.blocked);
   for(const [id,at] of Object.entries(original)) equal(loaded.state.awards[id],at);
   for(const id of ["27","28","29","38"]) equal(loaded.state.awards[id],clock+1000);
-  equal(decode(storage.getItem(storageKey),clock+2000),loaded.state);
+  equal(decode(storage.getItem(cafeSaveKey),clock+2000),loaded.state);
   equal(loadGame(storage,clock+2000).state,loaded.state);
   equal(backfillAchievements(loaded.state,clock+3000),[]);
 });
