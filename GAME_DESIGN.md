@@ -25,11 +25,11 @@ Ten color groups × four visible coats (solid or one of three tabby patterns) ×
 
 | Base | Genotype |
 | --- | --- |
-| Miso | BB DD aa Ll ss oo Pp |
-| Cinnamon | bb DD AA Ll Ss oo Pp |
-| Truffle | bb DD aa Ll ss oo Pp |
-| Mist | BB Dd AA Ll Ss oo Pp |
-| Saffron | bb DD aa Ll ss OO Pp |
+| Miso | BB DD aa Ll ss oo Pp Cc |
+| Cinnamon | bb DD AA Ll Ss oo Pp Cc |
+| Truffle | bb DD aa Ll ss oo Pp Cc |
+| Mist | BB Dd AA Ll Ss oo Pp Cc |
+| Saffron | bb DD aa Ll ss OO Pp Cc |
 
 Breeding requires two distinct adults of opposite sex, both fed and petted, a rested mother and available capacity. Parents lose both care flags after breeding. Mother rests 20 seconds; kittens mature in 60 seconds. One manual feeding can subtract 30 seconds from a born kitten's remaining growth time, even if its bowl was already filled automatically. Large Basket enables litters of up to three, constrained by capacity. Breeding selectors are alphabetical. Target hints rank available pairs by phenotype probability, compatible loci and missing care. Any album coat can be selected as a breeding goal, including collected photos via their detail dialog. A missing coat clears the goal when discovered; a collected coat becomes a persistent repeat goal until cleared or replaced and survives saving/reloading. Clicking an active missing goal again, using Clear Breeding Goal in the Album, photo detail or Breeding dialog clears either type. Each matching kitten for a repeat goal receives a Breeding Goal Met stamp on its birth photo; genuinely new discoveries retain the New in Album stamp. Goals match phenotypes, not exact genotypes. Exact single-kitten odds use 4^8 equally weighted inheritance paths; chance of at least one match in n kittens is 1−(1−p)^n.
 
