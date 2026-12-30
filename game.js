@@ -246,7 +246,7 @@ function decode(raw,now=Date.now()) {
       }
       data.roomSize=roomSize;
     }
-    // Older v2 saves only supported goals for missing album entries.
+    // Older v3 saves only supported goals for missing album entries.
     if(data.version===3 && data.targetSticky===undefined) data.targetSticky=false;
     return validGame(data,now)?data:null;
   } catch { return null; }
@@ -254,6 +254,9 @@ function decode(raw,now=Date.now()) {
 function loadGame(storage,now=Date.now()) {
   const fresh=newGame(now);
   try {
+    if(!previewPath && typeof storage.removeItem==="function") {
+      try { storage.removeItem("kitties.v2"); } catch {}
+    }
     const raw=storage.getItem(storageKey);
     if(raw===null) return {state:fresh,blocked:!saveGame(storage,fresh)};
     const state=decode(raw,now);
