@@ -98,7 +98,7 @@ function renderHeader() {
   $("top").innerHTML=`<div class="identity"><h1>${paw("#20695d")}Kitties</h1>
     <span class="balance">${price(s.coins)} coin${s.coins===1?"":"s"}</span><span class="balance">${icon("cats")}${s.cats.length}/${capacity(s)} cats</span></div>
     <div class="links">${s.wonAt?btn("win",paw("#ce8925")+" Winner","gold"):""}
-      ${btn("album",icon("album")+" Album "+total(s)+"/120","albumButton")}
+      ${btn("album",icon("album")+" Album "+total(s)+"/360","albumButton")}
       ${btn("awards",icon(complete?"medal":"award")+" Achievements",complete?"achievements-complete":"",false,complete?'aria-label="Achievements · All earned"':"")}
       ${btn("settings",icon("settings")+'<span>Settings</span>',"settings",false,'aria-label="Settings"')}
     </div>`;
@@ -191,11 +191,11 @@ function advice() {
   let text="";
   if(!free(s)) text=fullMessage+(s.roomCount<10?btn("shop","View in Shop"):"");
   else if(s.target!==null) text=btn("breed",`Breeding Goal #${s.target+1} · ${description(s.target)}`,"target");
-  else if(s.wonAt) text="All 120 photos collected!";
+  else if(s.wonAt) text="All 360 photos collected!";
   else if(!s.owned.includes("brush") && s.coins>=44) text="Grooming Brush · 44 coins "+btn("shop","View in Shop");
   else if(s.hints && !s.born) text=s.cats.slice(0,2).every(c=>!missingCare(c))?"Miso and Cinnamon are ready. Open Breeding.":"Feed and pet Miso and Cinnamon to welcome your first kitten.";
   else if(s.hints && (!s.purchases.Saffron || !s.purchases.Mist)) text="Try Saffron and Mist for a tortoiseshell litter.";
-  else text=total(s)+"/120 photos · "+completed(s)+" completed guest stories";
+  else text=total(s)+"/360 photos · "+completed(s)+" completed guest stories";
   $("advice").innerHTML=paw("#ca714e")+text;
 }
 function render() {
@@ -292,14 +292,14 @@ function catList() {
 }
 function album() {
   const list=fields.filter(id=>Math.floor(id/pageSize)===color && (!onlyMissing || !s.album[id]));
-  return heading("Album · "+total(s)+"/120",`<div class="tabs">${traits[0].map((name,i)=>{
+  return heading("Album · "+total(s)+"/360",`<div class="tabs">${traits[0].map((name,i)=>{
     const count=fields.filter(id=>Math.floor(id/pageSize)===i && s.album[id]).length;
-    return btn("color "+i,name+" "+count+"/12"+(count===12?" ✓":""),i===color?"primary":"");
+    return btn("color "+i,name+" "+count+"/36"+(count===36?" ✓":""),i===color?"primary":"");
   }).join("")}${btn("missing","Missing"+(onlyMissing?" ✓":""),onlyMissing?"primary":"")}</div>
     ${s.target!==null?`<div class="actions"><strong>Breeding Goal #${s.target+1}</strong>${btn("clearTarget","Clear Breeding Goal")}</div>`:""}
     <div class="grid photos">${list.map(id=>{
       const c=s.album[id];
-      return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${c?"Available to buy":baseFields.includes(id)?"Available in Shop":"Breeding only"}</small>
+      return btn((c?"photo ":"target ")+id,`<small>#${id+1} · ${c?"Available to buy":"Available in Shop"}</small>
         <div class="${c?"":"silhouette"}">${cat(id)}</div><strong>${c?label(c):s.target===id?"Clear Breeding Goal":"Set Breeding Goal"}</strong>
         <span>${description(id)}</span>`, "tile "+(s.target===id?"marked":""));
     }).join("")||"<p>All photos on this page are collected.</p>"}</div>`);
@@ -386,7 +386,7 @@ function breeding() {
     ${journal()}${forecast}${btn("help","Genetics Help")}`);
 }
 function help() {
-  showDialog(detail,heading("Genetics Help",`<p>Each parent passes on one allele from each pair. The first four genes have dominant uppercase alleles. Sex is inherited separately.</p>
+  showDialog(detail,heading("Genetics Help",`<p>Each parent passes on one allele from each pair. B, D, A, L, S and O follow the inheritance rules below; P has three distinct pattern outcomes. Sex is inherited separately.</p>
     <h3>Gene Reference</h3>
     <table aria-label="Gene reference">
       <thead><tr><th scope="col">Gene</th><th scope="col">Genotype</th><th scope="col">Visible trait</th></tr></thead>
@@ -395,8 +395,11 @@ function help() {
         <tr><td>bb</td><td>Chocolate base</td></tr>
         <tr><th scope="rowgroup" rowspan="2">D · Dilution</th><td>DD / Dd</td><td>Full color</td></tr>
         <tr><td>dd</td><td>Black → blue, chocolate → lilac, red → cream</td></tr>
-        <tr><th scope="rowgroup" rowspan="2">A · Pattern</th><td>AA / Aa</td><td>Tabby (striped)</td></tr>
-        <tr><td>aa</td><td>Solid (no stripes)</td></tr>
+        <tr><th scope="rowgroup" rowspan="2">A · Agouti</th><td>AA / Aa</td><td>Tabby (agouti)</td></tr>
+        <tr><td>aa</td><td>Solid (non-agouti)</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">P · Pattern</th><td>PP</td><td>Striped</td></tr>
+        <tr><td>Pp</td><td>Marbled</td></tr>
+        <tr><td>pp</td><td>Spotted</td></tr>
         <tr><th scope="rowgroup" rowspan="2">L · Coat Length</th><td>LL / Ll</td><td>Short hair</td></tr>
         <tr><td>ll</td><td>Long hair</td></tr>
         <tr><th scope="rowgroup" rowspan="3">S · White Markings</th><td>SS</td><td>White blaze, chest and paws</td></tr>
@@ -410,7 +413,7 @@ function help() {
     <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. S and O are exceptions: their mixed pairs have distinct visible traits. This is the game's simplified genetics model.</p>
     ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
       <p>OO × oo always gives Oo. Two Oo parents give 25% oo, 50% Oo, and 25% OO.</p>
-      <p>Saffron × Mist can give Bb Dd Aa Ll Ss Oo. Two such cats of opposite sexes can produce all 120 coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
+      <p>Saffron × Mist can give Bb Dd Aa Ll Ss Oo Pp. Two such cats of opposite sexes can produce all 360 coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
 function product(key) {
   const [name,,desc]=items[key];
