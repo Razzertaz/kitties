@@ -7,6 +7,7 @@ const btn=(action,body,cls="",disabled=false,extra="")=>
   `<button type="button" class="${cls}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${body}</button>`;
 const price=n=>`<span class="price">${icon("coin")}${number(n)}</span>`;
 const portrait=(c,wear=false)=>cat(field(c.g,c.sex),wear?c.wear:"",true,c.special||"");
+const specialName=c=>c.special?specialVariants.find(v=>v.id===c.special)?.name||"":"";
 const sex=c=>c.sex==="male"?"♂ Male":"♀ Female";
 const roomName=r=>r+" · "+rooms[r-1].name;
 const age=c=>adult(c,Date.now())?"Adult":"Kitten · "+Math.ceil((c.adultAt-Date.now())/1000)+"s";
@@ -429,7 +430,7 @@ function breeding() {
     const c=byId(s,id);
     return `<div class="parent"><select data-parent="${i}" aria-label="${i===0?"Male parent":"Female parent"}"><option value="">Choose a ${i===0?"male":"female"} cat</option>
       ${grown.filter(p=>p.sex===(i===0?"male":"female")).map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
-      ${c?portrait(c,true)+sex(c)+" · "+ageTag(c)+" · "+description(field(c.g,c.sex))+(parts(field(c.g,c.sex))[5]?"":" · No colorpoint")+geneRow(c)+status(c):""}</div>`;
+      ${c?portrait(c,true)+sex(c)+(c.special?`<span class="special-name">★ Special · ${escapeText(specialName(c))}</span>`:"")+" · "+ageTag(c)+" · "+description(field(c.g,c.sex))+(parts(field(c.g,c.sex))[5]?"":" · No colorpoint")+geneRow(c)+status(c):""}</div>`;
   }).join("");
   let forecast="";
   if(s.hints && valid) {
@@ -644,7 +645,7 @@ function settings() {
 function showBirth() {
   const {cat:c,fresh,tip,repeatGoalMatch}=birth[birthIndex];
   const options=offers(s,c);
-  showDialog(detail,heading(label(c),`<div class="center"><div class="snapshot">${portrait(c)}
+  showDialog(detail,heading(label(c)+(c.special?" · "+specialName(c):""),`<div class="center">${c.special?`<div class="special-discovery" role="status"><strong>Special cat found!</strong><span>${escapeText(specialName(c))}</span></div>`:""}<div class="snapshot">${portrait(c)}
     ${fresh||repeatGoalMatch?`<div class="stamp">${paw("#20695d")}${fresh?"New in Album":"Breeding Goal Met"}</div>`:""}</div>
     <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g,c.sex))}</p>${geneRow(c)}
     ${s.hints && tip?`<p class="guide">Once ${label(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
