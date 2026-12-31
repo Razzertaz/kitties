@@ -159,6 +159,19 @@ test("Earlier colorpoint shop cats still load without returning to the shop",()=
   equal(loaded,s);
   expect(shopGenes(loaded,"Mist")[7]!=="cc");
 });
+test("Earlier shop cats with the old S and P offers remain compatible",()=>{
+  const s=fresh();
+  purchaseCat(s,"Miso");
+  const cat=s.cats.at(-1);
+  cat.g[4]="ss";
+  cat.g[6]="PP";
+  register(s,cat,clock);
+  const loaded=decode(JSON.stringify(s),clock);
+  expect(loaded);
+  equal(loaded.cats.at(-1).g[4],"ss");
+  equal(loaded.cats.at(-1).g[6],"PP");
+  equal(loaded.album[field(cat.g)].depth,0);
+});
 test("An earlier blue spotted Mist survives a preview reload and album repurchase",()=>{
   const s=fresh();
   purchaseCat(s,"Mist");
