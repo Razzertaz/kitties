@@ -259,7 +259,7 @@ function drawSex() {
   sexSeed=(Math.imul(sexSeed,1664525)+1013904223)>>>0;
   return sexSeed/4294967296;
 }
-function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
+function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex,specialRandom=Math.random) {
   if(pairError(s,a,b,now)) return null;
   const seats=seatsFor(s,litterSize(s,n));
   const grown=adults(s,now);
@@ -272,7 +272,7 @@ function breed(s,a,b,n,now,random=Math.random,sexRandom=drawSex) {
     const sex=sexRandom()<.5?"male":"female";
     const genes=inherit(a.g,b.g,sex,random);
     const cat=addCat(s,nextName(s),genes,sex,seat,"born",now,parents);
-    cat.special=rollSpecial(random);
+    cat.special=rollSpecial(specialRandom);
     if(!cat.special) delete cat.special;
     cat.depth=1+Math.max(breedingDepth(a),breedingDepth(b));
     s.born++;
@@ -379,7 +379,7 @@ function decode(raw,now=Date.now()) {
       data.roomSize=roomSize;
     }
     // Older saves only supported goals for missing album entries.
-    if((data.version===4 || data.version===5) && data.targetSticky===undefined) data.targetSticky=false;
+    if(data.targetSticky===undefined) data.targetSticky=false;
     if(data.bred===undefined) data.bred=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>field(c.g,c.sex)):[];
     if(data.bredGenes===undefined) data.bredGenes=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>c.g.join(" ")):[];
     if(data.bredGoals===undefined) data.bredGoals=[];
@@ -672,7 +672,7 @@ function finish(s,now,babies=[]) {
   }
   return result;
 }
-function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
+function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex,specialRandom=Math.random) {
   const {type,id,key,guest=null,step,room}=action;
   const c=byId(s,id),a=byId(s,action.a),b=byId(s,action.b);
   switch(type) {
@@ -705,7 +705,7 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       if(!s.owned.includes("kit") || !s.cats.some(missingCare)) return null;
       for(const cat of s.cats) for(const k of ["food","love"]) careFor(s,cat,k);
       break;
-    case "breed": return breed(s,a,b,action.n,now,random,sexRandom);
+    case "breed": return breed(s,a,b,action.n,now,random,sexRandom,specialRandom);
     case "buyAlbum": {
       const offer=albumOffer(s,id);
       if(offer.reason || !Object.hasOwn(sexNames,action.sex) || (action.sex==="male" && s.album[id].g[5]==="Oo")) return null;
