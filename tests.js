@@ -1795,6 +1795,7 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   equal(rollSpecial(()=>.0504),null);
   expect(cat(0,"",true,"rainbow").includes("specialRainbow"));
   expect(sleepingCat(0,"","rainbow").includes("specialRainbow"));
+  expect(sleepingCat(0,"","rainbow").includes("special-cat-art"));
   const s=fresh();
   feedPair(s);
   const dad=[...s.cats[0].g],mom=[...s.cats[1].g];
