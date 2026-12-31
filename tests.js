@@ -597,7 +597,7 @@ test("Fresh V5 storage, invalid legacy data, corruption and blocked storage",()=
   const blocked={getItem(){throw Error()},setItem(){throw Error()}};
   expect(loadGame(blocked,clock).blocked && !saveGame(blocked,fresh()));
   equal(decode('{"version":1}',clock),null);
-  for(const mutate of [s=>s.coins=-1,s=>s.cats[1].sex="male",s=>s.cats[0].g[0]="bB",s=>s.album[baseFields[0]+1]=s.album[baseFields[0]],s=>s.guests[0].requests=[]]) {
+  for(const mutate of [s=>s.coins=-1,s=>s.cats[1].sex="male",s=>s.cats[0].g[0]="bB",s=>s.album[s.starterFields[0]+1]=s.album[s.starterFields[0]],s=>s.guests[0].requests=[]]) {
     const s=fresh();
     mutate(s);
     equal(decode(JSON.stringify(s),clock),null);
