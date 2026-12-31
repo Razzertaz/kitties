@@ -1785,6 +1785,41 @@ function paceTrials() {
     return {name,coins:s.coins+earnings,photos:total(s)-initialPhotos,requests:s.cards.length,adoptions:s.adopted,waiting,purchaseTimes};
   });
 }
+test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
+  equal(specialVariants.length,10);
+  equal(specialChanceTotal,42);
+  equal(rollSpecial(()=>0),"rainbow");
+  equal(rollSpecial(()=>.00419),"stardust");
+  equal(rollSpecial(()=>.0042),null);
+  const s=fresh();
+  feedPair(s);
+  const dad=[...s.cats[0].g],mom=[...s.cats[1].g];
+  let draws=0;
+  const random=()=>++draws===16?0:.5;
+  const result=action(s,"breed",{a:1,b:2,n:1},clock,random,()=>.75);
+  const kitten=result.babies[0].cat;
+  equal(kitten.special,"rainbow");
+  equal(kitten.g,inherit(dad,mom,"female",()=>.5));
+  expect(s.specialCats.rainbow && earnedAward(s,50));
+  const plain=addCat(s,"Plain",[...kitten.g],"female",seatsFor(s,1)[0],"born",clock);
+  expect(!plain.special);
+  const loaded=decode(JSON.stringify(s),clock+1);
+  expect(loaded && loaded.specialCats.rainbow && loaded.cats.some(c=>c.special==="rainbow"));
+  const old=JSON.parse(JSON.stringify(s));
+  old.version=5;delete old.specialCats;for(const cat of old.cats) delete cat.special;
+  const migrated=decode(JSON.stringify(old),clock+1);
+  expect(migrated && migrated.version===6 && Object.keys(migrated.specialCats).length===0);
+});
+test("Secret special album entries and achievements reveal only discovered variants",()=>{
+  const s=fresh();
+  expect(Object.keys(s.specialCats).length===0);
+  for(let i=50;i<60;i++) expect(!earnedAward(s,i));
+  s.specialCats.cosmic={name:"Nova",g:[...full],sex:"female",at:clock};
+  finish(s,clock+1);
+  expect(earnedAward(s,52));
+  expect(!earnedAward(s,50));
+  expect(validGame(s,clock+1));
+});
 test("Coffee upgrades reduce the shared café guest timer in order",()=>{
   const s=fresh();
   s.coins=1000;
