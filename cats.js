@@ -51,22 +51,22 @@ function pointMask(point,patch,type,mark) {
     oval(81,88,21,12,"#fff8eb33");
 }
 
-function specialOverlay(key) {
+function specialOverlay(key, curled=false) {
   const head="M31 53Q23 19 34 9Q43 8 61 29Q81 22 101 29Q119 9 129 9Q139 19 131 53Q143 66 137 82Q131 111 81 112Q31 111 25 82Q21 64 31 53Z";
   const torso="M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z";
   const tail="M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z";
-  const coat=fill=>path(head,fill)+path(torso,fill)+path(tail,fill);
-  const sparkle=(x,y,r,color)=>oval(x,y,r,r,color);
+  const coat=fill=>curled ? path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",fill)+path("M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",fill)+path("M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",fill) : path(head,fill)+path(torso,fill)+path(tail,fill);
+  const sparkle=(x,y,r,color)=>oval(curled?25+x*.82:x,curled?94+y*.38:y,r,r,color);
   if(key==="rainbow") return '<defs><linearGradient id="specialRainbow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff4d6d"/><stop offset=".2" stop-color="#ffb84d"/><stop offset=".4" stop-color="#ffe45e"/><stop offset=".6" stop-color="#53d68a"/><stop offset=".8" stop-color="#4ca7ff"/><stop offset="1" stop-color="#b66cff"/></linearGradient></defs><g opacity=".42" style="mix-blend-mode:color">'+coat("url(#specialRainbow)")+"</g>";
   if(key==="golden") return '<g opacity=".34" style="mix-blend-mode:screen">'+coat("#ffd34e")+"</g>"+sparkle(48,42,4,"#fff0a6")+sparkle(124,94,3,"#fff0a6");
   if(key==="cosmic") return '<g opacity=".3" style="mix-blend-mode:color">'+coat("#563b91")+"</g>"+sparkle(45,48,3,"#fff4d6")+sparkle(117,40,2.5,"#fff4d6")+sparkle(143,125,3,"#fff4d6")+sparkle(70,151,2.5,"#fff4d6");
-  if(key==="aurora") return '<g opacity=".34" style="mix-blend-mode:screen">'+coat("#54d6b1")+"</g>"+path("M34 70Q81 23 130 72T160 120","none","#a7ffe3",7);
+  if(key==="aurora") return '<g opacity=".34" style="mix-blend-mode:screen">'+coat("#54d6b1")+"</g>"+path(curled?"M83 100Q120 83 155 116":"M34 70Q81 23 130 72T160 120","none","#a7ffe3",7);
   if(key==="frost") return '<g opacity=".36" style="mix-blend-mode:screen">'+coat("#9cecff")+"</g>"+sparkle(48,47,4,"white")+sparkle(125,68,3,"white")+sparkle(84,150,3,"white");
   if(key==="sakura") return '<g opacity=".3" style="mix-blend-mode:screen">'+coat("#ff9fca")+"</g>"+[ [42,112],[132,115],[62,45],[116,48],[94,157] ].map(([x,y])=>sparkle(x,y,4,"#ffd1e5")).join("");
   if(key==="ember") return '<g opacity=".32" style="mix-blend-mode:screen">'+coat("#ff7045")+"</g>"+sparkle(49,151,4,"#ffd17a")+sparkle(135,144,3,"#ffb35b");
   if(key==="moonlight") return '<g opacity=".34" style="mix-blend-mode:screen">'+coat("#9daeff")+"</g>"+sparkle(46,45,3,"#fff4c9")+sparkle(134,52,2.5,"#fff4c9");
-  if(key==="prism") return '<g opacity=".38" style="mix-blend-mode:color">'+coat("#7bd5ff")+"</g>"+path("M81 22L112 78L81 132L50 78Z","none","#f5a9ff",5)+path("M81 22L81 132M50 78H112","none","#fff1a8",3);
-  if(key==="stardust") return '<g opacity=".22" style="mix-blend-mode:screen">'+coat("#b4a0ff")+"</g>"+[ [45,46],[120,43],[142,94],[53,146],[92,115],[111,160] ].map(([x,y])=>path(`M${x} ${y-5}L${x+1} ${y-1}L${x+5} ${y}L${x+1} ${y+1}L${x} ${y+5}L${x-1} ${y+1}L${x-5} ${y}L${x-1} ${y-1}Z`,"#fff3d4")).join("");
+  if(key==="prism") return '<g opacity=".38" style="mix-blend-mode:color">'+coat("#7bd5ff")+"</g>"+path(curled?"M125 88L151 115L125 142L99 115Z":"M81 22L112 78L81 132L50 78Z","none","#f5a9ff",5)+path(curled?"M125 88V142M99 115H151":"M81 22L81 132M50 78H112","none","#fff1a8",3);
+  if(key==="stardust") return '<g opacity=".22" style="mix-blend-mode:screen">'+coat("#b4a0ff")+"</g>"+[ [45,46],[120,43],[142,94],[53,146],[92,115],[111,160] ].map(([x,y])=>{if(curled){x=25+x*.82;y=94+y*.38;}return path(`M${x} ${y-5}L${x+1} ${y-1}L${x+5} ${y}L${x+1} ${y+1}L${x} ${y+5}L${x-1} ${y+1}L${x-5} ${y}L${x-1} ${y-1}Z`,"#fff3d4")}).join("");
   return "";
 }
 function cat(id,accessory="",shadow=true,special="") {
@@ -118,7 +118,7 @@ function cat(id,accessory="",shadow=true,special="") {
   if(accessory==="bow") body+=path("M82 116Q50 91 56 127Q57 139 82 122Q110 140 109 118Q110 96 82 116Z","#ed464d",ink)+oval(82,119,8,8,"#ff7765",'stroke="#36283a" stroke-width="2"');
   if(accessory==="scarf") body+=path("M42 102Q83 122 121 102L115 121L126 149L110 143L87 132Q59 127 42 119Z","#71d8b8",ink);
   if(special) body+=specialOverlay(special);
-  return svg("0 0 194 194",body,"cat");
+  return svg("0 0 194 194",body,"cat"+(special?" special-cat-art":""));
 }
 
 const lights = n => [12,30,60,90].map(limit=>n>=limit);
@@ -387,12 +387,7 @@ function sleepingCat(id,wear="",special="") {
   const [col,,patternType,long,white,colorpoint]=parts(id);
   const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
   const point=fur[col%6],coat=colorpoint?pointCoats[col%6]:point,patch=col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
-  const sleepingGlow=special?'<g class="sleeping-special-glow" pointer-events="none">'+
-    '<ellipse cx="97" cy="145" rx="96" ry="48" fill="#965bc5" opacity=".10"/>'+
-    '<ellipse cx="97" cy="145" rx="82" ry="38" fill="#b77cde" opacity=".12"/>'+
-    '<ellipse cx="97" cy="145" rx="65" ry="28" fill="#d8b2f0" opacity=".16"/>'+
-    '</g>':"";
-  let body=sleepingGlow+oval(95,180,90,9,"#35203238")+
+  let body=oval(95,180,90,9,"#35203238")+
     path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",coat,ink,3.4);
   if(patch && !colorpoint) body+=path("M75 91Q130 59 150 102Q135 123 119 111Q93 117 75 91Z",patch);
   if(striped && !colorpoint) body+=path("M89 82L100 105M110 80L121 102M135 86L146 115M157 104L170 131","none",mark,6);
@@ -415,6 +410,6 @@ function sleepingCat(id,wear="",special="") {
     path("M55 139Q60 134 65 139L60 145Z","#f69b83",ink,2)+path("M60 145Q56 150 52 147M60 145Q64 150 68 147","none",ink,2);
   if(wear==="bow") body+=path("M96 124Q77 103 83 126Q85 143 96 129Q116 143 114 121Q114 111 96 124Z","#ed464d",ink);
   if(wear==="scarf") body+=path("M99 118Q117 126 116 156L106 153L97 145Z","#71d8b8",ink);
-  if(special) body+=specialOverlay(special);
+  if(special) body+=specialOverlay(special,true);
   return svg("0 0 194 194",body,"cat curled"+(special?" special-cat-art":""));
 }
