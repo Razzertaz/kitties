@@ -109,20 +109,22 @@ test("Shop text distinguishes visible traits, hidden patterns and carrier genes"
     equal(coatDescription(id,true).endsWith("No colorpoint"),id<baseFieldCount);
   }
 });
-test("Each shop line rotates all 288 legal combinations with fixed orange",()=>{
+test("Each shop line rotates all 72 legal combinations with fixed orange, Ss and Pp",()=>{
   for(const [key,line] of Object.entries(shopLines)) {
-    equal(line.length,288);
-    equal(new Set(line.map(g=>g.join(" "))).size,288);
+    equal(line.length,72);
+    equal(new Set(line.map(g=>g.join(" "))).size,72);
     for(const g of line) {
       expect(validGenes(g,"female"));
       equal(g[5],bases[key][5]);
       expect(["LL","Ll"].includes(g[3]));
       equal(geneDetails(g)[3].includes("carries long hair"),g[3]==="Ll");
-      expect(g[4]!=="SS" && g[1]!=="dd" && g[6]!=="pp" && g[7]!=="cc");
+      equal(g[4],"Ss");
+      equal(g[6],"Pp");
+      expect(g[1]!=="dd" && g[7]!=="cc");
     }
   }
 });
-test("Shop previews and purchases only allow DD/Dd, PP/Pp and CC/Cc",()=>{
+test("Shop previews and purchases only allow Ss, Pp, DD/Dd and CC/Cc",()=>{
   const keys=Object.keys(bases);
   const offers=state=>keys.map(key=>shopGenes(state,key));
   for(const key of keys) for(const sex of ["male","female"]) {
@@ -131,18 +133,20 @@ test("Shop previews and purchases only allow DD/Dd, PP/Pp and CC/Cc",()=>{
     const seen=new Set();
     for(let i=0;i<8;i++) {
       const current=offers(s);
-      equal([...new Set(current.map(g=>g[1]+" "+g[6]))].sort(),["DD PP","DD Pp","Dd PP","Dd Pp"]);
+      equal([...new Set(current.map(g=>g[1]+" "+g[6]))].sort(),["DD Pp","Dd Pp"]);
+      expect(current.every(g=>g[4]==="Ss" && g[6]==="Pp"));
       equal([...new Set(current.map(g=>g[7]))].sort(),["CC","Cc"]);
-      expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
+      equal(shopGenes(s,"Cinnamon")[6],"Pp");
+      equal(shopGenes(s,"Mist")[6],"Pp");
       const shown=shopGenes(s,key);
       expect(purchaseCat(s,key,sex));
       const actual=s.cats.at(-1).g;
       equal(actual,genesForSex(shown,sex));
-      expect(["DD","Dd"].includes(actual[1]) && ["PP","Pp"].includes(actual[6]) && ["CC","Cc"].includes(actual[7]));
+      expect(["DD","Dd"].includes(actual[1]) && actual[4]==="Ss" && actual[6]==="Pp" && ["CC","Cc"].includes(actual[7]));
       seen.add([actual[1],actual[6],actual[7]].join(" "));
       equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
-    equal(seen.size,8);
+    equal(seen.size,4);
   }
 });
 test("Earlier colorpoint shop cats still load without returning to the shop",()=>{
@@ -169,7 +173,7 @@ test("An earlier blue spotted Mist survives a preview reload and album repurchas
   equal(loaded.cats.at(-1).g,[...mist.g.slice(0,5),"oo",...mist.g.slice(6)]);
 });
 test("Every shop rotation can lead to all 480 coats",()=>{
-  for(let seed=0;seed<288;seed++) {
+  for(let seed=0;seed<72;seed++) {
     const s=newGame(clock,seed);
     equal([...new Set(Object.keys(bases).map(key=>shopGenes(s,key)[3]))].sort(),["LL","Ll"]);
     purchaseCat(s,"Saffron","male");
@@ -189,7 +193,8 @@ test("Five base lines and unique names",()=>{
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
     equal(cat.g,sex==="male"?[...preview.slice(0,5),(preview[5].includes("O")?"O":"o")+"-",...preview.slice(6)]:preview);
-    expect(["Ss","ss"].includes(cat.g[4]));
+    equal(cat.g[4],"Ss");
+    equal(cat.g[6],"Pp");
     equal(cat.g[5],sex==="male"?(bases[key][5].includes("O")?"O":"o")+"-":bases[key][5]);
     expect(variants[0].includes(cat.g[0]));
     expect(variants[6].includes(cat.g[6]));
@@ -198,7 +203,7 @@ test("Five base lines and unique names",()=>{
   }
   equal(total(s),new Set(s.cats.map(c=>field(c.g))).size);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
-  equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp"]);
+  equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))],["Pp"]);
 });
 test("First litter odds",()=>{
   equal(odds(genesForSex(bases.Miso,"male"),bases.Cinnamon).filter(Boolean).length,24);
