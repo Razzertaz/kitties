@@ -6,7 +6,7 @@ const label=c=>escapeText(c.name);
 const btn=(action,body,cls="",disabled=false,extra="")=>
   `<button type="button" class="${cls}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${body}</button>`;
 const price=n=>`<span class="price">${icon("coin")}${number(n)}</span>`;
-const portrait=(c,wear=false)=>{const art=cat(field(c.g,c.sex),wear?c.wear:"",true,c.special||"");return c.special?art.replace("<svg ","<svg class=\"special-cat-art\" "):art};
+const portrait=(c,wear=false)=>{const art=cat(field(c.g,c.sex),wear?c.wear:"",true,c.special||"");return c.special?art.replace('class="cat"','class="cat special-cat-art"'):art};
 const specialName=c=>c?.special?specialVariants.find(v=>v.id===c.special)?.name||"Special cat":"";
 const specialTag=c=>c?.special?'<span class="special-name">★ Special · '+escapeText(specialName(c))+'</span>':"";
 const catLabel=c=>label(c)+(c?.special?" ★ "+specialName(c):"");
