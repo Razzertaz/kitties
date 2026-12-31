@@ -6,7 +6,7 @@ const label=c=>escapeText(c.name);
 const btn=(action,body,cls="",disabled=false,extra="")=>
   `<button type="button" class="${cls}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${body}</button>`;
 const price=n=>`<span class="price">${icon("coin")}${number(n)}</span>`;
-const portrait=(c,wear=false)=>cat(field(c.g,c.sex),wear?c.wear:"");
+const portrait=(c,wear=false)=>cat(field(c.g,c.sex),wear?c.wear:"",true,c.special||"");
 const sex=c=>c.sex==="male"?"♂ Male":"♀ Female";
 const roomName=r=>r+" · "+rooms[r-1].name;
 const age=c=>adult(c,Date.now())?"Adult":"Kitten · "+Math.ceil((c.adultAt-Date.now())/1000)+"s";
@@ -19,7 +19,7 @@ let storage;
 try { storage=window.localStorage; } catch { storage=null; }
 let {state:s,blocked,damaged}=loadGame(storage);
 let selected=roomCats(s)[0]?.id, pair=[], wanted=1;
-let screen="",color=0,onlyMissing=false,showColorpoint=false,showCarriers=false,guestTab=0,birth=[],birthIndex=0;
+let screen="",color=0,onlyMissing=false,showColorpoint=false,showSpecial=false,showCarriers=false,guestTab=0,birth=[],birthIndex=0;
 let confirmAction,lastBuy=null,nextDeadline=Infinity,shopTab="shop",archivePage=0,guestPageIndex=0;
 let forecastKey="",forecastPage=0;
 let catPage=0,filters=emptyFilters(),expanded=false,selectedSex={},bestCache=null;
@@ -308,20 +308,30 @@ function catList() {
 }
 function album() {
   const inShop=Object.keys(bases).map(key=>field(shopGenes(s,key)));
-  const offset=showColorpoint?baseFieldCount:0;
-  const start=offset+color*pageSize;
-  const list=fields.slice(start,start+pageSize).filter(id=>!onlyMissing || !s.album[id]);
   const counts=[0,0],colors=traits[0].map(()=>0);
   for(const key of Object.keys(s.album)) {
     const [col,,,,,point]=parts(Number(key));
     counts[point]++;
     if(point===Number(showColorpoint)) colors[col]++;
   }
-  return heading("Album · "+total(s)+"/"+fields.length,`<div class="coatTabs" role="group" aria-label="Coat type">
-    ${["Standard","Colorpoint"].map((name,i)=>{
-      const active=Number(showColorpoint)===i;
-      return btn("coatType "+i,cat(i*baseFieldCount,"",false)+"<span>"+name+"<small>"+counts[i]+" / "+baseFieldCount+"</small></span>",active?"primary":"",false,'aria-pressed="'+active+'"');
-    }).join("")}</div>
+  const tabs=`<div class="coatTabs" role="group" aria-label="Album collection">
+    ${["Standard","Colorpoint","Special"].map((name,i)=>{
+      const active=i===2?showSpecial:i===1?showColorpoint:!showColorpoint&&!showSpecial;
+      const count=i===2?Object.keys(s.specialCats).length+"/"+specialVariants.length:counts[i]+" / "+baseFieldCount;
+      return btn("coatType "+i,cat(i===1?baseFieldCount:0,"",false)+"<span>"+name+"<small>"+count+"</small></span>",active?"primary":"",false,'aria-pressed="'+active+'"');
+    }).join("")}</div>`;
+  if(showSpecial) {
+    const slots=specialVariants.map(v=>{
+      const c=s.specialCats[v.id];
+      if(!c) return '<div class="tile locked secret-slot"><div class="secret-blank" aria-hidden="true">?</div><strong>Undiscovered</strong><span>Secret coat</span></div>';
+      return btn("specialPhoto "+v.id,`<small>Discovered</small><div>${portrait(c)}</div><strong>${v.name}</strong><span>${description(field(c.g,c.sex))}</span>`,"tile");
+    }).join("");
+    return heading("Album · "+total(s)+"/"+fields.length+" photos",tabs+`<p>Special cats · ${Object.keys(s.specialCats).length}/${specialVariants.length} discovered. Every undiscovered entry is kept secret.</p><div class="grid photos">${slots}</div>`);
+  }
+  const offset=showColorpoint?baseFieldCount:0;
+  const start=offset+color*pageSize;
+  const list=fields.slice(start,start+pageSize).filter(id=>!onlyMissing || !s.album[id]);
+  return heading("Album · "+total(s)+"/"+fields.length+" photos",tabs+`
     <div class="tabs">${traits[0].map((name,i)=>{
       const count=colors[i];
       return btn("color "+i,name+" "+count+"/"+pageSize+(count===pageSize?" ✓":""),i===color?"primary":"");
@@ -333,6 +343,12 @@ function album() {
         <div class="${c?"":"silhouette"}">${cat(id)}</div><strong>${c?label(c):s.target===id?"Clear Breeding Goal":"Set Breeding Goal"}</strong>
         <span>${description(id)}</span>`, "tile "+(s.target===id?"marked":""));
     }).join("")||"<p>All photos on this page are collected.</p>"}</div>`);
+}
+
+function showSpecialPhoto(id) {
+  const variant=specialVariants.find(v=>v.id===id),c=s.specialCats[id];
+  if(!variant || !c) return;
+  showDialog(detail,heading(variant.name,`<div class="center">${portrait(c)}<p>Special coat · ${description(field(c.g,c.sex))}</p><p>Genetics remain ordinary and this visual effect cannot be inherited.</p><p>First discovered · ${new Date(c.at).toLocaleString("en-US")}</p></div>`,"detailTitle"));
 }
 function showPhoto(id) {
   const c=s.album[id];
@@ -595,16 +611,18 @@ const achievementGroups=[
   ["Coat Collection",[2,7,12,13,14,15,16]],
   ["Care & Growth",[17,18,19,20,21,36,37]],
   ["Café & Community",[22,23,24,25,30]],
-  ["Expansion & Style",[10,11,26,27,28,29,31,32,33,34,35]]
+  ["Expansion & Style",[10,11,26,27,28,29,31,32,33,34,35]],
+  ["Special Discoveries",Array.from({length:10},(_,i)=>50+i)]
 ];
 function awardPage() {
   const values=progress(s);
   const cards=indices=>indices.map(i=>{
     const [name,desc]=achievements[i],at=s.awards[awardId(i)],earned=earnedAward(s,i),amount=values[i];
+    const secret=i>=50 && !earned;
     return `<div class="tile ${earned?"":"locked"}"><div class="badge" style="--medal:${["#f1a674","#73bba7","#c4a4ca","#f5c765"][i%4]}">
       ${icon(["paw","love","cats","album","award","guests","shop","mad"][i%8])}<span>${awardId(i)}</span></div>
-      <strong>${name}</strong><span>${i===16 && s.v3WonAt!==undefined && s.wonAt===null?"Completed the original 240-photo album.":desc}</span>
-      <small>${earned?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
+      <strong>${secret?"???":name}</strong><span>${secret?"Discover a hidden special cat.":i===16 && s.v3WonAt!==undefined && s.wonAt===null?"Completed the original 240-photo album.":desc}</span>
+      <small>${secret?"Secret":earned?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
   }).join("");
   return heading("Achievements · "+awardCount(s)+"/"+achievements.length,`
     ${allAchievementsEarned(s)?'<div class="achievement-complete-summary">'+icon("medal")+'<strong>All achievements earned!</strong></div>':""}
@@ -769,7 +787,7 @@ function replaceGame(data) {
   wanted=1;
   color=guestTab=catPage=archivePage=guestPageIndex=0;
   forecastKey="";
-  onlyMissing=showColorpoint=showCarriers=expanded=false;
+  onlyMissing=showColorpoint=showSpecial=showCarriers=expanded=false;
   filters=emptyFilters();
   resetMoveSelection();
   selectedSex={};
@@ -801,7 +819,7 @@ $("importFile").addEventListener("change",async event=>{
   try {
     const raw=await file.text();
     const version=JSON.parse(raw)?.version;
-    if(version!==undefined && version!==3 && version!==4 && version!==5) return notify(versionMessage);
+    if(version!==undefined && ![3,4,5,6].includes(version)) return notify(versionMessage);
     const data=decode(raw);
     if(data) return confirmReplace(data);
   } catch {}
@@ -953,8 +971,9 @@ document.addEventListener("click",event=>{
     case "recall": pair=orderPair(s.journal[id]);renderPanel();break;
     case "color": color=id;renderPanel();break;
     case "missing": onlyMissing=!onlyMissing;renderPanel();break;
-    case "coatType": showColorpoint=!!id;renderPanel();break;
+    case "coatType": showColorpoint=id===1;showSpecial=id===2;color=0;onlyMissing=false;renderPanel();break;
     case "photo": showPhoto(id);break;
+    case "specialPhoto": showSpecialPhoto(key);break;
     case "buyAlbum":
       if(dispatch({type,id,sex:extra})) {detail.close();panel.close();}
       break;
@@ -1042,7 +1061,7 @@ document.addEventListener("click",event=>{
     case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
     case "keep": nextBirth();break;
     case "confirm": confirmBox.close();confirmAction();break;
-    case "export": download(JSON.stringify(s,null,2),"kitties-v5.json");break;
+    case "export": download(JSON.stringify(s,null,2),"kitties-v6.json");break;
     case "backup": download(damaged,"kitties-original.json");break;
     case "reset": confirmReplace(null);break;
     case "import": $("importFile").click();break;
