@@ -51,11 +51,12 @@ function field(g,sex) {
   const orange=sex==="male"?g[5][0]==="O":g[5]==="O-" || g[5]==="OO";
   const tortie=sex!=="male" && g[5]==="Oo";
   const color=orange?4+dilute:tortie?6+base:base;
-  const coat=g[2]==="aa"?0:1+variants[6].indexOf(g[6]);
+  const patternIndex={Pp:0,PP:1,pp:2}[g[6]];
+  const coat=g[2]==="aa"?0:1+patternIndex;
   return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4])+baseFieldCount*Number(g[7]==="cc");
 }
 function geneDetails(g) {
-  const pattern=traits[2][variants[6].indexOf(g[6])];
+  const pattern=traits[2][{Pp:0,PP:1,pp:2}[g[6]]];
   const orange={
     OO:"Red or cream. Passes O to every kitten.",
     Oo:"Tortoiseshell mix. Can pass O or o to any kitten.",
@@ -69,7 +70,7 @@ function geneDetails(g) {
     {DD:"Full color",Dd:"Full color, carries dilution",dd:"Diluted color"}[g[1]],
     {AA:"Tabby",Aa:"Tabby, carries solid",aa:"Solid, hides the tabby pattern"}[g[2]],
     {LL:"Short hair",Ll:"Short hair, carries long hair",ll:"Long hair"}[g[3]],
-    {SS:"White blaze, chest and paws",Ss:"White socks",ss:"No white markings"}[g[4]],
+    {SS:"White blaze, chest and paws",Ss:"No white markings",ss:"White socks"}[g[4]],
     orange[g[5]],
     pattern+(g[2]==="aa"?" pattern, hidden by solid":" tabby")+(g[6]==="Pp"?". Can pass P or p.":""),
     {CC:"No colorpoint",Cc:"No visible points, carries colorpoint",cc:"Blue eyes and colored mask, ears, paws and tail"}[g[7]]
@@ -136,8 +137,8 @@ function requirements(id) {
   const base=color>=6?color-6:color;
   const dominant=(i,yes)=>yes?variants[i].slice(0,2):[variants[i][2]];
   return [orange?null:dominant(0,base%2===0),dominant(1,orange?color===4:base<2),
-    dominant(2,agouti),dominant(3,!length),[variants[4][2-white]],
-    orange?["OO","O-"]:color>=6?["Oo"]:["oo","o-"],agouti?[variants[6][pattern]]:null,
+    dominant(2,agouti),dominant(3,!length),[["Ss","ss","SS"][white]],
+    orange?["OO","O-"]:color>=6?["Oo"]:["oo","o-"],agouti?[["Pp","PP","pp"][pattern]]:null,
     colorpoint?[variants[7][2]]:variants[7].slice(0,2)];
 }
 const targets=fields.map(requirements);
