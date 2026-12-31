@@ -411,5 +411,5 @@ function sleepingCat(id,wear="",special="") {
   if(wear==="bow") body+=path("M96 124Q77 103 83 126Q85 143 96 129Q116 143 114 121Q114 111 96 124Z","#ed464d",ink);
   if(wear==="scarf") body+=path("M99 118Q117 126 116 156L106 153L97 145Z","#71d8b8",ink);
   if(special) body+=specialOverlay(special);
-  return svg("0 0 194 194",body,"cat curled");
+  return svg("0 0 194 194",body,"cat curled"+(special?" special-cat-art":""));
 }
