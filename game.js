@@ -167,18 +167,21 @@ function addBase(s,base,sex,now,shop=true,genotype=null) {
   register(s,c,now);
   return c;
 }
-function starterGenotype(seed,salt) {
-  const mixed=(Math.imul((seed>>>0)^salt,1664525)+1013904223)>>>0;
-  return shopLines.Miso[mixed%shopLines.Miso.length];
+function starterGenotype(seed,offset) {
+  return shopLines.Miso[((seed+offset)>>>0)%shopLines.Miso.length];
 }
 function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
   const s={version:5,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
-  const first=starterGenotype(seed,0x243f6a88);
-  let second=starterGenotype(seed,0x9e3779b9);
-  if(first.join(" ")===second.join(" ")) second=shopLines.Miso[(shopLines.Miso.indexOf(second)+1)%shopLines.Miso.length];
+  const first=starterGenotype(seed,55);
+  let second=starterGenotype(seed,39);
+  let next=shopLines.Miso.indexOf(second);
+  while(field(second,"female")===field(first,"male")) {
+    next=(next+1)%shopLines.Miso.length;
+    second=shopLines.Miso[next];
+  }
   const miso=addBase(s,"Miso","male",now,false,first);
   const cinnamon=addBase(s,"Cinnamon","female",now,false,second);
   s.starterFields=[field(miso.g,miso.sex),field(cinnamon.g,cinnamon.sex)];
