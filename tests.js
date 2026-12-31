@@ -1663,7 +1663,8 @@ test("The last achievement completes the medal and survives reload",()=>{
   const dad=genes("Bb Dd Aa Ll Ss O- Pp Cc");
   const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
   const tortiePoint=genes("Bb Dd Aa Ll Ss Oo Pp cc");
-  const result=finish(s,clock+1,[{cat:{g:tortiePoint,sex:"female",parents:[{g:dad,sex:"male"},{g:mom,sex:"female"}]}}]);
+  const litter=Array.from({length:3},()=>({cat:{g:tortiePoint,sex:"female",parents:[{g:dad,sex:"male"},{g:mom,sex:"female"}]}}));
+  const result=finish(s,clock+1,litter);
   equal(result.awards,[achievements.length-1]);
   expect(allAchievementsEarned(s));
   const loaded=decode(JSON.stringify(s),clock+2);
