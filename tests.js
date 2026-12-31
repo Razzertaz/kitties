@@ -128,6 +128,11 @@ test("Starter cats are seeded non-orange shop genotypes",()=>{
   const seen=new Set();
   for(let seed=0;seed<24;seed++) {
     const s=newGame(clock,seed),[male,female]=s.cats;
+    equal([male.name,female.name],["Pip","Poppy"]);
+    expect(!["Miso","Cinnamon","Truffle","Mist","Saffron"].includes(male.name));
+    expect(!["Miso","Cinnamon","Truffle","Mist","Saffron"].includes(female.name));
+    equal(s.album[field(male.g,male.sex)].name,"Pip");
+    equal(s.album[field(female.g,female.sex)].name,"Poppy");
     expect(validGenes(male.g,"male") && validGenes(female.g,"female"));
     for(const cat of [male,female]) {
       expect(["BB","Bb","bb"].includes(cat.g[0]));
