@@ -36,11 +36,11 @@ const items={
 const upgrades=["brush","tray","bench","basket"], projects=["journal","rail","kit","golden","cozy","night"];
 const accessories=["bow","scarf"], decorations=["rug","plant","cozy","blanket"];
 const specialVariants=[
-  {id:"rainbow",name:"Rainbow",weight:120}, {id:"golden",name:"Golden",weight:96},
-  {id:"cosmic",name:"Cosmic",weight:72}, {id:"aurora",name:"Aurora",weight:60},
-  {id:"frost",name:"Frost",weight:48}, {id:"sakura",name:"Sakura",weight:36},
-  {id:"ember",name:"Ember",weight:24}, {id:"moonlight",name:"Moonlight",weight:24},
-  {id:"prism",name:"Prism",weight:12}, {id:"stardust",name:"Stardust",weight:12}
+  {id:"rainbow",name:"Rainbow",weight:40}, {id:"golden",name:"Golden",weight:32},
+  {id:"cosmic",name:"Cosmic",weight:24}, {id:"aurora",name:"Aurora",weight:20},
+  {id:"frost",name:"Frost",weight:16}, {id:"sakura",name:"Sakura",weight:12},
+  {id:"ember",name:"Ember",weight:8}, {id:"moonlight",name:"Moonlight",weight:8},
+  {id:"prism",name:"Prism",weight:4}, {id:"stardust",name:"Stardust",weight:4}
 ];
 const specialChanceTotal=specialVariants.reduce((sum,v)=>sum+v.weight,0);
 function rollSpecial(random=Math.random) {
