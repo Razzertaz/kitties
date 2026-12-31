@@ -342,6 +342,8 @@ function decode(raw,now=Date.now()) {
     }
     // Older saves only supported goals for missing album entries.
     if((data.version===4 || data.version===5) && data.targetSticky===undefined) data.targetSticky=false;
+    if(data.bred===undefined) data.bred=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>field(c.g,c.sex)):[];
+    if(data.bredGoals===undefined) data.bredGoals=[];
     if(data.version===4) {
       for(const cat of data.cats) {
         if(!validGenes(cat.g) || !data.album[field(cat.g)]) return null;
@@ -361,10 +363,6 @@ function decode(raw,now=Date.now()) {
       if(total(data)===fields.length && data.wonAt===null) finish(data,now);
       data.version=5;
     }
-    // Older V5 saves predate breeding-history achievements. Recover only
-    // offspring still present in the café; shop cats and album purchases do not count.
-    if(data.bred===undefined) data.bred=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>field(c.g,c.sex)):[];
-    if(data.bredGoals===undefined) data.bredGoals=[];
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
