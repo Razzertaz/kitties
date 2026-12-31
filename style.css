@@ -582,7 +582,7 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .special-name {display:block;color:#8a581e;font-weight:800;font-size:12px;line-height:1.2;text-shadow:0 1px #fff3d3}
 .parent .special-name {padding:4px 9px;border-radius:12px;background:#ffedc2;border:1px solid #dfb55f}
 .pet.special-cat .actor {filter:none}
-.pet.special-cat .nameTag {display:grid;justify-items:center;gap:2px}
+.pet.special-cat .nameTag {justify-items:center;gap:2px}
 .pet.special-cat .special-name {padding:1px 6px;border-radius:10px;background:#fff0c8;border:1px solid #d5a248;color:#70451b;font-size:clamp(8px,1.15cqw,12px);white-space:nowrap}
 
 
