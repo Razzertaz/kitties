@@ -177,13 +177,13 @@ function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
   let firstIndex=(seed+57)%shopLines.Miso.length;
   let first=shopLines.Miso[firstIndex];
-  while(baseFields.includes(field(first,"male"))) {
+  while(baseFields.slice(2).includes(field(first,"male"))) {
     firstIndex=(firstIndex+1)%shopLines.Miso.length;
     first=shopLines.Miso[firstIndex];
   }
   let next=(seed+41)%shopLines.Miso.length;
   let second=shopLines.Miso[next];
-  while(field(second,"female")===field(first,"male") || baseFields.includes(field(second,"female"))) {
+  while(field(second,"female")===field(first,"male") || baseFields.slice(2).includes(field(second,"female"))) {
     next=(next+1)%shopLines.Miso.length;
     second=shopLines.Miso[next];
   }
