@@ -197,7 +197,7 @@ test("An earlier blue spotted Mist survives a preview reload and album repurchas
   const s=fresh();
   purchaseCat(s,"Mist");
   const mist=s.cats.at(-1);
-  if(!baseFields.includes(field(mist.g))) delete s.album[field(mist.g)];
+  if(!baseFields.includes(field(mist.g)) && !s.starterFields.includes(field(mist.g))) delete s.album[field(mist.g)];
   mist.g=genes("BB dd AA Ll Ss o- pp Cc");
   register(s,mist,clock);
   const loaded=decode(JSON.stringify(s),clock);
@@ -220,7 +220,7 @@ test("Every shop rotation can lead to all 480 coats",()=>{
 });
 test("Five base lines and unique names",()=>{
   const s=bigCafe(2);
-  s.album={[baseFields[0]]:s.album[baseFields[0]],[baseFields[1]]:s.album[baseFields[1]]};
+  s.album={[s.starterFields[0]]:s.album[s.starterFields[0]],[s.starterFields[1]]:s.album[s.starterFields[1]]};
   s.awards={};
   for(const sex of ["male","female"]) for(const key of Object.keys(bases)) {
     const preview=shopGenes(s,key);
