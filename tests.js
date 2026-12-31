@@ -591,6 +591,7 @@ test("A v4 mixed male and his album copy survive migration, adoption and reload"
     if(maleGenes(entry.g)) entry.g[5]=entry.g[5][0].repeat(2);
   const oldId=field(son.g),redId=field(genesForSex(son.g,"male"));
   s.target=redId;
+  s.targetSticky=!!s.album[redId];
   s.cats.push({...son,id:s.nextId++,name:"Clover",seat:6,parents:[],origin:"album"});
   s.albumPurchases=1;
   const storage=storageFor(null);
