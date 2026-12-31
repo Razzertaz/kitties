@@ -12,8 +12,8 @@ function equal(actual,expected) {
   expect(JSON.stringify(actual)===JSON.stringify(expected),JSON.stringify(actual)+" ≠ "+JSON.stringify(expected));
 }
 function fresh() { return newGame(clock,77); }
-function action(s,type,options={},now=clock,random=()=>.75,sex=()=>.75) {
-  return act(s,{type,...options},now,random,sex);
+function action(s,type,options={},now=clock,random=()=>.75,sex=()=>.75,special=()=>.75) {
+  return act(s,{type,...options},now,random,sex,special);
 }
 function purchaseCat(s,key,sex="male") { return action(s,"buy",{key,sex}); }
 function feedPair(s,a=1,b=2,now=clock) {
@@ -1399,6 +1399,7 @@ test("Protected cats cannot be adopted until unlocked",()=>{
 });
 test("Legacy seat migration preserves all rooms and runs only once",()=>{
   const s=bigCafe(100);
+  s.version=5;delete s.specialCats;
   delete s.roomSize;
   const loaded=decode(JSON.stringify(s),clock);
   equal(loaded.cats.map(roomOf),s.cats.map(c=>Math.floor(c.seat/10)+1));
@@ -1797,7 +1798,7 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   const dad=[...s.cats[0].g],mom=[...s.cats[1].g];
   let draws=0;
   const random=()=>++draws===16?0:.5;
-  const result=action(s,"breed",{a:1,b:2,n:1},clock,random,()=>.75);
+  const result=action(s,"breed",{a:1,b:2,n:1},clock,random,()=>.75,()=>0);
   const kitten=result.babies[0].cat;
   equal(kitten.special,"rainbow");
   equal(kitten.g,inherit(dad,mom,"female",()=>.5));
