@@ -1826,10 +1826,16 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   const migrated=decode(JSON.stringify(old),clock+1);
   expect(migrated && migrated.version===6 && Object.keys(migrated.specialCats).length===0);
 });
-test("Special cats keep expressive faces above their ornate coat overlays",()=>{
+test("Special coat overlays preserve the original cat face and paws",()=>{
   for(const key of specialVariants.map(v=>v.id)) {
-    expect(cat(0,"",true,key).includes("special-face-details"));
-    expect(sleepingCat(0,"",key).includes("special-face-details"));
+    const standing=cat(0,"",true,key);
+    const sleeping=sleepingCat(0,"",key);
+    expect(standing.includes('fill-opacity=".78"'));
+    expect(sleeping.includes('fill-opacity=".78"'));
+    expect(!standing.includes("special-face-details"));
+    expect(!sleeping.includes("special-face-details"));
+    expect(standing.includes('class="eye"'));
+    expect(sleeping.includes("M55 139Q60 134 65 139"));
   }
 });
 test("Secret special album entries and achievements reveal only discovered variants",()=>{
