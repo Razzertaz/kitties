@@ -162,7 +162,8 @@ function shopGenes(s,base) {
 }
 function addBase(s,base,sex,now,shop=true,genotype=null,starterName=null) {
   const g=genotype || (shop?shopGenes(s,base):bases[base]);
-  const name=starterName || (++s.purchases[base]===1?base:nextName(s)+" · "+base);
+  const purchaseCount=++s.purchases[base];
+  const name=starterName || (purchaseCount===1?base:nextName(s)+" · "+base);
   const c=addCat(s,name,g,sex,seatsFor(s,1)[0],base,now);
   register(s,c,now);
   return c;
