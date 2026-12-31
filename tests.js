@@ -1832,6 +1832,11 @@ test("Special coat overlays preserve the original cat face and paws",()=>{
     const sleeping=sleepingCat(0,"",key);
     // Special coat shapes use solid fills (no translucent fill-opacity or group opacity).
     expect(standing.includes('fill="url(#special'));
+    expect(standing.includes("clipPath"));
+    expect(sleeping.includes("clipPath"));
+    const gradientId=standing.match(/<linearGradient id="([^"]+)"/)[1];
+    expect(!sleeping.includes('id="'+gradientId+'"'));
+    expect(standing.includes('fill="url(#'+gradientId+')"' ));
     expect(sleeping.includes('fill="url(#special'));
     expect(!standing.includes('fill-opacity='));
     expect(!sleeping.includes('fill-opacity='));
