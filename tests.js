@@ -1816,7 +1816,7 @@ test("Secret special album entries and achievements reveal only discovered varia
   const s=fresh();
   expect(Object.keys(s.specialCats).length===0);
   for(let i=50;i<60;i++) expect(!earnedAward(s,i));
-  s.specialCats.cosmic={name:"Nova",g:[...full],sex:"female",at:clock};
+  s.specialCats.cosmic={name:"Nova",g:[...full],sex:"female",at:clock,special:"cosmic"};
   finish(s,clock+1);
   expect(earnedAward(s,52));
   expect(!earnedAward(s,50));
