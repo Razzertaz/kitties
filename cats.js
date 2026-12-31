@@ -383,7 +383,7 @@ function yarn(color) {
   return svg("0 0 68 68",oval(34,32,27,27,hue,'stroke="#36283a" stroke-width="3"')+
     path("M17 13Q45 21 55 47M10 24Q36 25 48 55M9 35Q32 37 37 58M30 7Q28 24 11 36M44 9Q41 22 32 27M52 17L41 34M58 31L49 42","none","#fff4dfaa",3));
 }
-function sleepingCat(id,wear="") {
+function sleepingCat(id,wear="",special="") {
   const [col,,patternType,long,white,colorpoint]=parts(id);
   const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
   const point=fur[col%6],coat=colorpoint?pointCoats[col%6]:point,patch=col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
@@ -410,5 +410,6 @@ function sleepingCat(id,wear="") {
     path("M55 139Q60 134 65 139L60 145Z","#f69b83",ink,2)+path("M60 145Q56 150 52 147M60 145Q64 150 68 147","none",ink,2);
   if(wear==="bow") body+=path("M96 124Q77 103 83 126Q85 143 96 129Q116 143 114 121Q114 111 96 124Z","#ed464d",ink);
   if(wear==="scarf") body+=path("M99 118Q117 126 116 156L106 153L97 145Z","#71d8b8",ink);
+  if(special) body+=specialOverlay(special);
   return svg("0 0 194 194",body,"cat curled");
 }
