@@ -1789,10 +1789,10 @@ function paceTrials() {
 }
 test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   equal(specialVariants.length,10);
-  equal(specialChanceTotal,42);
+  equal(specialChanceTotal,420);
   equal(rollSpecial(()=>0),"rainbow");
-  equal(rollSpecial(()=>.00419),"stardust");
-  equal(rollSpecial(()=>.0042),null);
+  equal(rollSpecial(()=>.04199),"stardust");
+  equal(rollSpecial(()=>.042),null);
   const s=fresh();
   feedPair(s);
   const dad=[...s.cats[0].g],mom=[...s.cats[1].g];
