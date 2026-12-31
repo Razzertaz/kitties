@@ -1804,6 +1804,8 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   for(const variant of specialVariants) {
     expect(specialOverlay(variant.id,true)!==specialOverlay(variant.id,false));
     expect(sleepingCat(0,"",variant.id).includes("special-cat-art"));
+    expect(specialOverlay(variant.id).includes("special-ornament-"+variant.id));
+    expect(specialOverlay(variant.id,true).includes("special-ornament-"+variant.id));
   }
   const s=fresh();
   feedPair(s);
