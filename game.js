@@ -645,6 +645,14 @@ function act(s,action,now=Date.now(),random=Math.random,sexRandom=drawSex) {
       if(s.active.includes(key)) s.active=s.active.filter(k=>k!==key);
       else s.active.push(key);
       break;
+    case "renameCat": {
+      if(!c || typeof action.name!=="string") return null;
+      const name=action.name.trim();
+      if(!validName(name) || name.length>40 || name.includes(" · ") ||
+        s.cats.some(other=>other.id!==c.id && other.name.split(" · ")[0].toLowerCase()===name.toLowerCase())) return null;
+      c.name=name;
+      break;
+    }
     case "lockCat":
       if(!c) return null;
       c.locked=!c.locked;
