@@ -1789,10 +1789,11 @@ function paceTrials() {
 }
 test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   equal(specialVariants.length,10);
-  equal(specialChanceTotal,504);
+  equal(specialChanceTotal,168);
+  equal(specialVariants.map(v=>v.weight),[40,32,24,20,16,12,8,8,4,4]);
   equal(rollSpecial(()=>0),"rainbow");
-  equal(rollSpecial(()=>.05039),"stardust");
-  equal(rollSpecial(()=>.0504),null);
+  equal(rollSpecial(()=>.01679),"stardust");
+  equal(rollSpecial(()=>.0168),null);
   expect(cat(0,"",true,"rainbow").includes("specialRainbow"));
   expect(sleepingCat(0,"","rainbow").includes("specialRainbow"));
   expect(sleepingCat(0,"","rainbow").includes("special-cat-art"));
