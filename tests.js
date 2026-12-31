@@ -1830,8 +1830,11 @@ test("Special coat overlays preserve the original cat face and paws",()=>{
   for(const key of specialVariants.map(v=>v.id)) {
     const standing=cat(0,"",true,key);
     const sleeping=sleepingCat(0,"",key);
-    expect(standing.includes('fill-opacity="1"'));
-    expect(sleeping.includes('fill-opacity="1"'));
+    // Special coat shapes use solid fills (no translucent fill-opacity or group opacity).
+    expect(standing.includes('fill="url(#special'));
+    expect(sleeping.includes('fill="url(#special'));
+    expect(!standing.includes('fill-opacity='));
+    expect(!sleeping.includes('fill-opacity='));
     // Opaque special fills must redraw the original dark silhouette strokes.
     expect(standing.includes('stroke-width="3.4"'));
     expect(sleeping.includes('stroke-width="3.4"'));
