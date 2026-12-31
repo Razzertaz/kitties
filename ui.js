@@ -592,16 +592,26 @@ function guestPage() {
     }).join("")}</div>
     ${s.cards.filter(c=>c.guest===guest).map(postcard).join("")}`);
 }
+const achievementGroups=[
+  ["Getting Started",[0,1,8,9]],
+  ["Breeding & Genetics",[3,4,5,6,38,39,40,41,42,43,44,45,46,47,48,49]],
+  ["Coat Collection",[2,7,12,13,14,15,16]],
+  ["Care & Growth",[17,18,19,20,21,36,37]],
+  ["Café & Community",[22,23,24,25,30]],
+  ["Expansion & Style",[10,11,26,27,28,29,31,32,33,34,35]]
+];
 function awardPage() {
   const values=progress(s);
-  return heading("Achievements · "+awardCount(s)+"/"+achievements.length,`
-    ${allAchievementsEarned(s)?'<div class="achievement-complete-summary">'+icon("medal")+'<strong>All achievements earned!</strong></div>':""}<div class="grid awards">${achievements.map(([name,desc],i)=>{
-    const at=s.awards[awardId(i)],earned=earnedAward(s,i),amount=values[i];
+  const cards=indices=>indices.map(i=>{
+    const [name,desc]=achievements[i],at=s.awards[awardId(i)],earned=earnedAward(s,i),amount=values[i];
     return `<div class="tile ${earned?"":"locked"}"><div class="badge" style="--medal:${["#f1a674","#73bba7","#c4a4ca","#f5c765"][i%4]}">
       ${icon(["paw","love","cats","album","award","guests","shop","mad"][i%8])}<span>${awardId(i)}</span></div>
       <strong>${name}</strong><span>${i===16 && s.v3WonAt!==undefined && s.wonAt===null?"Completed the original 240-photo album.":desc}</span>
       <small>${earned?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
-  }).join("")}</div>`);
+  }).join("");
+  return heading("Achievements · "+awardCount(s)+"/"+achievements.length,`
+    ${allAchievementsEarned(s)?'<div class="achievement-complete-summary">'+icon("medal")+'<strong>All achievements earned!</strong></div>':""}
+    ${achievementGroups.map(([title,indices])=>`<section class="achievement-group"><h3>${title}</h3><div class="grid awards">${cards(indices)}</div></section>`).join("")}`);
 }
 function win() {
   return heading("You completed the album!",`<div class="center win">${paw("#d9a033")}
