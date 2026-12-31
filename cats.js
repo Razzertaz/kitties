@@ -51,16 +51,10 @@ function pointMask(point,patch,type,mark) {
     oval(81,88,21,12,"#fff8eb33");
 }
 
+let specialArtSequence=0;
 function specialOverlay(key, curled=false) {
-  const head="M31 53Q23 19 34 9Q43 8 61 29Q81 22 101 29Q119 9 129 9Q139 19 131 53Q143 66 137 82Q131 111 81 112Q31 111 25 82Q21 64 31 53Z";
-  const torso="M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z";
-  const tail="M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z";
-  // Keep the original cat drawing legible beneath the special coat treatment.
-  // The opaque coat hides inherited markings, but redraws the original silhouette
-  // strokes so the cat's defining outlines remain visible above the special fill.
-  const coat=fill=>curled
-    ? path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",fill,ink,3.4)+path("M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",fill,ink,3.4)+path("M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",fill,ink,3.4)
-    : path(head,fill,ink,3.4)+path(torso,fill,ink,3.4)+path(tail,fill,ink,3.4)+oval(38,171,19,11,fill,'stroke="#36283a" stroke-width="3.4"')+oval(124,171,19,11,fill,'stroke="#36283a" stroke-width="3.4"');
+  // Original pose geometry supplies the coat; ornaments are a separate layer.
+  const coat=()=>"";
   const pos=(x,y)=>curled?[25+x*.82,94+y*.38]:[x,y];
   const sparkle=(x,y,r,color)=>{const [px,py]=pos(x,y);return oval(px,py,r,r,color)};
   const star=(x,y,r,color)=>{const [px,py]=pos(x,y);return path(`M${px} ${py-r}L${px+r*.24} ${py-r*.24}L${px+r} ${py}L${px+r*.24} ${py+r*.24}L${px} ${py+r}L${px-r*.24} ${py+r*.24}L${px-r} ${py}L${px-r*.24} ${py-r*.24}Z`,color)};
@@ -130,11 +124,25 @@ function specialOverlay(key, curled=false) {
 }
 
 
+function specialCoat(key,curled) {
+  const art=specialOverlay(key,curled);
+  const match=art.match(/<defs><linearGradient id="([^"]+)"[\s\S]*?<\/defs>/);
+  if(!match) return null;
+  const id=match[1]+"-"+(++specialArtSequence);
+  const defs=match[0].replace('id="'+match[1]+'"','id="'+id+'"').replace('x1="0" y1="0" x2="1" y2="1"','gradientUnits="userSpaceOnUse" x1="20" y1="'+(curled?75:8)+'" x2="180" y2="184"');
+  return {fill:"url(#"+id+")",defs,ornaments:art.slice(match[0].length),id};
+}
+function specialDetails(skin,body) {
+  if(!skin) return "";
+  const shapes=(body.match(/<(?:path|ellipse)\b[^>]*>/g)||[]).filter(tag=>tag.includes('fill="'+skin.fill+'"')).map(tag=>tag.replace(/fill="[^"]*"/,'fill="white"').replace(/stroke="[^"]*"/g,'stroke="none"')).join("");
+  return '<defs><clipPath id="'+skin.id+'-clip">'+shapes+'</clipPath></defs><g clip-path="url(#'+skin.id+'-clip)" pointer-events="none">'+skin.ornaments+'</g>';
+}
 function cat(id,accessory="",shadow=true,special="") {
-  const [color,,patternType,long,white,colorpoint] = parts(id);
+  const [color,,inheritedPattern,long,inheritedWhite,inheritedPoint] = parts(id);
+  const skin=specialCoat(special,false), patternType=skin?-1:inheritedPattern, white=skin?0:inheritedWhite, colorpoint=skin?false:inheritedPoint;
   const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
-  const point=fur[color%6], coat=colorpoint?pointCoats[color%6]:point, mark=stripes[color%6];
-  const patch=color>=6?fur[color>=8?5:4]:null;
+  const point=skin?skin.fill:fur[color%6], coat=colorpoint?pointCoats[color%6]:point, mark=stripes[color%6];
+  const patch=!skin && color>=6?fur[color>=8?5:4]:null;
   const outline = (d,fill=coat)=>path(d,fill,ink,3.4);
   const pattern = d=>path(d,"none",mark,6);
   const face = long ?
@@ -166,9 +174,9 @@ function cat(id,accessory="",shadow=true,special="") {
     pointMask(point,patch,patternType,mark);
   body+=path("M34 42Q31 25 36 17L53 33ZM128 42Q131 25 126 17L109 33Z","#eb9d92",ink,2);
   if(patch && !colorpoint) body+=path("M36 55Q51 56 41 72Q41 81 53 89Q47 103 34 93Q23 77 36 55ZM90 31Q111 31 124 48Q134 58 124 66Q109 49 97 52Q92 45 90 31Z",patch);
-  if(!colorpoint) body+=facePattern(patternType,mark);
+  if(!skin && !colorpoint) body+=facePattern(patternType,mark);
   if(white===2) body+=path("M77 36L85 36L89 69Q112 90 98 103Q81 113 64 103Q50 90 73 69Z",cream);
-  if(special) body+=specialOverlay(special);
+  if(skin) body+=specialDetails(skin,body);
   for(const x of [56,106]) {
     body+=oval(x,65,10,12,ink,'class="eye"')+oval(x,68,7,7,colorpoint?"#76ddff":color%2===1?"#8bd3b9":"#ffce77",'class="eye"')+
       oval(x,65,5,9,ink,'class="eye"')+oval(x-3,60,3.3,3.3,"white",'class="eye"')+
@@ -179,7 +187,7 @@ function cat(id,accessory="",shadow=true,special="") {
     path("M43 82L9 76M43 88L8 91M46 94L16 104M119 82L153 76M119 88L154 91M116 94L146 104","none",ink,2);
   if(accessory==="bow") body+=path("M82 116Q50 91 56 127Q57 139 82 122Q110 140 109 118Q110 96 82 116Z","#ed464d",ink)+oval(82,119,8,8,"#ff7765",'stroke="#36283a" stroke-width="2"');
   if(accessory==="scarf") body+=path("M42 102Q83 122 121 102L115 121L126 149L110 143L87 132Q59 127 42 119Z","#71d8b8",ink);
-  return svg("0 0 194 194",body,"cat"+(special?" special-cat-art":""));
+  return svg("0 0 194 194",(skin?skin.defs:"")+body,"cat"+(special?" special-cat-art":""));
 }
 
 const lights = n => [12,30,60,90].map(limit=>n>=limit);
@@ -445,9 +453,10 @@ function yarn(color) {
     path("M17 13Q45 21 55 47M10 24Q36 25 48 55M9 35Q32 37 37 58M30 7Q28 24 11 36M44 9Q41 22 32 27M52 17L41 34M58 31L49 42","none","#fff4dfaa",3));
 }
 function sleepingCat(id,wear="",special="") {
-  const [col,,patternType,long,white,colorpoint]=parts(id);
+  const [col,,inheritedPattern,long,inheritedWhite,inheritedPoint]=parts(id);
+  const skin=specialCoat(special,true), patternType=skin?-1:inheritedPattern, white=skin?0:inheritedWhite, colorpoint=skin?false:inheritedPoint;
   const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
-  const point=fur[col%6],coat=colorpoint?pointCoats[col%6]:point,patch=col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
+  const point=skin?skin.fill:fur[col%6],coat=colorpoint?pointCoats[col%6]:point,patch=!skin && col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
   let body=oval(95,180,90,9,"#35203238")+
     path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",coat,ink,3.4);
   if(patch && !colorpoint) body+=path("M75 91Q130 59 150 102Q135 123 119 111Q93 117 75 91Z",patch);
@@ -460,7 +469,6 @@ function sleepingCat(id,wear="",special="") {
   if(marbled) body+=path("M101 158Q110 166 104 177M139 160Q152 166 148 174","none",mark,7);
   if(spotted) body+=oval(95,167,6,6,mark)+oval(120,172,6,5,mark)+oval(148,166,6,6,mark)+oval(168,151,5,6,mark);
   body+=oval(52,169,32,13,white?cream:point,'stroke="#36283a" stroke-width="3"');
-  if(special) body+=specialOverlay(special,true);
   body+=path(long?"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112L115 135L106 134L112 145L101 144Q83 172 37 159L16 148L8 151L12 139L5 137Z":"M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",coat,ink,3);
   if(colorpoint) body+=path("M20 110L19 80L42 93Q29 98 20 110ZM101 110L102 80L82 94Q94 98 101 110Z",point)+
     '<g transform="translate(-5 67) scale(.8 .86)">'+pointMask(point,patch,patternType,mark)+'</g>';
@@ -468,9 +476,10 @@ function sleepingCat(id,wear="",special="") {
   if(patch && !colorpoint) body+=path("M22 114Q39 96 48 111Q43 128 31 139L19 132ZM71 94Q91 95 101 117L84 112Z",patch);
   if(patternType>=0 && !colorpoint) body+='<g transform="translate(-5 70) scale(.8)">'+facePattern(patternType,mark)+'</g>';
   if(white===2) body+=path("M55 99H65L70 133Q92 162 60 162Q26 162 50 133Z",cream);
+  if(skin) body+=specialDetails(skin,body);
   body+=path("M32 127Q42 137 50 127M70 127Q79 137 88 127","none",ink,3)+
     path("M55 139Q60 134 65 139L60 145Z","#f69b83",ink,2)+path("M60 145Q56 150 52 147M60 145Q64 150 68 147","none",ink,2);
   if(wear==="bow") body+=path("M96 124Q77 103 83 126Q85 143 96 129Q116 143 114 121Q114 111 96 124Z","#ed464d",ink);
   if(wear==="scarf") body+=path("M99 118Q117 126 116 156L106 153L97 145Z","#71d8b8",ink);
-  return svg("0 0 194 194",body,"cat curled"+(special?" special-cat-art":""));
+  return svg("0 0 194 194",(skin?skin.defs:"")+body,"cat curled"+(special?" special-cat-art":""));
 }
