@@ -120,6 +120,44 @@ test("Recessive pattern and colorpoint achievements require the specified parent
   ]);
   expect(earnedAward(s,42) && earnedAward(s,43) && earnedAward(s,44));
 });
+test("Corner advice uses current cat names, care state and live progression",()=>{
+  const s=fresh();
+  const ids=s.cats.map(cat=>cat.id);
+  let tip=adviceTip(s,clock,ids);
+  expect(tip.type==="first-litter" && tip.text.includes("Pip needs food and petting") && tip.text.includes("Poppy needs food and petting"));
+  expect(!tip.text.includes("Miso") && !tip.text.includes("Cinnamon"));
+  s.cats[0].food=true;
+  s.cats[0].love=true;
+  tip=adviceTip(s,clock,ids);
+  expect(tip.type==="first-litter" && tip.text.includes("Poppy needs food and petting") && !tip.text.includes("Pip needs"));
+  s.cats[1].food=true;
+  s.cats[1].love=true;
+  tip=adviceTip(s,clock,ids);
+  expect(tip.type==="first-litter" && tip.text.includes("ready. Open Breeding."));
+  s.born=1;
+  s.hints=false;
+  tip=adviceTip(s,clock,ids);
+  expect(tip.type==="progress" && tip.text.includes(total(s)+"/"+fields.length));
+  s.target=fields[0];
+  tip=adviceTip(s,clock,ids);
+  expect(tip.type==="goal" && tip.text.includes("Breeding Goal #1"));
+  s.target=null;
+  s.wonAt=clock;
+  tip=adviceTip(s,clock,ids);
+  expect(tip.type==="won" && tip.text.includes(String(fields.length)));
+});
+test("Corner advice offers the brush only when affordable and not owned",()=>{
+  const s=fresh();
+  s.born=1;
+  s.coins=43;
+  expect(adviceTip(s,clock).type==="progress");
+  s.coins=44;
+  expect(adviceTip(s,clock).type==="brush");
+  s.owned.push("brush");
+  expect(adviceTip(s,clock).type==="progress");
+  s.cats=Array.from({length:capacity(s)},(_,i)=>({...s.cats[i%s.cats.length],id:i+1}));
+  expect(adviceTip(s,clock).type==="full");
+});
 test("All-uppercase and all-lowercase achievements require matching offspring genotypes",()=>{
   const s=fresh();
   const parents=[{g:genes("Bb Dd Aa Ll Ss o- Pp Cc"),sex:"male"},{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female"}];
