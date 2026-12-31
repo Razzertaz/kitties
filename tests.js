@@ -676,7 +676,7 @@ test("One victory at 480 by birth",()=>{
   assertWon(s,result);
 });
 test("One victory at 480 by shop purchase",()=>{
-  const s=fresh(),last=baseFields[4];
+  const s=fresh(),last=field(shopGenes(s,"Saffron"));
   nearComplete(s,last);
   equal(total(s),479);
   const result=purchaseCat(s,"Saffron");
