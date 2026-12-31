@@ -124,6 +124,27 @@ test("Each shop line rotates all 72 legal combinations with fixed orange, Ss and
     }
   }
 });
+test("Starter cats are seeded non-orange shop genotypes",()=>{
+  const seen=new Set();
+  for(let seed=0;seed<24;seed++) {
+    const s=newGame(clock,seed),[male,female]=s.cats;
+    expect(validGenes(male.g,"male") && validGenes(female.g,"female"));
+    for(const cat of [male,female]) {
+      expect(["BB","Bb","bb"].includes(cat.g[0]));
+      expect(["DD","Dd"].includes(cat.g[1]));
+      expect(["AA","Aa","aa"].includes(cat.g[2]));
+      expect(["LL","Ll"].includes(cat.g[3]));
+      equal(cat.g[4],"Ss");
+      equal(cat.g[5],cat.sex==="male"?"o-":"oo");
+      equal(cat.g[6],"Pp");
+      expect(["CC","Cc"].includes(cat.g[7]));
+      seen.add(cat.g.slice(0,5).concat(cat.g.slice(6)).join(" "));
+    }
+    equal(decode(JSON.stringify(s),clock),s);
+    equal(newGame(clock,seed).cats.map(cat=>cat.g),s.cats.map(cat=>cat.g));
+  }
+  expect(seen.size>2,"Different seeds should produce varied starter combinations");
+});
 test("Shop previews and purchases only allow Ss, Pp, DD/Dd and CC/Cc",()=>{
   const keys=Object.keys(bases);
   const offers=state=>keys.map(key=>shopGenes(state,key));
@@ -386,7 +407,7 @@ test("Hints do not change genes, outcomes or goals",()=>{
 });
 test("Collected breeding goals persist through matching births and reloads",()=>{
   const s=carriers();
-  const id=baseFields[0],now=clock+80000;
+  const id=s.starterFields[0],now=clock+80000;
   const set=action(s,"target",{id},now);
   expect(set && !set.matched);
   equal([s.target,s.targetSticky],[id,true]);
@@ -405,7 +426,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   expect(again.matched);
   expect(!finish(s,now+2*restMs).matched);
   equal(decode(JSON.stringify(s),now+2*restMs),s);
-  const next=baseFields[1];
+  const next=s.starterFields[1];
   expect(!action(s,"target",{id:next},now+2*restMs).matched);
   equal([s.target,s.targetSticky],[next,true]);
   const missing=fields.find(id=>!s.album[id]);
@@ -416,7 +437,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   equal([s.target,s.targetSticky],[null,false]);
 });
 test("Repeat goal matches are recorded separately for each kitten in a litter",()=>{
-  const s=carriers(),now=clock+80000,id=baseFields[0],other=0;
+  const s=carriers(),now=clock+80000,id=s.starterFields[0],other=0;
   photos(s,24);
   s.coins=25000;
   expect(action(s,"buy",{key:"basket"},now));
@@ -435,7 +456,7 @@ test("Repeat goal matches are recorded separately for each kitten in a litter",(
 test("Either type of breeding goal can be cleared or toggled off and stays cleared",()=>{
   const s=fresh();
   unchanged(s,()=>action(s,"clearTarget"));
-  for(const id of [baseFields[0],9]) {
+  for(const id of [s.starterFields[0],9]) {
     expect(action(s,"target",{id}));
     expect(!action(s,"target",{id}).matched);
     equal([s.target,s.targetSticky],[null,false]);
@@ -445,7 +466,7 @@ test("Either type of breeding goal can be cleared or toggled off and stays clear
     equal([s.target,s.targetSticky],[null,false]);
     unchanged(s,()=>action(s,"clearTarget"));
   }
-  expect(action(s,"target",{id:baseFields[0]}));
+  expect(action(s,"target",{id:s.starterFields[0]}));
   expect(action(s,"clearTarget"));
   const litter=birthOf(s);
   expect(!litter.matched && litter.babies[0].fresh && !litter.babies[0].repeatGoalMatch);
@@ -460,7 +481,7 @@ test("Legacy saves and discovery goals remain compatible",()=>{
   const discovered=birthOf(s);
   expect(discovered.matched);
   equal([s.target,s.targetSticky],[null,false]);
-  const known=baseFields[0];
+  const known=s.starterFields[0];
   expect(action(s,"target",{id:known}));
   expect(!purchaseCat(s,"Miso").matched);
   equal([s.target,s.targetSticky],[known,true]);
@@ -609,7 +630,7 @@ test("A v4 mixed male and his album copy survive migration, adoption and reload"
 });
 test("Male and female base photos cost the same and use the same breeding depth",()=>{
   const s=fresh();
-  const id=baseFields[0],photo=s.album[id];
+  const id=s.starterFields[0],photo=s.album[id];
   equal([photo.depth,albumOffer(s,id).cost],[0,80]);
   photo.g=genesForSex(photo.g,"female");
   equal(albumOffer(s,id).cost,80);
@@ -651,7 +672,7 @@ test("V3 postcards, ancestry, collected goals and completed albums survive migra
   expect(moveHome(s,baby.id,0));
   birthOf(s,1,2,()=>0,1,clock+20000);
   photos(s,baseFieldCount);
-  expect(action(s,"target",{id:baseFields[0]}));
+  expect(action(s,"target",{id:s.starterFields[0]}));
   s.version=3;
   s.wonAt=s.awards["17"]=clock;
   for(const entry of [...s.cats,...s.cats.flatMap(c=>c.parents),...s.cards,...Object.values(s.album)]) entry.g=entry.g.slice(0,7);
@@ -1218,7 +1239,7 @@ test("Rest countdown and saved care without hints",()=>{
 });
 
 test("Album purchases preserve genes, cost coins and survive save reload",()=>{
-  const s=fresh(),id=baseFields[0],photo=s.album[id];
+  const s=fresh(),id=s.starterFields[0],photo=s.album[id];
   unchanged(s,()=>action(s,"buyAlbum",{id,sex:"female"}));
   s.coins=10000;
   const cost=albumOffer(s,id).cost;
