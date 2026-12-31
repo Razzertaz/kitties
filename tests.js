@@ -34,7 +34,7 @@ function allGenes(id) {
   const [col,agouti,pPattern,length,white,colorpoint]=parts(id);
   const base=col>=6?col-6:col;
   return [base%2?"bb":"BB",(col===5 || base===2 || base===3)?"dd":"DD",agouti?"AA":"aa",length?"ll":"LL",
-    ["Ss","ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo",["Pp","PP","pp"][pPattern],colorpoint?"cc":"CC"];
+    ["Ss","ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo",(["Pp","PP","pp"][pPattern]??"Pp"),colorpoint?"cc":"CC"];
 }
 function drawFor(id) {
   const bits=allGenes(id).map((pair,i)=>[...pair].map(letter=>full[i].indexOf(letter)).join("")).join("");
