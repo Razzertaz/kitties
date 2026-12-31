@@ -175,8 +175,8 @@ function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
-  const first=starterGenotype(seed,55);
-  let second=starterGenotype(seed,39);
+  const first=starterGenotype(seed,57);
+  let second=starterGenotype(seed,41);
   let next=shopLines.Miso.indexOf(second);
   while(field(second,"female")===field(first,"male")) {
     next=(next+1)%shopLines.Miso.length;
