@@ -175,10 +175,15 @@ function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
-  const first=starterGenotype(seed,57);
-  let second=starterGenotype(seed,41);
-  let next=shopLines.Miso.indexOf(second);
-  while(field(second,"female")===field(first,"male")) {
+  let firstIndex=(seed+57)%shopLines.Miso.length;
+  let first=shopLines.Miso[firstIndex];
+  while(baseFields.includes(field(first,"male"))) {
+    firstIndex=(firstIndex+1)%shopLines.Miso.length;
+    first=shopLines.Miso[firstIndex];
+  }
+  let next=(seed+41)%shopLines.Miso.length;
+  let second=shopLines.Miso[next];
+  while(field(second,"female")===field(first,"male") || baseFields.includes(field(second,"female"))) {
     next=(next+1)%shopLines.Miso.length;
     second=shopLines.Miso[next];
   }
@@ -558,11 +563,8 @@ function buy(s,key,now,sex,room) {
 }
 function progress(s) {
   const photos=total(s);
-  const firstFive=Object.keys(bases).filter((key,i)=>{
-    const photo=s.album[baseFields[i]];
-    return s.purchases[key] || photo && sameGenes(genesForSex(photo.g,"female"),genesForSex(bases[key],"female"));
-  }).length;
-  return [[s.born,1],[Math.min(s.food,s.love),10],[firstFive,5],
+  const firstFiveFields=[...(s.starterFields||baseFields.slice(0,2)),...baseFields.slice(2)];
+  return [[s.born,1],[Math.min(s.food,s.love),10],[firstFiveFields.filter((id,i)=>s.purchases[Object.keys(bases)[i]] || s.album[id]).length,5],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
     ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
