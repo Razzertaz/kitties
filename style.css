@@ -581,8 +581,9 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .special-discovery span {font:700 25px/1.2 Georgia,serif}
 .special-name {display:block;color:#8a581e;font-weight:800;font-size:12px;line-height:1.2;text-shadow:0 1px #fff3d3}
 .parent .special-name {padding:4px 9px;border-radius:12px;background:#ffedc2;border:1px solid #dfb55f}
-.pet.special-cat .actor {filter:drop-shadow(0 0 4px rgba(150,91,197,.62)) drop-shadow(0 0 9px rgba(150,91,197,.25))}
-.pet.special-cat .nameTag {justify-items:center;gap:2px}
+.pet.special-cat .nameTag {text-align:center}
+.pet.special-cat .nameTag>span {display:block;overflow:hidden;text-overflow:ellipsis}
+.pet.special-cat .nameTag .special-name {margin:2px auto 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 .pet.special-cat .special-name {padding:1px 6px;border-radius:10px;background:#fff0c8;border:1px solid #d5a248;color:#70451b;font-size:clamp(8px,1.15cqw,12px);white-space:nowrap}
 
 
@@ -595,5 +596,4 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 
 /* Keep the special-cat glow visible on every portrait in menus and the sidebar. */
 /* One restrained purple halo, applied to the cat artwork itself in every view. */
-.special-cat-art {filter:drop-shadow(0 0 4px rgba(150,91,197,.62)) drop-shadow(0 0 9px rgba(150,91,197,.25))}
-.pet.special-cat.chosen .actor {filter:drop-shadow(0 0 4px rgba(150,91,197,.62)) drop-shadow(0 0 9px rgba(150,91,197,.25))}
+.special-cat-art,.pet.special-cat.chosen .actor>.cat {filter:drop-shadow(0 0 4px rgba(150,91,197,.62)) drop-shadow(0 0 9px rgba(150,91,197,.25))}
