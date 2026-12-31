@@ -160,9 +160,9 @@ function shopGenes(s,base) {
   const line=shopLines[base];
   return line[(s.seed+index)%line.length];
 }
-function addBase(s,base,sex,now,shop=true,genotype=null) {
+function addBase(s,base,sex,now,shop=true,genotype=null,starterName=null) {
   const g=genotype || (shop?shopGenes(s,base):bases[base]);
-  const name=++s.purchases[base]===1?base:nextName(s)+" · "+base;
+  const name=starterName || (++s.purchases[base]===1?base:nextName(s)+" · "+base);
   const c=addCat(s,name,g,sex,seatsFor(s,1)[0],base,now);
   register(s,c,now);
   return c;
@@ -187,8 +187,8 @@ function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
     next=(next+1)%shopLines.Miso.length;
     second=shopLines.Miso[next];
   }
-  const miso=addBase(s,"Miso","male",now,false,first);
-  const cinnamon=addBase(s,"Cinnamon","female",now,false,second);
+  const miso=addBase(s,"Miso","male",now,false,first,"Pip");
+  const cinnamon=addBase(s,"Cinnamon","female",now,false,second,"Poppy");
   s.starterFields=[field(miso.g,miso.sex),field(cinnamon.g,cinnamon.sex)];
   for(let i=0;i<3;i++) s.guests[i]=makeGuest(s,i);
   return s;
