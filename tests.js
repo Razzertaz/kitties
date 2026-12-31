@@ -34,7 +34,7 @@ function allGenes(id) {
   const [col,agouti,pPattern,length,white,colorpoint]=parts(id);
   const base=col>=6?col-6:col;
   return [base%2?"bb":"BB",(col===5 || base===2 || base===3)?"dd":"DD",agouti?"AA":"aa",length?"ll":"LL",
-    ["ss","Ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo",variants[6][pPattern]??"Pp",colorpoint?"cc":"CC"];
+    ["Ss","ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo",["Pp","PP","pp"][pPattern],colorpoint?"cc":"CC"];
 }
 function drawFor(id) {
   const bits=allGenes(id).map((pair,i)=>[...pair].map(letter=>full[i].indexOf(letter)).join("")).join("");
@@ -500,12 +500,28 @@ test("C is recessive: CC and Cc are normal, cc is colorpoint",()=>{
   equal(targets[normal][7],[ "CC","Cc" ]);
   equal(targets[normal+baseFieldCount][7],["cc"]);
 });
+test("P and S genotypes map to the requested visible traits",()=>{
+  const base="BB DD AA LL ";
+  const patterns={PP:"Marbled",Pp:"Striped",pp:"Spotted"};
+  for(const [pair,wish] of Object.entries(patterns)) {
+    const g=genes(base+"Ss oo "+pair+" CC");
+    expect(wishMatches(field(g),wish));
+    equal(geneDetails(g)[6].startsWith(wish),true);
+  }
+  const whites={SS:"Blaze",Ss:"No white markings",ss:"White socks"};
+  for(const [pair,trait] of Object.entries(whites)) {
+    const g=genes(base+pair+" oo Pp CC");
+    equal(geneDetails(g)[4],trait==="Blaze"?"White blaze, chest and paws":trait);
+    equal(parts(field(g))[4],{SS:2,Ss:0,ss:1}[pair]);
+    equal(targets[field(g)][4],[pair]);
+  }
+});
 test("A hidden P pair resurfaces in tabby offspring",()=>{
   const solid=genes("BB DD aa LL ss oo pp CC");
   const tabby=genes("BB DD AA LL ss oo PP CC");
   const child=inherit(solid,genesForSex(tabby,"male"),"female");
   equal(child,genes("BB DD Aa LL ss oo Pp CC"));
-  expect(wishMatches(field(child),"Marbled"));
+  expect(wishMatches(field(child),"Striped"));
   const mix=odds(child,genesForSex(child,"male"));
   equal([0,6,12,18].map(id=>mix[id]/ways),[1/4,3/16,6/16,3/16]);
 });
