@@ -1801,10 +1801,10 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   equal(kitten.special,"rainbow");
   equal(kitten.g,inherit(dad,mom,"female",()=>.5));
   expect(s.specialCats.rainbow && earnedAward(s,50));
-  const plain=addCat(s,"Plain",[...kitten.g],"female",seatsFor(s,1)[0],"born",clock);
-  expect(!plain.special);
   const loaded=decode(JSON.stringify(s),clock+1);
   expect(loaded && loaded.specialCats.rainbow && loaded.cats.some(c=>c.special==="rainbow"));
+  const plain=addCat(fresh(),"Plain",[...kitten.g],"female",3,"born",clock);
+  expect(!plain.special);
   const old=JSON.parse(JSON.stringify(s));
   old.version=5;delete old.specialCats;for(const cat of old.cats) delete cat.special;
   const migrated=decode(JSON.stringify(old),clock+1);
