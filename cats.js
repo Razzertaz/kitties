@@ -58,7 +58,7 @@ function specialOverlay(key, curled=false) {
   // Keep the original cat drawing legible beneath the special coat treatment.
   const coat=fill=>curled
     ? path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",fill,"none",0,'fill-opacity="1"')+path("M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",fill,"none",0,'fill-opacity="1"')+path("M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",fill,"none",0,'fill-opacity="1"')
-    : path(head,fill,"none",0,'fill-opacity="1"')+path(torso,fill,"none",0,'fill-opacity="1"')+path(tail,fill,"none",0,'fill-opacity="1"');
+    : path(head,fill,"none",0,'fill-opacity="1"')+path(torso,fill,"none",0,'fill-opacity="1"')+path(tail,fill,"none",0,'fill-opacity="1"')+oval(38,171,19,11,fill)+oval(124,171,19,11,fill);
   const pos=(x,y)=>curled?[25+x*.82,94+y*.38]:[x,y];
   const sparkle=(x,y,r,color)=>{const [px,py]=pos(x,y);return oval(px,py,r,r,color)};
   const star=(x,y,r,color)=>{const [px,py]=pos(x,y);return path(`M${px} ${py-r}L${px+r*.24} ${py-r*.24}L${px+r} ${py}L${px+r*.24} ${py+r*.24}L${px} ${py+r}L${px-r*.24} ${py+r*.24}L${px-r} ${py}L${px-r*.24} ${py-r*.24}Z`,color)};
@@ -68,58 +68,58 @@ function specialOverlay(key, curled=false) {
   let art="";
   if(key==="rainbow") {
     art=gradient("specialRainbow",[[0,"#ff315d"],[".18","#ff9c36"],[".36","#ffe64d"],[".54","#45d77d"],[".72","#35baff"],["1","#b65cff"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-rainbow">'+coat("url(#specialRainbow)")+'</g>'+
+      '<g class="special-ornament-rainbow">'+coat("url(#specialRainbow)")+'</g>'+
       ribbon(curled?"M24 128Q67 91 103 124T174 130":"M24 137Q58 103 91 132T178 132","#fff2b0",5)+
       [ [43,54],[120,44],[148,115],[58,153],[103,91] ].map(([x,y])=>star(x,y,5,"#fff6d8")).join("");
   } else if(key==="golden") {
     art=gradient("specialGolden",[[0,"#fff3a1"],[".35","#ffc52e"],[".7","#e58b16"],["1","#fff0a0"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-golden">'+coat("url(#specialGolden)")+'</g>'+
+      '<g class="special-ornament-golden">'+coat("url(#specialGolden)")+'</g>'+
       ribbon(curled?"M27 145Q91 112 173 147":"M28 148Q83 118 139 150","#fff0a0",4)+
       [ [42,51],[119,43],[147,112],[58,151],[104,91] ].map(([x,y])=>jewel(x,y,"#fff1a0")).join("")+
       star(81,18,8,"#fff3b0");
   } else if(key==="cosmic") {
     art=gradient("specialCosmic",[[0,"#28205f"],[".45","#7044a5"],["1","#263d85"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-cosmic">'+coat("url(#specialCosmic)")+'</g>'+
+      '<g class="special-ornament-cosmic">'+coat("url(#specialCosmic)")+'</g>'+
       [ [44,48,5],[119,42,4],[147,105,6],[56,151,4],[103,91,5],[82,132,3] ].map(([x,y,r])=>star(x,y,r,"#fff4d6")).join("")+
       [ [64,67],[128,79],[91,158] ].map(([x,y])=>{const [px,py]=pos(x,y);return oval(px,py,12,12,"none",'stroke="#a9c8ff" stroke-width="1.8"')+oval(px,py,3,3,"#fff4d6")}).join("")+
       ribbon(curled?"M25 121Q89 88 174 121":"M24 118Q83 70 155 116","#bca7ff",3);
   } else if(key==="aurora") {
     art=gradient("specialAurora",[[0,"#3ce0b4"],[".45","#5dcbcf"],["1","#b2f6d4"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-aurora">'+coat("url(#specialAurora)")+'</g>'+
+      '<g class="special-ornament-aurora">'+coat("url(#specialAurora)")+'</g>'+
       ribbon(curled?"M21 123Q67 87 104 119T178 124":"M22 116Q65 67 106 105T178 116","#d5fff0",7)+
       ribbon(curled?"M25 139Q81 107 171 141":"M28 137Q85 91 157 137","#80ffe1",4)+
       [ [45,52],[121,44],[147,110],[62,151] ].map(([x,y])=>sparkle(x,y,4,"#edfff4")).join("");
   } else if(key==="frost") {
     art=gradient("specialFrost",[[0,"#e8ffff"],[".4","#8de4ff"],["1","#6a9cdb"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-frost">'+coat("url(#specialFrost)")+'</g>'+
+      '<g class="special-ornament-frost">'+coat("url(#specialFrost)")+'</g>'+
       [ [43,48],[119,42],[149,106],[58,151],[102,91],[82,133] ].map(([x,y])=>star(x,y,6,"#fff")).join("")+
       ribbon(curled?"M28 121L75 104L115 130L167 112":"M29 119L72 86L112 117L162 87","#efffff",3);
   } else if(key==="sakura") {
     art=gradient("specialSakura",[[0,"#ff83bb"],[".5","#ffc5df"],["1","#e878b3"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-sakura">'+coat("url(#specialSakura)")+'</g>'+
+      '<g class="special-ornament-sakura">'+coat("url(#specialSakura)")+'</g>'+
       [ [43,53],[119,45],[147,112],[58,151],[104,91] ].map(([x,y])=>{const [px,py]=pos(x,y);return repeat(5,i=>oval(px+Math.cos(i*Math.PI*2/5)*7,py+Math.sin(i*Math.PI*2/5)*7,4,5,"#fff0f7"))+oval(px,py,4,4,"#ffe18b")}).join("")+
       ribbon(curled?"M27 137Q80 108 171 138":"M28 145Q83 111 151 145","#ffe6f2",3);
   } else if(key==="ember") {
     art=gradient("specialEmber",[[0,"#ffef7a"],[".4","#ff8b38"],["1","#d93630"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-ember">'+coat("url(#specialEmber)")+'</g>'+
+      '<g class="special-ornament-ember">'+coat("url(#specialEmber)")+'</g>'+
       [ [42,52],[119,44],[147,112],[58,151],[104,91] ].map(([x,y])=>star(x,y,5,"#fff0a3")).join("")+
       ribbon(curled?"M28 141Q78 105 171 142":"M28 149Q82 108 151 146","#ffd36c",5)+
       [ [54,123],[137,137] ].map(([x,y])=>{const [px,py]=pos(x,y);return path(`M${px} ${py+8}Q${px-8} ${py-2} ${px} ${py-12}Q${px+9} ${py-2} ${px} ${py+8}Z`,"#fff0a3")}).join("");
   } else if(key==="moonlight") {
     art=gradient("specialMoonlight",[[0,"#b7caff"],[".45","#8299df"],["1","#4b579c"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-moonlight">'+coat("url(#specialMoonlight)")+'</g>'+
+      '<g class="special-ornament-moonlight">'+coat("url(#specialMoonlight)")+'</g>'+
       [ [44,51],[121,45],[148,111],[57,151] ].map(([x,y])=>star(x,y,4,"#fff6d6")).join("")+
       (()=>{const [x,y]=pos(94,77);return oval(x,y,15,15,"#fff2b3")+oval(x+7,y-5,14,14,"#788bd0")})()+
       ribbon(curled?"M25 139Q80 105 174 138":"M27 144Q84 106 155 143","#dfe8ff",3);
   } else if(key==="prism") {
     art=gradient("specialPrism",[[0,"#ff8bca"],[".32","#7aeaff"],[".65","#fff18b"],["1","#ad83ff"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-prism">'+coat("url(#specialPrism)")+'</g>'+
+      '<g class="special-ornament-prism">'+coat("url(#specialPrism)")+'</g>'+
       [ [46,51],[119,43],[149,109],[57,151] ].map(([x,y])=>jewel(x,y,"#fff5c8")).join("")+
       path(curled?"M125 86L151 115L125 144L99 115Z":"M81 22L112 78L81 132L50 78Z","none","#fff5d0",4)+
       path(curled?"M125 86V144M99 115H151":"M81 22L81 132M50 78H112","none","#ff9ee9",2.5);
   } else if(key==="stardust") {
     art=gradient("specialStardust",[[0,"#d4c5ff"],[".4","#8c78d8"],["1","#394a91"]])+
-      '<g style="mix-blend-mode:color" class="special-ornament-stardust">'+coat("url(#specialStardust)")+'</g>'+
+      '<g class="special-ornament-stardust">'+coat("url(#specialStardust)")+'</g>'+
       [ [42,47],[119,42],[149,105],[55,151],[102,91],[82,133],[137,66] ].map(([x,y])=>star(x,y,6,"#fff6d8")).join("")+
       [ [65,67],[129,79],[91,158] ].map(([x,y])=>{const [px,py]=pos(x,y);return path(`M${px-9} ${py}H${px+9}M${px} ${py-9}V${py+9}`,"none","#fff",1.5)}).join("")+
       ribbon(curled?"M25 128Q85 91 173 127":"M24 128Q81 77 161 125","#e3d8ff",3);
