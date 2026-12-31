@@ -202,15 +202,12 @@ function syncCareControls(now) {
   }
 }
 function advice() {
-  let text="";
-  if(!free(s)) text=fullMessage+(s.roomCount<10?btn("shop","View in Shop"):"");
-  else if(s.target!==null) text=btn("breed",`Breeding Goal #${s.target+1} · ${description(s.target)}`,"target");
-  else if(s.wonAt) text="All "+fields.length+" photos collected!";
-  else if(!s.owned.includes("brush") && s.coins>=44) text="Grooming Brush · 44 coins "+btn("shop","View in Shop");
-  else if(s.hints && !s.born) text=s.cats.slice(0,2).every(c=>!missingCare(c))?"Miso and Cinnamon are ready. Open Breeding.":"Feed and pet Miso and Cinnamon to welcome your first kitten.";
-  else if(s.hints && (!s.purchases.Saffron || !s.purchases.Mist)) text="Pair Saffron and Mist for tortoiseshell daughters.";
-  else text=total(s)+"/"+fields.length+" photos · "+completed(s)+" completed guest stories";
-  $("advice").innerHTML=paw("#ca714e")+text;
+  const tip=adviceTip(s,Date.now(),pair);
+  let content=escapeText(tip.text);
+  if(tip.type==="full" && s.roomCount<10) content+=btn("shop","View in Shop");
+  else if(tip.type==="goal") content=btn("breed",content,"target");
+  else if(tip.type==="brush") content+=" "+btn("shop","View in Shop");
+  $("advice").innerHTML=paw("#ca714e")+content;
 }
 function render() {
   document.body.classList.toggle("reduced",s.reduced);
