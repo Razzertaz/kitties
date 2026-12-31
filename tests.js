@@ -1833,6 +1833,8 @@ test("Special coat overlays preserve the original cat face and paws",()=>{
     expect(standing.includes('fill-opacity="1"'));
     expect(sleeping.includes('fill-opacity="1"'));
     expect(standing.indexOf("special-ornament-"+key) < standing.indexOf('class="eye"'));
+    expect(!standing.includes("mix-blend-mode:color"));
+    expect(!sleeping.includes("mix-blend-mode:color"));
     expect(sleeping.indexOf("special-ornament-"+key) < sleeping.indexOf("M55 139Q60 134 65 139"));
     expect(!standing.includes("special-face-details"));
     expect(!sleeping.includes("special-face-details"));
