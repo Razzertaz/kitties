@@ -156,7 +156,7 @@ function profile() {
   const boost=canBoost(c,Date.now());
   const busy=activity.busy(c.id,Date.now());
   const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
-  $("profile").innerHTML=`<div class="profileTop"><h2 title="${catLabel(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2>${specialTag(c)}<span class="age">${sex(c)} · ${ageTag(c)}</span></div>
+  $("profile").innerHTML=`<div class="profileTop"><h2 title="${catLabel(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><div class="profileSpecial">${specialTag(c)}</div><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
     ${btn("renameCat "+c.id,"Rename","")}
     <div class="portrait">${portrait(c,true)}</div>
     <div class="traits">${description(field(c.g,c.sex))}${parts(field(c.g,c.sex))[5]?"":" · No colorpoint"}</div>
