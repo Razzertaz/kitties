@@ -56,9 +56,11 @@ function specialOverlay(key, curled=false) {
   const torso="M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z";
   const tail="M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z";
   // Keep the original cat drawing legible beneath the special coat treatment.
+  // The opaque coat hides inherited markings, but redraws the original silhouette
+  // strokes so the cat's defining outlines remain visible above the special fill.
   const coat=fill=>curled
-    ? path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",fill,"none",0,'fill-opacity="1"')+path("M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",fill,"none",0,'fill-opacity="1"')+path("M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",fill,"none",0,'fill-opacity="1"')
-    : path(head,fill,"none",0,'fill-opacity="1"')+path(torso,fill,"none",0,'fill-opacity="1"')+path(tail,fill,"none",0,'fill-opacity="1"')+oval(38,171,19,11,fill)+oval(124,171,19,11,fill);
+    ? path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",fill,ink,3.4)+path("M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",fill,ink,3.4)+path("M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",fill,ink,3.4)
+    : path(head,fill,ink,3.4)+path(torso,fill,ink,3.4)+path(tail,fill,ink,3.4)+oval(38,171,19,11,fill,'stroke="#36283a" stroke-width="3.4"')+oval(124,171,19,11,fill,'stroke="#36283a" stroke-width="3.4"');
   const pos=(x,y)=>curled?[25+x*.82,94+y*.38]:[x,y];
   const sparkle=(x,y,r,color)=>{const [px,py]=pos(x,y);return oval(px,py,r,r,color)};
   const star=(x,y,r,color)=>{const [px,py]=pos(x,y);return path(`M${px} ${py-r}L${px+r*.24} ${py-r*.24}L${px+r} ${py}L${px+r*.24} ${py+r*.24}L${px} ${py+r}L${px-r*.24} ${py+r*.24}L${px-r} ${py}L${px-r*.24} ${py-r*.24}Z`,color)};
