@@ -1793,6 +1793,20 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   equal(rollSpecial(()=>0),"rainbow");
   equal(rollSpecial(()=>.05039),"stardust");
   equal(rollSpecial(()=>.0504),null);
+  expect(cat(0,"",true,"rainbow").includes("specialRainbow"));
+  expect(sleepingCat(0,"","rainbow").includes("specialRainbow"));
+  expect(sleepingCat(0,"","rainbow").includes("special-cat-art"));
+  expect(!sleepingCat(0,"","rainbow").includes("sleeping-special-glow"));
+  expect(!sleepingCat(0,"","rainbow").includes("M31 53Q23 19"));
+  expect(cat(0,"",true,"rainbow").includes("special-cat-art"));
+  expect(!cat(0).includes("special-cat-art"));
+  expect(!sleepingCat(0).includes("special-cat-art"));
+  for(const variant of specialVariants) {
+    expect(specialOverlay(variant.id,true)!==specialOverlay(variant.id,false));
+    expect(sleepingCat(0,"",variant.id).includes("special-cat-art"));
+    expect(specialOverlay(variant.id).includes("special-ornament-"+variant.id));
+    expect(specialOverlay(variant.id,true).includes("special-ornament-"+variant.id));
+  }
   const s=fresh();
   feedPair(s);
   const dad=[...s.cats[0].g],mom=[...s.cats[1].g];
@@ -1811,6 +1825,33 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   old.version=5;
   const migrated=decode(JSON.stringify(old),clock+1);
   expect(migrated && migrated.version===6 && Object.keys(migrated.specialCats).length===0);
+});
+test("Special coat overlays preserve the original cat face and paws",()=>{
+  for(const key of specialVariants.map(v=>v.id)) {
+    const standing=cat(0,"",true,key);
+    const sleeping=sleepingCat(0,"",key);
+    // Special coat shapes use solid fills (no translucent fill-opacity or group opacity).
+    expect(standing.includes('fill="url(#special'));
+    expect(standing.includes("clipPath"));
+    expect(sleeping.includes("clipPath"));
+    const gradientId=standing.match(/<linearGradient id="([^"]+)"/)[1];
+    expect(!sleeping.includes('id="'+gradientId+'"'));
+    expect(standing.includes('fill="url(#'+gradientId+')"' ));
+    expect(sleeping.includes('fill="url(#special'));
+    expect(!standing.includes('fill-opacity='));
+    expect(!sleeping.includes('fill-opacity='));
+    // Opaque special fills must redraw the original dark silhouette strokes.
+    expect(standing.includes('stroke-width="3.4"'));
+    expect(sleeping.includes('stroke-width="3.4"'));
+    expect(standing.indexOf("special-ornament-"+key) < standing.indexOf('class="eye"'));
+    expect(!standing.includes("mix-blend-mode:color"));
+    expect(!sleeping.includes("mix-blend-mode:color"));
+    expect(sleeping.indexOf("special-ornament-"+key) < sleeping.indexOf("M55 139Q60 134 65 139"));
+    expect(!standing.includes("special-face-details"));
+    expect(!sleeping.includes("special-face-details"));
+    expect(standing.includes('class="eye"'));
+    expect(sleeping.includes("M55 139Q60 134 65 139"));
+  }
 });
 test("Secret special album entries and achievements reveal only discovered variants",()=>{
   const s=fresh();
