@@ -154,6 +154,7 @@ function profile() {
   const busy=activity.busy(c.id,Date.now());
   const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
   $("profile").innerHTML=`<div class="profileTop"><h2 title="${label(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
+    ${btn("renameCat "+c.id,"Rename","")}
     <div class="portrait">${portrait(c,true)}</div>
     <div class="traits">${description(field(c.g,c.sex))}${parts(field(c.g,c.sex))[5]?"":" · No colorpoint"}</div>
     ${btn("explainGenes",geneRow(c),"geneButton",false,'aria-label="Explain genes"')}
@@ -1021,6 +1022,14 @@ document.addEventListener("click",event=>{
       break;
     }
     case "motion": case "hints": case "decorate": case "ball": case "ballColor": case "kit": case "sky":
+    case "renameCat": {
+      const c=byId(s,id);
+      if(!c) break;
+      const name=prompt("Choose a new name for "+c.name+":",c.name);
+      if(name===null || name.trim()===c.name) break;
+      if(!dispatch({type:"renameCat",id,name})) notify("Name must be 1–40 characters and unique.");
+      break;
+    }
     case "lockCat": case "forget": case "rail": dispatch({type,key,id});break;
     case "offer": confirmMove(byId(s,id),Number(extra));break;
     case "adopt": confirmMove(byId(s,id),extra===undefined?null:Number(extra));break;
