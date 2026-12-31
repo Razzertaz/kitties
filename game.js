@@ -80,7 +80,10 @@ const extraAchievements=[
   ["Marbled Miracle","Breed a Marbled kitten from two Striped parents.",s=>[Number(s.bredGoals.includes("marbled-from-striped")),1]],
   ["Point of Inheritance","Breed a Colorpoint kitten from two Cc parents.",s=>[Number(s.bredGoals.includes("colorpoint-from-carriers")),1]],
   ["Tortoiseshell Treasure","Breed a Tortoiseshell kitten.",s=>[Number(s.bred.some(id=>parts(id)[0]>=6 && parts(id)[0]<=9)),1]],
-  ["Tortie Points","Breed a Tortoiseshell Colorpoint kitten.",s=>[Number(s.bred.some(id=>parts(id)[0]>=6 && parts(id)[0]<=9 && parts(id)[5]===1)),1]]
+  ["Tortie Points","Breed a Tortoiseshell Colorpoint kitten.",s=>[Number(s.bred.some(id=>parts(id)[0]>=6 && parts(id)[0]<=9 && parts(id)[5]===1)),1]],
+  ["All Recessive","Breed a kitten with lowercase alleles in every gene pair.",s=>[Number(s.bredGenes.includes("bb dd aa ll ss oo pp cc")),1]],
+  ["All Dominant","Breed a kitten with uppercase alleles in every gene pair.",s=>[Number(s.bredGenes.includes("BB DD AA LL SS OO PP CC")),1]],
+  ["A Full House","Breed a litter of three kittens at once.",s=>[Number(s.bredGoals.includes("triple-litter")),1]]
 ];
 const milestones=[12,30,60,90,fields.length];
 const achievements=[
@@ -184,7 +187,7 @@ function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
   const s={version:5,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
-    purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0])),bred:[],bredGoals:[]};
+    purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0])),bred:[],bredGenes:[],bredGoals:[]};
   let firstIndex=(seed+57)%shopLines.Miso.length;
   let first=shopLines.Miso[firstIndex];
   while(baseFields.slice(2).includes(field(first,"male"))) {
@@ -345,6 +348,7 @@ function decode(raw,now=Date.now()) {
     // Older saves only supported goals for missing album entries.
     if((data.version===4 || data.version===5) && data.targetSticky===undefined) data.targetSticky=false;
     if(data.bred===undefined) data.bred=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>field(c.g,c.sex)):[];
+    if(data.bredGenes===undefined) data.bredGenes=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>c.g.join(" ")):[];
     if(data.bredGoals===undefined) data.bredGoals=[];
     if(data.version===4) {
       for(const cat of data.cats) {
@@ -597,10 +601,13 @@ function backfillAchievements(s,now) {
 function finish(s,now,babies=[]) {
   const result={babies,awards:[],won:false,matched:false};
   const values=progress(s);
+  if(babies.length===3 && !s.bredGoals.includes("triple-litter")) s.bredGoals.push("triple-litter");
   for(const baby of babies) {
     const c=baby.cat;
     const id=field(c.g,c.sex);
     if(!s.bred.includes(id)) s.bred.push(id);
+    const genotype=c.g.join(" ");
+    if(!s.bredGenes.includes(genotype)) s.bredGenes.push(genotype);
     const parents=c.parents.map(p=>p.g);
     if(c.g[2]!=="aa" && c.g[6]==="pp" && parents.every(g=>g[6]==="Pp") && !s.bredGoals.includes("spotted-from-striped")) s.bredGoals.push("spotted-from-striped");
     if(c.g[2]!=="aa" && c.g[6]==="PP" && parents.every(g=>g[6]==="Pp") && !s.bredGoals.includes("marbled-from-striped")) s.bredGoals.push("marbled-from-striped");
@@ -792,7 +799,8 @@ function validGame(s,now=Date.now()) {
     !validList(s.owned,Object.keys(items)) || !validList(s.active,decorations) || !s.active.every(k=>s.owned.includes(k==="blanket"?"cozy":k)) ||
     !s.album || Array.isArray(s.album) || !s.awards || Array.isArray(s.awards) ||
     !Array.isArray(s.bred) || s.bred.length!==new Set(s.bred).size || !s.bred.every(id=>fields.includes(id)) ||
-    !validList(s.bredGoals,["spotted-from-striped","marbled-from-striped","colorpoint-from-carriers"]) ||
+    !Array.isArray(s.bredGenes) || s.bredGenes.length!==new Set(s.bredGenes).size || !s.bredGenes.every(value=>typeof value==="string" && (validGenes(value.split(" "),"female") || validGenes(value.split(" "),"male"))) ||
+    !validList(s.bredGoals,["spotted-from-striped","marbled-from-striped","colorpoint-from-carriers","triple-litter"]) ||
     typeof s.album!=="object" || typeof s.awards!=="object" ||
     !Array.isArray(s.cats) || s.cats.length>capacity(s) || !Array.isArray(s.cards) ||
     !s.guests || typeof s.guests!=="object" || Array.isArray(s.guests)) return false;
