@@ -1545,7 +1545,7 @@ test("New activity, project and collection achievements unlock permanently",()=>
   expect(earnedAward(s,33));
   const kitten=birthOf(s,1,2,()=>.5,1,now).babies[0].cat;
   expect(action(s,"care",{id:kitten.id,key:"food"},now+1000).awards.includes(36));
-  expect(action(s,"buyAlbum",{id:baseFields[0],sex:"male"},now+1000).awards.includes(35));
+  expect(action(s,"buyAlbum",{id:s.starterFields[0],sex:"male"},now+1000).awards.includes(35));
   expect(action(s,"lockCat",{id:1},now+1000).awards.includes(37));
   action(s,"lockCat",{id:1},now+2000);
   action(s,"wear",{id:2,key:""},now+2000);
