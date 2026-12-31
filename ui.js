@@ -464,25 +464,25 @@ function help() {
         <tr><th scope="rowgroup" rowspan="2">L · Coat Length</th><td>LL / Ll</td><td>Short hair</td></tr>
         <tr><td>ll</td><td>Long hair</td></tr>
         <tr><th scope="rowgroup" rowspan="3">S · White Markings</th><td>SS</td><td>White blaze, chest and paws</td></tr>
-        <tr><td>Ss</td><td>White socks</td></tr>
-        <tr><td>ss</td><td>No white markings</td></tr>
+        <tr><td>Ss</td><td>No white markings</td></tr>
+        <tr><td>ss</td><td>White socks</td></tr>
         <tr><th scope="rowgroup" rowspan="5">O · Orange (X-linked)</th><td>Female OO</td><td>Red or cream; hides the base color</td></tr>
         <tr><td>Female Oo</td><td>Base color and red or cream patches</td></tr>
         <tr><td>Female oo</td><td>Base color only</td></tr>
         <tr><td>Male O-</td><td>Red or cream; one O allele and one blank</td></tr>
         <tr><td>Male o-</td><td>Base color only; one o allele and one blank</td></tr>
-        <tr><th scope="rowgroup" rowspan="3">P · Tabby pattern</th><td>PP</td><td>Striped</td></tr>
-        <tr><td>Pp</td><td>Marbled</td></tr>
+        <tr><th scope="rowgroup" rowspan="3">P · Tabby pattern</th><td>PP</td><td>Marbled</td></tr>
+        <tr><td>Pp</td><td>Striped</td></tr>
         <tr><td>pp</td><td>Spotted</td></tr>
         <tr><th scope="rowgroup" rowspan="3">C · Colorpoint</th><td>CC</td><td>Not colorpoint</td></tr>
         <tr><td>Cc</td><td>Not colorpoint; carrier</td></tr>
         <tr><td>cc</td><td>Colorpoint · blue eyes, pale body and colored face, ears, paws and tail</td></tr>
       </tbody>
     </table>
-    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss gives socks, female Oo gives tortoiseshell patches, Pp gives marbling on tabbies and cc gives colorpoint. Male cats carry one O or o allele plus a blank. This is the game's simplified genetics model.</p>
-    ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze, 50% socks, and 25% no white.</p>
+    <p>Mixed pairs such as Bb can carry a recessive allele without showing its trait. Ss has no white markings, ss gives white socks, female Oo gives tortoiseshell patches, Pp gives stripes on tabbies and cc gives colorpoint. Male cats carry one O or o allele plus a blank. This is the game's simplified genetics model.</p>
+    ${s.hints?`<h3>Examples</h3><p>Ll × Ll gives 25% LL, 50% Ll, and 25% ll. Ss × Ss gives 25% blaze (SS), 50% no white markings (Ss), and 25% white socks (ss).</p>
       <p>Orange inheritance is X-linked: sons inherit O/o only from their mother; daughters inherit one allele from each parent. An O- father passes O to every daughter and to no sons. Only female Oo cats are tortoiseshell.</p>
-      <p>Pp × Pp gives 25% PP, 50% Pp and 25% pp. Only tabbies show these patterns.</p>
+      <p>Pp × Pp gives 25% PP marbled, 50% Pp striped and 25% pp spotted. Only tabbies show these patterns.</p>
       <p>Both starters carry Cc. Shop cats have CC or Cc. Cc × Cc gives 25% colorpoint kittens. With cc × Cc the chance is 50%, and cc × cc always gives colorpoint. Tabby markings still show on the mask and tail.</p>
       <p>An Oo mother and an O- or o- father who both carry Bb Dd Aa Ll Ss Pp Cc can produce all ${fields.length} coats. Keep cats with the recessive traits you want.</p>`:""}`,"detailTitle"));
 }
@@ -592,16 +592,26 @@ function guestPage() {
     }).join("")}</div>
     ${s.cards.filter(c=>c.guest===guest).map(postcard).join("")}`);
 }
+const achievementGroups=[
+  ["Getting Started",[0,1,8,9]],
+  ["Breeding & Genetics",[3,4,5,6,38,39,40,41,42,43,44,45,46,47,48,49]],
+  ["Coat Collection",[2,7,12,13,14,15,16]],
+  ["Care & Growth",[17,18,19,20,21,36,37]],
+  ["Café & Community",[22,23,24,25,30]],
+  ["Expansion & Style",[10,11,26,27,28,29,31,32,33,34,35]]
+];
 function awardPage() {
   const values=progress(s);
-  return heading("Achievements · "+awardCount(s)+"/"+achievements.length,`
-    ${allAchievementsEarned(s)?'<div class="achievement-complete-summary">'+icon("medal")+'<strong>All achievements earned!</strong></div>':""}<div class="grid awards">${achievements.map(([name,desc],i)=>{
-    const at=s.awards[awardId(i)],earned=earnedAward(s,i),amount=values[i];
+  const cards=indices=>indices.map(i=>{
+    const [name,desc]=achievements[i],at=s.awards[awardId(i)],earned=earnedAward(s,i),amount=values[i];
     return `<div class="tile ${earned?"":"locked"}"><div class="badge" style="--medal:${["#f1a674","#73bba7","#c4a4ca","#f5c765"][i%4]}">
       ${icon(["paw","love","cats","album","award","guests","shop","mad"][i%8])}<span>${awardId(i)}</span></div>
       <strong>${name}</strong><span>${i===16 && s.v3WonAt!==undefined && s.wonAt===null?"Completed the original 240-photo album.":desc}</span>
       <small>${earned?"Earned · "+new Date(at).toLocaleDateString("en-US"):amount?Math.min(...amount)+"/"+amount[1]:"Locked"}</small></div>`;
-  }).join("")}</div>`);
+  }).join("");
+  return heading("Achievements · "+awardCount(s)+"/"+achievements.length,`
+    ${allAchievementsEarned(s)?'<div class="achievement-complete-summary">'+icon("medal")+'<strong>All achievements earned!</strong></div>':""}
+    ${achievementGroups.map(([title,indices])=>`<section class="achievement-group"><h3>${title}</h3><div class="grid awards">${cards(indices)}</div></section>`).join("")}`);
 }
 function win() {
   return heading("You completed the album!",`<div class="center win">${paw("#d9a033")}

@@ -34,7 +34,7 @@ function allGenes(id) {
   const [col,agouti,pPattern,length,white,colorpoint]=parts(id);
   const base=col>=6?col-6:col;
   return [base%2?"bb":"BB",(col===5 || base===2 || base===3)?"dd":"DD",agouti?"AA":"aa",length?"ll":"LL",
-    ["ss","Ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo",variants[6][pPattern]??"Pp",colorpoint?"cc":"CC"];
+    ["Ss","ss","SS"][white],col>=6?"Oo":col>=4?"OO":"oo",(["Pp","PP","pp"][pPattern]??"Pp"),colorpoint?"cc":"CC"];
 }
 function drawFor(id) {
   const bits=allGenes(id).map((pair,i)=>[...pair].map(letter=>full[i].indexOf(letter)).join("")).join("");
@@ -59,7 +59,7 @@ function carriers() {
   purchaseCat(s,"Saffron");
   purchaseCat(s,"Mist","female");
   for(let i=0;i<2;i++) {
-    const baby=birthOf(s,3,4,picks("001001011000101"),1,clock+20000*i,()=>i).babies[0].cat;
+    const baby=birthOf(s,3,4,picks("001001011000111"),1,clock+20000*i,()=>i).babies[0].cat;
     const expected=[...full];
     if(baby.sex==="male") expected[5]="o-";
     equal(baby.g,expected);
@@ -90,6 +90,90 @@ function storageFor(raw) {
   const store=new Map([[legacyKey,raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
+test("Breeding coat achievements track offspring rather than shop or album cats",()=>{
+  const s=fresh();
+  purchaseCat(s,"Truffle");
+  finish(s,clock);
+  for(const id of [38,39,40,41,45,46]) expect(!earnedAward(s,id));
+  const blue=fields.find(id=>parts(id)[0]===1);
+  const cream=fields.find(id=>parts(id)[0]===5);
+  const patterns=[0,1,2].map(pattern=>fields.find(id=>parts(id)[1]===1 && parts(id)[2]===pattern));
+  const point=fields.find(id=>parts(id)[5]===1);
+  s.bred=[blue,cream,...patterns,point];
+  finish(s,clock+1);
+  for(const id of [38,39,40,41]) expect(earnedAward(s,id));
+});
+test("Recessive pattern and colorpoint achievements require the specified parents",()=>{
+  const s=fresh();
+  const striped=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  const stripedMom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const spotted=genes("Bb Dd Aa Ll Ss o- pp Cc");
+  const marbled=genes("Bb Dd Aa Ll Ss o- PP Cc");
+  const pointCarrier=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  const pointCarrierMom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const point=genes("Bb Dd Aa Ll Ss o- Pp cc");
+  const baby=(g,parents)=>({cat:{g,sex:"male",parents:[{g:parents[0],sex:"male"},{g:parents[1],sex:"female"}]}});
+  finish(s,clock,[
+    baby(spotted,[striped,stripedMom]),
+    baby(marbled,[striped,stripedMom]),
+    baby(point,[pointCarrier,pointCarrierMom])
+  ]);
+  expect(earnedAward(s,42) && earnedAward(s,43) && earnedAward(s,44));
+});
+test("All-uppercase and all-lowercase achievements require matching offspring genotypes",()=>{
+  const s=fresh();
+  const parents=[{g:genes("Bb Dd Aa Ll Ss o- Pp Cc"),sex:"male"},{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female"}];
+  const baby=(genotype)=>({cat:{g:genes(genotype),sex:"female",parents}});
+  finish(s,clock,[baby("bb dd aa ll ss oo pp cc")]);
+  expect(earnedAward(s,47) && !earnedAward(s,48));
+  finish(s,clock+1,[baby("BB DD AA LL SS OO PP CC")]);
+  expect(earnedAward(s,48));
+  const loaded=decode(JSON.stringify(s),clock+2);
+  expect(loaded && loaded.bredGenes.includes("bb dd aa ll ss oo pp cc") && loaded.bredGenes.includes("BB DD AA LL SS OO PP CC"));
+});
+test("A Full House requires a three-kitten litter",()=>{
+  const s=fresh();
+  const parents=[{g:genes("Bb Dd Aa Ll Ss o- Pp Cc"),sex:"male"},{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female"}];
+  const kittens=Array.from({length:3},(_,i)=>({cat:{g:genes(i%2?"Bb Dd Aa Ll Ss Oo Pp Cc":"Bb Dd Aa Ll Ss oo Pp Cc"),sex:"female",parents}}));
+  finish(s,clock,kittens);
+  expect(earnedAward(s,49));
+  const single=fresh();
+  finish(single,clock,[kittens[0]]);
+  expect(!earnedAward(single,49));
+});
+test("Tortoiseshell achievements require bred tortoiseshell and colorpoint tortoiseshell coats",()=>{
+  const s=fresh();
+  purchaseCat(s,"Truffle");
+  finish(s,clock);
+  expect(!earnedAward(s,45) && !earnedAward(s,46));
+  const tortie=field(genes("Bb Dd Aa Ll Ss Oo Pp Cc"),"female");
+  const tortiePoint=field(genes("Bb Dd Aa Ll Ss Oo Pp cc"),"female");
+  s.bred=[tortie];
+  finish(s,clock+1);
+  expect(earnedAward(s,45) && !earnedAward(s,46));
+  s.bred.push(tortiePoint);
+  finish(s,clock+2);
+  expect(earnedAward(s,46));
+});
+test("Older V5 saves gain empty breeding history without invalidating the save",()=>{
+  const s=fresh();
+  delete s.bred;
+  delete s.bredGenes;
+  delete s.bredGoals;
+  const loaded=decode(JSON.stringify(s),clock);
+  expect(loaded && Array.isArray(loaded.bred) && loaded.bred.length===0 && Array.isArray(loaded.bredGenes) && loaded.bredGenes.length===0 && Array.isArray(loaded.bredGoals));
+});
+test("The Six Base Colors achievement requires all six base coat colors",()=>{
+  const s=fresh();
+  s.album={};
+  const ids=Array.from({length:6},(_,color)=>fields.find(id=>parts(id)[0]===color));
+  for(const id of ids.slice(0,5)) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
+  finish(s,clock);
+  expect(!earnedAward(s,2));
+  s.album[ids[5]]={name:"Clover",g:allGenes(ids[5]),at:clock};
+  const result=finish(s,clock+1);
+  expect(result.awards.includes(2) && earnedAward(s,2));
+});
 test("Shop text distinguishes visible traits, hidden patterns and carrier genes",()=>{
   for(const g of shopGenotypes) for(const sex of ["male","female"]) {
     const actual=genesForSex(g,sex),info=geneDetails(actual);
@@ -109,20 +193,48 @@ test("Shop text distinguishes visible traits, hidden patterns and carrier genes"
     equal(coatDescription(id,true).endsWith("No colorpoint"),id<baseFieldCount);
   }
 });
-test("Each shop line rotates all 288 legal combinations with fixed orange",()=>{
+test("Each shop line rotates all 72 legal combinations with fixed orange, Ss and Pp",()=>{
   for(const [key,line] of Object.entries(shopLines)) {
-    equal(line.length,288);
-    equal(new Set(line.map(g=>g.join(" "))).size,288);
+    equal(line.length,72);
+    equal(new Set(line.map(g=>g.join(" "))).size,72);
     for(const g of line) {
       expect(validGenes(g,"female"));
       equal(g[5],bases[key][5]);
       expect(["LL","Ll"].includes(g[3]));
       equal(geneDetails(g)[3].includes("carries long hair"),g[3]==="Ll");
-      expect(g[4]!=="SS" && g[1]!=="dd" && g[6]!=="pp" && g[7]!=="cc");
+      equal(g[4],"Ss");
+      equal(g[6],"Pp");
+      expect(g[1]!=="dd" && g[7]!=="cc");
     }
   }
 });
-test("Shop previews and purchases only allow DD/Dd, PP/Pp and CC/Cc",()=>{
+test("Starter cats are seeded non-orange shop genotypes",()=>{
+  const seen=new Set();
+  for(let seed=0;seed<24;seed++) {
+    const s=newGame(clock,seed),[male,female]=s.cats;
+    equal([male.name,female.name],["Pip","Poppy"]);
+    expect(!["Miso","Cinnamon","Truffle","Mist","Saffron"].includes(male.name));
+    expect(!["Miso","Cinnamon","Truffle","Mist","Saffron"].includes(female.name));
+    equal(s.album[field(male.g,male.sex)].name,"Pip");
+    equal(s.album[field(female.g,female.sex)].name,"Poppy");
+    expect(validGenes(male.g,"male") && validGenes(female.g,"female"));
+    for(const cat of [male,female]) {
+      expect(["BB","Bb","bb"].includes(cat.g[0]));
+      expect(["DD","Dd"].includes(cat.g[1]));
+      expect(["AA","Aa","aa"].includes(cat.g[2]));
+      expect(["LL","Ll"].includes(cat.g[3]));
+      equal(cat.g[4],"Ss");
+      equal(cat.g[5],cat.sex==="male"?"o-":"oo");
+      equal(cat.g[6],"Pp");
+      expect(["CC","Cc"].includes(cat.g[7]));
+      seen.add(cat.g.slice(0,5).concat(cat.g.slice(6)).join(" "));
+    }
+    equal(decode(JSON.stringify(s),clock),s);
+    equal(newGame(clock,seed).cats.map(cat=>cat.g),s.cats.map(cat=>cat.g));
+  }
+  expect(seen.size>2,"Different seeds should produce varied starter combinations");
+});
+test("Shop previews and purchases only allow Ss, Pp, DD/Dd and CC/Cc",()=>{
   const keys=Object.keys(bases);
   const offers=state=>keys.map(key=>shopGenes(state,key));
   for(const key of keys) for(const sex of ["male","female"]) {
@@ -131,18 +243,20 @@ test("Shop previews and purchases only allow DD/Dd, PP/Pp and CC/Cc",()=>{
     const seen=new Set();
     for(let i=0;i<8;i++) {
       const current=offers(s);
-      equal([...new Set(current.map(g=>g[1]+" "+g[6]))].sort(),["DD PP","DD Pp","Dd PP","Dd Pp"]);
+      equal([...new Set(current.map(g=>g[1]+" "+g[6]))].sort(),["DD Pp","Dd Pp"]);
+      expect(current.every(g=>g[4]==="Ss" && g[6]==="Pp"));
       equal([...new Set(current.map(g=>g[7]))].sort(),["CC","Cc"]);
-      expect(shopGenes(s,"Cinnamon")[6]!==shopGenes(s,"Mist")[6]);
+      equal(shopGenes(s,"Cinnamon")[6],"Pp");
+      equal(shopGenes(s,"Mist")[6],"Pp");
       const shown=shopGenes(s,key);
       expect(purchaseCat(s,key,sex));
       const actual=s.cats.at(-1).g;
       equal(actual,genesForSex(shown,sex));
-      expect(["DD","Dd"].includes(actual[1]) && ["PP","Pp"].includes(actual[6]) && ["CC","Cc"].includes(actual[7]));
+      expect(["DD","Dd"].includes(actual[1]) && actual[4]==="Ss" && actual[6]==="Pp" && ["CC","Cc"].includes(actual[7]));
       seen.add([actual[1],actual[6],actual[7]].join(" "));
       equal(offers(decode(JSON.stringify(s),clock)),offers(s));
     }
-    equal(seen.size,8);
+    equal(seen.size,4);
   }
 });
 test("Earlier colorpoint shop cats still load without returning to the shop",()=>{
@@ -155,11 +269,24 @@ test("Earlier colorpoint shop cats still load without returning to the shop",()=
   equal(loaded,s);
   expect(shopGenes(loaded,"Mist")[7]!=="cc");
 });
+test("Earlier shop cats with the old S and P offers remain compatible",()=>{
+  const s=fresh();
+  purchaseCat(s,"Miso");
+  const cat=s.cats.at(-1);
+  cat.g[4]="ss";
+  cat.g[6]="PP";
+  register(s,cat,clock);
+  const loaded=decode(JSON.stringify(s),clock);
+  expect(loaded);
+  equal(loaded.cats.at(-1).g[4],"ss");
+  equal(loaded.cats.at(-1).g[6],"PP");
+  equal(loaded.album[field(cat.g)].depth,0);
+});
 test("An earlier blue spotted Mist survives a preview reload and album repurchase",()=>{
   const s=fresh();
   purchaseCat(s,"Mist");
   const mist=s.cats.at(-1);
-  if(!baseFields.includes(field(mist.g))) delete s.album[field(mist.g)];
+  if(!baseFields.includes(field(mist.g)) && !s.starterFields.includes(field(mist.g))) delete s.album[field(mist.g)];
   mist.g=genes("BB dd AA Ll Ss o- pp Cc");
   register(s,mist,clock);
   const loaded=decode(JSON.stringify(s),clock);
@@ -169,7 +296,7 @@ test("An earlier blue spotted Mist survives a preview reload and album repurchas
   equal(loaded.cats.at(-1).g,[...mist.g.slice(0,5),"oo",...mist.g.slice(6)]);
 });
 test("Every shop rotation can lead to all 480 coats",()=>{
-  for(let seed=0;seed<288;seed++) {
+  for(let seed=0;seed<72;seed++) {
     const s=newGame(clock,seed);
     equal([...new Set(Object.keys(bases).map(key=>shopGenes(s,key)[3]))].sort(),["LL","Ll"]);
     purchaseCat(s,"Saffron","male");
@@ -182,14 +309,15 @@ test("Every shop rotation can lead to all 480 coats",()=>{
 });
 test("Five base lines and unique names",()=>{
   const s=bigCafe(2);
-  s.album={[baseFields[0]]:s.album[baseFields[0]],[baseFields[1]]:s.album[baseFields[1]]};
+  s.album={[s.starterFields[0]]:s.album[s.starterFields[0]],[s.starterFields[1]]:s.album[s.starterFields[1]]};
   s.awards={};
   for(const sex of ["male","female"]) for(const key of Object.keys(bases)) {
     const preview=shopGenes(s,key);
     purchaseCat(s,key,sex);
     const cat=s.cats.at(-1);
     equal(cat.g,sex==="male"?[...preview.slice(0,5),(preview[5].includes("O")?"O":"o")+"-",...preview.slice(6)]:preview);
-    expect(["Ss","ss"].includes(cat.g[4]));
+    equal(cat.g[4],"Ss");
+    equal(cat.g[6],"Pp");
     equal(cat.g[5],sex==="male"?(bases[key][5].includes("O")?"O":"o")+"-":bases[key][5]);
     expect(variants[0].includes(cat.g[0]));
     expect(variants[6].includes(cat.g[6]));
@@ -198,7 +326,7 @@ test("Five base lines and unique names",()=>{
   }
   equal(total(s),new Set(s.cats.map(c=>field(c.g))).size);
   equal(new Set(s.cats.map(c=>c.name)).size,12);
-  equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))].sort(),["PP","Pp"]);
+  equal([...new Set(s.cats.slice(2).map(c=>c.g[6]))],["Pp"]);
 });
 test("First litter odds",()=>{
   equal(odds(genesForSex(bases.Miso,"male"),bases.Cinnamon).filter(Boolean).length,24);
@@ -268,7 +396,7 @@ test("Last adult of each sex and empty wallet",()=>{
 test("Alma's last request, Rosa and stale confirmations",()=>{
   const s=fresh();
   for(let i=0;i<3;i++) {
-    const c=birthOf(s,1,2,picks("000000110000"),1,clock+i*20000).babies[0].cat;
+    const c=birthOf(s,1,2,picks("000000111100"),1,clock+i*20000).babies[0].cat;
     expect(moveHome(s,c.id,0));
   }
   equal(activeGuests(s),[3,1,2]);
@@ -296,7 +424,7 @@ test("Best offer, ordinary adoption and duplicate payment",()=>{
   equal(offers(s,baby)[0].guest,0);
   expect(moveHome(s,baby.id,0));
   unchanged(s,()=>moveHome(s,baby.id,0));
-  const c=birthOf(s,1,2,picks("000000000000"),1,clock+20000).babies[0].cat;
+  const c=birthOf(s,1,2,picks("000000001100"),1,clock+20000).babies[0].cat;
   equal(offers(s,c)[0],{guest:0,step:1});
   const other=carriers();
   moveHome(other,1,null,clock+80000);
@@ -327,7 +455,7 @@ test("Brush price, first sale and two early purchases",()=>{
   s.coins=30;
   moveHome(s,birthOf(s).babies[0].cat.id,0);
   action(s,"buy",{key:"brush"});
-  equal(s.coins,32);
+  equal(s.coins,36);
   unchanged(s,()=>action(s,"buy",{key:"brush"}));
   equal(decode(JSON.stringify(s),clock).owned,["brush"]);
   for(const purchases of [0,2]) {
@@ -368,7 +496,7 @@ test("Hints do not change genes, outcomes or goals",()=>{
 });
 test("Collected breeding goals persist through matching births and reloads",()=>{
   const s=carriers();
-  const id=baseFields[0],now=clock+80000;
+  const id=s.starterFields[0],now=clock+80000;
   const set=action(s,"target",{id},now);
   expect(set && !set.matched);
   equal([s.target,s.targetSticky],[id,true]);
@@ -387,7 +515,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   expect(again.matched);
   expect(!finish(s,now+2*restMs).matched);
   equal(decode(JSON.stringify(s),now+2*restMs),s);
-  const next=baseFields[1];
+  const next=s.starterFields[1];
   expect(!action(s,"target",{id:next},now+2*restMs).matched);
   equal([s.target,s.targetSticky],[next,true]);
   const missing=fields.find(id=>!s.album[id]);
@@ -398,7 +526,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   equal([s.target,s.targetSticky],[null,false]);
 });
 test("Repeat goal matches are recorded separately for each kitten in a litter",()=>{
-  const s=carriers(),now=clock+80000,id=baseFields[0],other=1;
+  const s=carriers(),now=clock+80000,id=s.starterFields[0],other=1;
   photos(s,24);
   s.coins=25000;
   expect(action(s,"buy",{key:"basket"},now));
@@ -417,7 +545,7 @@ test("Repeat goal matches are recorded separately for each kitten in a litter",(
 test("Either type of breeding goal can be cleared or toggled off and stays cleared",()=>{
   const s=fresh();
   unchanged(s,()=>action(s,"clearTarget"));
-  for(const id of [baseFields[0],9]) {
+  for(const id of [s.starterFields[0],9]) {
     expect(action(s,"target",{id}));
     expect(!action(s,"target",{id}).matched);
     equal([s.target,s.targetSticky],[null,false]);
@@ -427,7 +555,7 @@ test("Either type of breeding goal can be cleared or toggled off and stays clear
     equal([s.target,s.targetSticky],[null,false]);
     unchanged(s,()=>action(s,"clearTarget"));
   }
-  expect(action(s,"target",{id:baseFields[0]}));
+  expect(action(s,"target",{id:s.starterFields[0]}));
   expect(action(s,"clearTarget"));
   const litter=birthOf(s);
   expect(!litter.matched && litter.babies[0].fresh && !litter.babies[0].repeatGoalMatch);
@@ -435,18 +563,18 @@ test("Either type of breeding goal can be cleared or toggled off and stays clear
 });
 test("Legacy saves and discovery goals remain compatible",()=>{
   const s=fresh();
-  expect(action(s,"target",{id:baseFieldCount+21}));
+  expect(action(s,"target",{id:baseFieldCount+22}));
   const legacy=structuredClone(s);
   delete legacy.targetSticky;
   equal(decode(JSON.stringify(legacy),clock),{...legacy,targetSticky:false});
   const discovered=birthOf(s);
   expect(discovered.matched);
   equal([s.target,s.targetSticky],[null,false]);
-  const known=baseFields[0];
+  const known=s.starterFields[0];
   expect(action(s,"target",{id:known}));
   expect(!purchaseCat(s,"Miso").matched);
   equal([s.target,s.targetSticky],[known,true]);
-  for(const mutate of [s=>s.targetSticky="true",s=>s.targetSticky=false,s=>s.target=null,s=>s.target=119]){
+  for(const mutate of [s=>s.targetSticky="true",s=>s.targetSticky=false,s=>s.target=null,s=>s.target=480]){
     const invalid=structuredClone(s);
     mutate(invalid);
     equal(decode(JSON.stringify(invalid),clock),null);
@@ -500,22 +628,38 @@ test("C is recessive: CC and Cc are normal, cc is colorpoint",()=>{
   equal(targets[normal][7],[ "CC","Cc" ]);
   equal(targets[normal+baseFieldCount][7],["cc"]);
 });
+test("P and S genotypes map to the requested visible traits",()=>{
+  const base="BB DD AA LL ";
+  const patterns={PP:"Marbled",Pp:"Striped",pp:"Spotted"};
+  for(const [pair,wish] of Object.entries(patterns)) {
+    const g=genes(base+"Ss oo "+pair+" CC");
+    expect(wishMatches(field(g),wish));
+    equal(geneDetails(g)[6].startsWith(wish),true);
+  }
+  const whites={SS:"Blaze",Ss:"No white markings",ss:"White socks"};
+  for(const [pair,trait] of Object.entries(whites)) {
+    const g=genes(base+pair+" oo Pp CC");
+    equal(geneDetails(g)[4],trait==="Blaze"?"White blaze, chest and paws":trait);
+    equal(parts(field(g))[4],{SS:2,Ss:0,ss:1}[pair]);
+    equal(targets[field(g)][4],[pair]);
+  }
+});
 test("A hidden P pair resurfaces in tabby offspring",()=>{
   const solid=genes("BB DD aa LL ss oo pp CC");
   const tabby=genes("BB DD AA LL ss oo PP CC");
   const child=inherit(solid,genesForSex(tabby,"male"),"female");
   equal(child,genes("BB DD Aa LL ss oo Pp CC"));
-  expect(wishMatches(field(child),"Marbled"));
+  expect(wishMatches(field(child),"Striped"));
   const mix=odds(child,genesForSex(child,"male"));
-  equal([0,6,12,18].map(id=>mix[id]/ways),[1/4,3/16,6/16,3/16]);
+  equal([1,7,13,19].map(id=>mix[id]/ways),[1/4,6/16,3/16,3/16]);
 });
-test("All five shop lines count regardless of the P pair",()=>{
+test("Shop-line purchases do not count toward the six base colors achievement",()=>{
   for(let seed=0;seed<3;seed++) {
     const s=newGame(clock,seed);
     s.coins=36;
-    equal(progress(s)[2],[2,5]);
+    equal(progress(s)[2][1],6);
     for(const key of ["Truffle","Mist","Saffron"]) expect(purchaseCat(s,key));
-    expect(earnedAward(s,2));
+    expect(!earnedAward(s,2));
     equal(decode(JSON.stringify(s),clock),s);
   }
 });
@@ -542,7 +686,7 @@ test("Fresh V5 storage, invalid legacy data, corruption and blocked storage",()=
   const blocked={getItem(){throw Error()},setItem(){throw Error()}};
   expect(loadGame(blocked,clock).blocked && !saveGame(blocked,fresh()));
   equal(decode('{"version":1}',clock),null);
-  for(const mutate of [s=>s.coins=-1,s=>s.cats[1].sex="male",s=>s.cats[0].g[0]="bB",s=>s.album[1]=s.album[baseFields[0]],s=>s.guests[0].requests=[]]) {
+  for(const mutate of [s=>s.coins=-1,s=>s.cats[1].sex="male",s=>s.cats[0].g[0]="bB",s=>s.album[s.starterFields[0]+1]=s.album[s.starterFields[0]],s=>s.guests[0].requests=[]]) {
     const s=fresh();
     mutate(s);
     equal(decode(JSON.stringify(s),clock),null);
@@ -557,24 +701,25 @@ test("A v4 mixed male and his album copy survive migration, adoption and reload"
     if(maleGenes(entry.g)) entry.g[5]=entry.g[5][0].repeat(2);
   const oldId=field(son.g),redId=field(genesForSex(son.g,"male"));
   s.target=redId;
+  s.targetSticky=!!s.album[redId];
   s.cats.push({...son,id:s.nextId++,name:"Clover",seat:6,parents:[],origin:"album"});
   s.albumPurchases=1;
   const storage=storageFor(null);
   storage.setItem(legacyKeys[0],JSON.stringify(s));
   const result=loadGame(storage,now),m=result.state;
-  expect(!result.damaged && !result.blocked);
-  equal([m.version,m.target,m.cats[4].g[5],m.cats[6].g[5]],[5,null,"O-","O-"]);
-  expect(m.album[oldId] && m.album[redId] && !storage.store.has(legacyKeys[0]));
-  expect(Number.isFinite(guestPay(m.cats[4],0)));
+  expect(!result.damaged && !result.blocked,"V4 migration was rejected");
+  equal([m.version,m.target,m.cats[4].g[5],m.cats[6].g[5]],[5,redId,"O-","O-"]);
+  expect(m.album[oldId] && m.album[redId] && !storage.store.has(legacyKeys[0]),"V4 migration did not preserve both phenotype photos");
+  expect(Number.isFinite(guestPay(m.cats[4],0)),"Migrated male cannot be rewarded");
   equal(loadGame(storage,now).state,m);
   const next=birthOf(m,5,2,()=>0,1,now,()=>0).babies[0].cat;
   equal(next.g[5],"o-");
-  expect(moveHome(m,5,null,now));
+  expect(moveHome(m,5,null,now),"Migrated male could not be adopted");
   equal(decode(JSON.stringify(m),now),m);
 });
 test("Male and female base photos cost the same and use the same breeding depth",()=>{
   const s=fresh();
-  const id=baseFields[0],photo=s.album[id];
+  const id=s.starterFields[0],photo=s.album[id];
   equal([photo.depth,albumOffer(s,id).cost],[0,80]);
   photo.g=genesForSex(photo.g,"female");
   equal(albumOffer(s,id).cost,80);
@@ -616,7 +761,7 @@ test("V3 postcards, ancestry, collected goals and completed albums survive migra
   expect(moveHome(s,baby.id,0));
   birthOf(s,1,2,()=>0,1,clock+20000);
   photos(s,baseFieldCount);
-  expect(action(s,"target",{id:baseFields[0]}));
+  expect(action(s,"target",{id:s.starterFields[0]}));
   s.version=3;
   s.wonAt=s.awards["17"]=clock;
   for(const entry of [...s.cats,...s.cats.flatMap(c=>c.parents),...s.cards,...Object.values(s.album)]) entry.g=entry.g.slice(0,7);
@@ -647,7 +792,7 @@ function assertWon(s,result) {
   equal(loaded.wonAt,clock);
 }
 test("One victory at 480 by birth",()=>{
-  const s=fresh(),last=baseFieldCount+21;
+  const s=fresh(),last=baseFieldCount+22;
   nearComplete(s,last);
   equal(total(s),479);
   const result=birthOf(s);
@@ -655,7 +800,7 @@ test("One victory at 480 by birth",()=>{
   assertWon(s,result);
 });
 test("One victory at 480 by shop purchase",()=>{
-  const s=fresh(),last=baseFields[4];
+  const s=fresh(),last=field(shopGenes(s,"Saffron"));
   nearComplete(s,last);
   equal(total(s),479);
   const result=purchaseCat(s,"Saffron");
@@ -1183,7 +1328,7 @@ test("Rest countdown and saved care without hints",()=>{
 });
 
 test("Album purchases preserve genes, cost coins and survive save reload",()=>{
-  const s=fresh(),id=baseFields[0],photo=s.album[id];
+  const s=fresh(),id=s.starterFields[0],photo=s.album[id];
   unchanged(s,()=>action(s,"buyAlbum",{id,sex:"female"}));
   s.coins=10000;
   const cost=albumOffer(s,id).cost;
@@ -1444,9 +1589,27 @@ test("Café Care Kit availability matches bulk care across rooms",()=>{
   expect(!room.kitReady(s,clock+pettingMs));
   unchanged(s,()=>room.perform(s,{type:"kit"},clock+pettingMs));
 });
+test("All-lowercase and all-uppercase breeding achievements require every locus",()=>{
+  const s=fresh();
+  const kitten=(genotype)=>({cat:{g:genes(genotype),sex:"female",parents:[]}});
+  finish(s,clock,[kitten("bb dd aa ll ss oo pp cc")]);
+  expect(earnedAward(s,47) && !earnedAward(s,48));
+  finish(s,clock+1,[kitten("BB DD AA LL SS OO PP CC")]);
+  expect(earnedAward(s,47) && earnedAward(s,48));
+  expect(s.bredGenes.includes("bb dd aa ll ss oo pp cc"));
+  expect(s.bredGenes.includes("BB DD AA LL SS OO PP CC"));
+});
+test("A Full House requires a litter of exactly three kittens",()=>{
+  const s=fresh();
+  const kitten={cat:{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female",parents:[]}};
+  finish(s,clock,[kitten,kitten]);
+  expect(!earnedAward(s,49) && !s.bredGoals.includes("triple-litter"));
+  finish(s,clock+1,[kitten,kitten,kitten]);
+  expect(earnedAward(s,49) && s.bredGoals.includes("triple-litter"));
+});
 test("Expanded achievement IDs and progress match the original save format",()=>{
   const s=bigCafe(150);
-  equal(achievements.length,38);
+  equal(achievements.length,50);
   equal(progress(s).length,achievements.length);
   equal(achievements[16][0],"Every Color in the Harbor");
   for(const id of ["27","28","29","30"]) expect(Object.hasOwn(s.awards,id));
@@ -1473,6 +1636,7 @@ test("Saved games backfill new goals once without changing original awards",()=>
   expect(!loaded.damaged && !loaded.blocked);
   for(const [id,at] of Object.entries(original)) equal(loaded.state.awards[id],at);
   for(const id of ["27","28","29","38"]) equal(loaded.state.awards[id],clock+1000);
+  expect(!Object.hasOwn(loaded.state.awards,"39"),"Shop cats must not unlock Blue Belle");
   equal(decode(storage.getItem(cafeSaveKey),clock+2000),loaded.state);
   equal(loadGame(storage,clock+2000).state,loaded.state);
   equal(backfillAchievements(loaded.state,clock+3000),[]);
@@ -1489,7 +1653,7 @@ test("New activity, project and collection achievements unlock permanently",()=>
   expect(earnedAward(s,33));
   const kitten=birthOf(s,1,2,()=>.5,1,now).babies[0].cat;
   expect(action(s,"care",{id:kitten.id,key:"food"},now+1000).awards.includes(36));
-  expect(action(s,"buyAlbum",{id:baseFields[0],sex:"male"},now+1000).awards.includes(35));
+  expect(action(s,"buyAlbum",{id:s.starterFields[0],sex:"male"},now+1000).awards.includes(35));
   expect(action(s,"lockCat",{id:1},now+1000).awards.includes(37));
   action(s,"lockCat",{id:1},now+2000);
   action(s,"wear",{id:2,key:""},now+2000);
@@ -1514,7 +1678,11 @@ test("The last achievement completes the medal and survives reload",()=>{
   for(let i=0;i<achievements.length-1;i++) s.awards[awardId(i)]=clock;
   equal(awardCount(s),achievements.length-1);
   expect(!allAchievementsEarned(s));
-  const result=action(s,"lockCat",{id:1},clock+1);
+  const dad=genes("Bb Dd Aa Ll Ss O- Pp Cc");
+  const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const tortiePoint=genes("Bb Dd Aa Ll Ss Oo Pp cc");
+  const litter=Array.from({length:3},()=>({cat:{g:tortiePoint,sex:"female",parents:[{g:dad,sex:"male"},{g:mom,sex:"female"}]}}));
+  const result=finish(s,clock+1,litter);
   equal(result.awards,[achievements.length-1]);
   expect(allAchievementsEarned(s));
   const loaded=decode(JSON.stringify(s),clock+2);

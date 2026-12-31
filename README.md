@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Razzertaz/kitties/actions/workflows/tests.yml/badge.svg)](https://github.com/Razzertaz/kitties/actions/workflows/tests.yml)
 
-A cozy browser-based cat breeding and collection game. Discover 480 coat combinations through eight inherited genes, find homes for kittens, collect 38 achievements and expand your café to 150 cats.
+A cozy browser-based cat breeding and collection game. Discover 480 coat combinations through eight inherited genes, find homes for kittens, collect 50 achievements and expand your café to 150 cats.
 
 **[Play Kitties](https://razzertaz.github.io/kitties/)**
 
