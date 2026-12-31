@@ -86,7 +86,7 @@ const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>{
     // Shop cats always carry the common heterozygous S and P pairs.
     // Mist complements Saffron while covering the same 72 B/D/A/L/C combinations.
     const mist=name==="Mist";
-    const b=phase%3, d=Math.floor(phase/3)%2, c=Math.floor(phase/6)%2;
+    const d=phase%2, c=Math.floor(phase/2)%2, b=Math.floor(phase/4)%3;
     const a=Math.floor(phase/12)%3, hair=Math.floor(phase/36)%2;
     return [variants[0][mist?2-b:b],(mist?1-d:d)?"Dd":"DD",variants[2][mist?2-a:a],
       variants[3][mist?1-hair:hair],"Ss",g[5],"Pp",(mist?1-c:c)?"Cc":"CC"];
