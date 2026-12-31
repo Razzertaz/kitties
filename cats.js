@@ -51,7 +51,25 @@ function pointMask(point,patch,type,mark) {
     oval(81,88,21,12,"#fff8eb33");
 }
 
-function cat(id,accessory="",shadow=true) {
+function specialOverlay(key) {
+  const head="M31 53Q23 19 34 9Q43 8 61 29Q81 22 101 29Q119 9 129 9Q139 19 131 53Q143 66 137 82Q131 111 81 112Q31 111 25 82Q21 64 31 53Z";
+  const torso="M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z";
+  const tail="M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z";
+  const coat=fill=>path(head,fill)+path(torso,fill)+path(tail,fill);
+  const sparkle=(x,y,r,color)=>oval(x,y,r,r,color);
+  if(key==="rainbow") return '<defs><linearGradient id="specialRainbow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff4d6d"/><stop offset=".2" stop-color="#ffb84d"/><stop offset=".4" stop-color="#ffe45e"/><stop offset=".6" stop-color="#53d68a"/><stop offset=".8" stop-color="#4ca7ff"/><stop offset="1" stop-color="#b66cff"/></linearGradient></defs><g opacity=".42" style="mix-blend-mode:color">'+coat("url(#specialRainbow)")+"</g>";
+  if(key==="golden") return '<g opacity=".34" style="mix-blend-mode:screen">'+coat("#ffd34e")+"</g>"+sparkle(48,42,4,"#fff0a6")+sparkle(124,94,3,"#fff0a6");
+  if(key==="cosmic") return '<g opacity=".3" style="mix-blend-mode:color">'+coat("#563b91")+"</g>"+sparkle(45,48,3,"#fff4d6")+sparkle(117,40,2.5,"#fff4d6")+sparkle(143,125,3,"#fff4d6")+sparkle(70,151,2.5,"#fff4d6");
+  if(key==="aurora") return '<g opacity=".34" style="mix-blend-mode:screen">'+coat("#54d6b1")+"</g>"+path("M34 70Q81 23 130 72T160 120","none","#a7ffe3",7);
+  if(key==="frost") return '<g opacity=".36" style="mix-blend-mode:screen">'+coat("#9cecff")+"</g>"+sparkle(48,47,4,"white")+sparkle(125,68,3,"white")+sparkle(84,150,3,"white");
+  if(key==="sakura") return '<g opacity=".3" style="mix-blend-mode:screen">'+coat("#ff9fca")+"</g>"+[ [42,112],[132,115],[62,45],[116,48],[94,157] ].map(([x,y])=>sparkle(x,y,4,"#ffd1e5")).join("");
+  if(key==="ember") return '<g opacity=".32" style="mix-blend-mode:screen">'+coat("#ff7045")+"</g>"+sparkle(49,151,4,"#ffd17a")+sparkle(135,144,3,"#ffb35b");
+  if(key==="moonlight") return '<g opacity=".34" style="mix-blend-mode:screen">'+coat("#9daeff")+"</g>"+sparkle(46,45,3,"#fff4c9")+sparkle(134,52,2.5,"#fff4c9");
+  if(key==="prism") return '<g opacity=".38" style="mix-blend-mode:color">'+coat("#7bd5ff")+"</g>"+path("M81 22L112 78L81 132L50 78Z","none","#f5a9ff",5)+path("M81 22L81 132M50 78H112","none","#fff1a8",3);
+  if(key==="stardust") return '<g opacity=".22" style="mix-blend-mode:screen">'+coat("#b4a0ff")+"</g>"+[ [45,46],[120,43],[142,94],[53,146],[92,115],[111,160] ].map(([x,y])=>path(`M${x} ${y-5}L${x+1} ${y-1}L${x+5} ${y}L${x+1} ${y+1}L${x} ${y+5}L${x-1} ${y+1}L${x-5} ${y}L${x-1} ${y-1}Z`,"#fff3d4")).join("");
+  return "";
+}
+function cat(id,accessory="",shadow=true,special="") {
   const [color,,patternType,long,white,colorpoint] = parts(id);
   const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
   const point=fur[color%6], coat=colorpoint?pointCoats[color%6]:point, mark=stripes[color%6];
@@ -99,6 +117,7 @@ function cat(id,accessory="",shadow=true) {
     path("M43 82L9 76M43 88L8 91M46 94L16 104M119 82L153 76M119 88L154 91M116 94L146 104","none",ink,2);
   if(accessory==="bow") body+=path("M82 116Q50 91 56 127Q57 139 82 122Q110 140 109 118Q110 96 82 116Z","#ed464d",ink)+oval(82,119,8,8,"#ff7765",'stroke="#36283a" stroke-width="2"');
   if(accessory==="scarf") body+=path("M42 102Q83 122 121 102L115 121L126 149L110 143L87 132Q59 127 42 119Z","#71d8b8",ink);
+  if(special) body+=specialOverlay(special);
   return svg("0 0 194 194",body,"cat");
 }
 
