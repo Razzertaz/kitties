@@ -1555,7 +1555,7 @@ test("Café Care Kit availability matches bulk care across rooms",()=>{
 });
 test("Expanded achievement IDs and progress match the original save format",()=>{
   const s=bigCafe(150);
-  equal(achievements.length,38);
+  equal(achievements.length,45);
   equal(progress(s).length,achievements.length);
   equal(achievements[16][0],"Every Color in the Harbor");
   for(const id of ["27","28","29","30"]) expect(Object.hasOwn(s.awards,id));
@@ -1581,7 +1581,8 @@ test("Saved games backfill new goals once without changing original awards",()=>
   const loaded=loadGame(storage,clock+1000);
   expect(!loaded.damaged && !loaded.blocked);
   for(const [id,at] of Object.entries(original)) equal(loaded.state.awards[id],at);
-  for(const id of ["27","28","29","38"]) equal(loaded.state.awards[id],clock+1000);
+  for(const id of ["27","28","29","37"]) equal(loaded.state.awards[id],clock+1000);
+  expect(!Object.hasOwn(loaded.state.awards,"38"),"Shop cats must not unlock Blue Belle");
   equal(decode(storage.getItem(cafeSaveKey),clock+2000),loaded.state);
   equal(loadGame(storage,clock+2000).state,loaded.state);
   equal(backfillAchievements(loaded.state,clock+3000),[]);
@@ -1623,7 +1624,10 @@ test("The last achievement completes the medal and survives reload",()=>{
   for(let i=0;i<achievements.length-1;i++) s.awards[awardId(i)]=clock;
   equal(awardCount(s),achievements.length-1);
   expect(!allAchievementsEarned(s));
-  const result=action(s,"lockCat",{id:1},clock+1);
+  const dad=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const point=genes("Bb Dd Aa Ll Ss o- Pp cc");
+  const result=finish(s,clock+1,[{cat:{g:point,sex:"male",parents:[{g:dad,sex:"male"},{g:mom,sex:"female"}]}}]);
   equal(result.awards,[achievements.length-1]);
   expect(allAchievementsEarned(s));
   const loaded=decode(JSON.stringify(s),clock+2);
