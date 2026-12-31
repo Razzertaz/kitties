@@ -363,8 +363,8 @@ function decode(raw,now=Date.now()) {
     }
     // Older V5 saves predate breeding-history achievements. Recover only
     // offspring still present in the café; shop cats and album purchases do not count.
-    if(!Array.isArray(data.bred)) data.bred=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>field(c.g,c.sex)):[];
-    if(!Array.isArray(data.bredGoals)) data.bredGoals=[];
+    if(data.bred===undefined) data.bred=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>field(c.g,c.sex)):[];
+    if(data.bredGoals===undefined) data.bredGoals=[];
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
@@ -607,12 +607,13 @@ function finish(s,now,babies=[]) {
     if(c.g[7]==="cc" && parents.every(g=>g[7]==="Cc") && !s.bredGoals.includes("colorpoint-from-carriers")) s.bredGoals.push("colorpoint-from-carriers");
     // Keep the result with each kitten, independent of later goal changes.
     baby.repeatGoalMatch=s.targetSticky && s.target===field(c.g,c.sex);
-    const parents=c.parents.map(p=>p.g);
     if(c.g[3]==="ll" && parents.every(g=>g[3]!=="ll")) values[3]=[1,1];
     if(c.g[1]==="dd" && parents.every(g=>g[1]==="Dd")) values[4]=[1,1];
     if(c.g.every((pair,i)=>pair===variants[i][1])) values[5]=[1,1];
     if(parts(field(c.g,c.sex))[0]===3) values[6]=[1,1];
   }
+  const updated=progress(s);
+  for(let i=17;i<values.length;i++) values[i]=updated[i];
   result.awards=grantAwards(s,now,values);
   if(s.target!==null) {
     if(s.targetSticky) {
