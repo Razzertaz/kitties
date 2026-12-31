@@ -596,14 +596,14 @@ test("A v4 mixed male and his album copy survive migration, adoption and reload"
   const storage=storageFor(null);
   storage.setItem(legacyKeys[0],JSON.stringify(s));
   const result=loadGame(storage,now),m=result.state;
-  expect(!result.damaged && !result.blocked);
+  expect(!result.damaged && !result.blocked,"V4 migration was rejected");
   equal([m.version,m.target,m.cats[4].g[5],m.cats[6].g[5]],[5,null,"O-","O-"]);
-  expect(m.album[oldId] && m.album[redId] && !storage.store.has(legacyKeys[0]));
-  expect(Number.isFinite(guestPay(m.cats[4],0)));
+  expect(m.album[oldId] && m.album[redId] && !storage.store.has(legacyKeys[0]),"V4 migration did not preserve both phenotype photos");
+  expect(Number.isFinite(guestPay(m.cats[4],0)),"Migrated male cannot be rewarded");
   equal(loadGame(storage,now).state,m);
   const next=birthOf(m,5,2,()=>0,1,now,()=>0).babies[0].cat;
   equal(next.g[5],"o-");
-  expect(moveHome(m,5,null,now));
+  expect(moveHome(m,5,null,now),"Migrated male could not be adopted");
   equal(decode(JSON.stringify(m),now),m);
 });
 test("Male and female base photos cost the same and use the same breeding depth",()=>{
