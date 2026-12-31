@@ -580,13 +580,13 @@ test("A hidden P pair resurfaces in tabby offspring",()=>{
   const mix=odds(child,genesForSex(child,"male"));
   equal([1,7,13,19].map(id=>mix[id]/ways),[1/4,6/16,3/16,3/16]);
 });
-test("All five shop lines count regardless of the P pair",()=>{
+test("Shop-line purchases do not count toward the six base colors achievement",()=>{
   for(let seed=0;seed<3;seed++) {
     const s=newGame(clock,seed);
     s.coins=36;
-    equal(progress(s)[2],[2,5]);
+    equal(progress(s)[2][1],6);
     for(const key of ["Truffle","Mist","Saffron"]) expect(purchaseCat(s,key));
-    expect(earnedAward(s,2));
+    expect(!earnedAward(s,2));
     equal(decode(JSON.stringify(s),clock),s);
   }
 });
