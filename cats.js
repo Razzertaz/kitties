@@ -387,7 +387,12 @@ function sleepingCat(id,wear="",special="") {
   const [col,,patternType,long,white,colorpoint]=parts(id);
   const striped=patternType===0,marbled=patternType===1,spotted=patternType===2;
   const point=fur[col%6],coat=colorpoint?pointCoats[col%6]:point,patch=col>=6?fur[col>=8?5:4]:null,mark=stripes[col%6];
-  let body=oval(95,180,90,9,"#35203238")+
+  const sleepingGlow=special?'<g class="sleeping-special-glow" pointer-events="none">'+
+    '<ellipse cx="97" cy="145" rx="96" ry="48" fill="#965bc5" opacity=".10"/>'+
+    '<ellipse cx="97" cy="145" rx="82" ry="38" fill="#b77cde" opacity=".12"/>'+
+    '<ellipse cx="97" cy="145" rx="65" ry="28" fill="#d8b2f0" opacity=".16"/>'+
+    '</g>':"";
+  let body=sleepingGlow+oval(95,180,90,9,"#35203238")+
     path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",coat,ink,3.4);
   if(patch && !colorpoint) body+=path("M75 91Q130 59 150 102Q135 123 119 111Q93 117 75 91Z",patch);
   if(striped && !colorpoint) body+=path("M89 82L100 105M110 80L121 102M135 86L146 115M157 104L170 131","none",mark,6);
