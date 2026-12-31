@@ -495,7 +495,7 @@ function paintScene() {
     const art=[field(c.g),c.wear,c.name,c.special||"",sleep,type==="food",localMeal].join("/");
     if(pet.dataset.art!==art) {
       pet.dataset.art=art;
-      pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear):portrait(c,true)}<span class="prop">${localMeal?svg("0 0 48 48",bowl(true)):""}</span>
+      pet.innerHTML=`<span class="actor">${sleep?sleepingCat(field(c.g),c.wear,c.special||""):portrait(c,true)}<span class="prop">${localMeal?svg("0 0 48 48",bowl(true)):""}</span>
         <span class="reaction">${icon(type==="food"?"mad":"love")}</span></span><span class="nameTag"><span>${label(c)}</span>${c.special?`<strong class="special-name">★ ${escapeText(specialVariants.find(v=>v.id===c.special)?.name||"Special cat")}</strong>`:""}</span>`;
     }
     const watching=run?.spoon && run.id===c.id;
