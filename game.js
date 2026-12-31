@@ -76,7 +76,7 @@ const extraAchievements=[
 const milestones=[12,30,60,90,fields.length];
 const achievements=[
   ["Four Little Paws","Welcome a kitten."],["Gentle Hands","Fill 10 bowls and 10 hearts."],
-  ["The First Five","Collect each base cat or its original coat."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
+  ["The Six Base Colors","Collect Black, Blue, Chocolate, Lilac, Red and Cream coats."],["It Runs in the Family","Breed a long-haired kitten from two short-haired cats."],
   ["Hidden Color","Breed a dd kitten from two Dd parents."],["Eight of a Kind","Breed a Bb Dd Aa Ll Ss Oo Pp Cc kitten."],
   ["Lilac Love","Welcome a Lilac kitten."],["Paw Prints","Find all three types of white markings."],
   ["A Good Home","Fulfill a guest request."],["Greetings from Home","Complete three guest stories."],
@@ -565,7 +565,7 @@ function buy(s,key,now,sex,room) {
 function progress(s) {
   const photos=total(s);
   const firstFiveFields=[...(s.starterFields||baseFields.slice(0,2)),...baseFields.slice(2)];
-  return [[s.born,1],[Math.min(s.food,s.love),10],[firstFiveFields.filter((id,i)=>s.purchases[Object.keys(bases)[i]] || s.album[id]).length,5],
+  return [[s.born,1],[Math.min(s.food,s.love),10],[new Set(Object.keys(s.album).map(id=>parts(Number(id))[0]).filter(color=>color<6)).size,6],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
     ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
