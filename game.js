@@ -542,7 +542,7 @@ function buy(s,key,now,sex,room) {
 }
 function progress(s) {
   const photos=total(s);
-  return [[s.born,1],[Math.min(s.food,s.love),10],[baseCoats.filter((ids,i)=>s.purchases[Object.keys(bases)[i]] || ids.some(id=>s.album[id])).length,5],
+  return [[s.born,1],[Math.min(s.food,s.love),10],[baseCoats.filter((id,i)=>s.purchases[Object.keys(bases)[i]] || s.album[id]).length,5],
     null,null,null,null,[new Set(Object.keys(s.album).map(id=>id%3)).size,3],[s.cards.length,1],[completed(s),3],
     [upgrades.filter(k=>s.owned.includes(k)).length,4],[Number(s.active.length>0 && s.cats.some(c=>c.wear)),1],
     ...milestones.map(n=>[photos,n]),...extraAchievements.map(([, ,measure])=>measure(s))];
