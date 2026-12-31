@@ -1832,6 +1832,9 @@ test("Special coat overlays preserve the original cat face and paws",()=>{
     const sleeping=sleepingCat(0,"",key);
     expect(standing.includes('fill-opacity="1"'));
     expect(sleeping.includes('fill-opacity="1"'));
+    // Opaque special fills must redraw the original dark silhouette strokes.
+    expect(standing.includes('stroke-width="3.4"'));
+    expect(sleeping.includes('stroke-width="3.4"'));
     expect(standing.indexOf("special-ornament-"+key) < standing.indexOf('class="eye"'));
     expect(!standing.includes("mix-blend-mode:color"));
     expect(!sleeping.includes("mix-blend-mode:color"));
