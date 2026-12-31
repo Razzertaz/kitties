@@ -638,7 +638,7 @@ function finish(s,now,babies=[]) {
   if(babies.length===3 && !s.bredGoals.includes("triple-litter")) s.bredGoals.push("triple-litter");
   for(const baby of babies) {
     const c=baby.cat;
-    if(c.special && !s.specialCats[c.special]) s.specialCats[c.special]={name:c.name,g:[...c.g],sex:c.sex,at:now};
+    if(c.special && !s.specialCats[c.special]) s.specialCats[c.special]={name:c.name,g:[...c.g],sex:c.sex,at:now,special:c.special};
     const id=field(c.g,c.sex);
     if(!s.bred.includes(id)) s.bred.push(id);
     const genotype=c.g.join(" ");
@@ -834,7 +834,7 @@ function validGame(s,now=Date.now()) {
     !validList(s.owned,Object.keys(items)) || !validList(s.active,decorations) || !s.active.every(k=>s.owned.includes(k==="blanket"?"cozy":k)) ||
     !s.album || Array.isArray(s.album) || !s.awards || Array.isArray(s.awards) ||
     !s.specialCats || typeof s.specialCats!=="object" || Array.isArray(s.specialCats) ||
-    !Object.entries(s.specialCats).every(([id,c])=>specialVariants.some(v=>v.id===id) && c && validName(c.name) && validGenes(c.g,c.sex) && Object.hasOwn(sexNames,c.sex) && time(c.at)) ||
+    !Object.entries(s.specialCats).every(([id,c])=>specialVariants.some(v=>v.id===id) && c && validName(c.name) && validGenes(c.g,c.sex) && Object.hasOwn(sexNames,c.sex) && time(c.at) && c.special===id) ||
     !Array.isArray(s.bred) || s.bred.length!==new Set(s.bred).size || !s.bred.every(id=>fields.includes(id)) ||
     !Array.isArray(s.bredGenes) || s.bredGenes.length!==new Set(s.bredGenes).size || !s.bredGenes.every(value=>typeof value==="string" && (validGenes(value.split(" "),"female") || validGenes(value.split(" "),"male"))) ||
     !validList(s.bredGoals,["spotted-from-striped","marbled-from-striped","colorpoint-from-carriers","triple-litter"]) ||
