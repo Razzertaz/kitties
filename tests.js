@@ -1589,6 +1589,24 @@ test("Café Care Kit availability matches bulk care across rooms",()=>{
   expect(!room.kitReady(s,clock+pettingMs));
   unchanged(s,()=>room.perform(s,{type:"kit"},clock+pettingMs));
 });
+test("All-lowercase and all-uppercase breeding achievements require every locus",()=>{
+  const s=fresh();
+  const kitten=(genotype)=>({cat:{g:genes(genotype),sex:"female",parents:[]}});
+  finish(s,clock,[kitten("bb dd aa ll ss oo pp cc")]);
+  expect(earnedAward(s,47) && !earnedAward(s,48));
+  finish(s,clock+1,[kitten("BB DD AA LL SS OO PP CC")]);
+  expect(earnedAward(s,47) && earnedAward(s,48));
+  expect(s.bredGenes.includes("bb dd aa ll ss oo pp cc"));
+  expect(s.bredGenes.includes("BB DD AA LL SS OO PP CC"));
+});
+test("A Full House requires a litter of exactly three kittens",()=>{
+  const s=fresh();
+  const kitten={cat:{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female",parents:[]}};
+  finish(s,clock,[kitten,kitten]);
+  expect(!earnedAward(s,49) && !s.bredGoals.includes("triple-litter"));
+  finish(s,clock+1,[kitten,kitten,kitten]);
+  expect(earnedAward(s,49) && s.bredGoals.includes("triple-litter"));
+});
 test("Expanded achievement IDs and progress match the original save format",()=>{
   const s=bigCafe(150);
   equal(achievements.length,50);
