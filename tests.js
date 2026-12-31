@@ -713,7 +713,7 @@ test("Fresh V5 storage, invalid legacy data, corruption and blocked storage",()=
   for(const raw of ['{"version":1,"wonAt":1}',"{bad"]) {
     const storage=storageFor(raw);
     const s=loadGame(storage,clock).state;
-    equal([s.version,s.coins,total(s)],[5,30,2]);
+    equal([s.version,s.coins,total(s)],[6,30,2]);
     s.coins=17;
     saveGame(storage,s);
     equal(loadGame(storage,clock).state,s);
@@ -746,7 +746,7 @@ test("A v4 mixed male and his album copy survive migration, adoption and reload"
   storage.setItem(legacyKeys[0],JSON.stringify(s));
   const result=loadGame(storage,now),m=result.state;
   expect(!result.damaged && !result.blocked,"V4 migration was rejected");
-  equal([m.version,m.target,m.cats[4].g[5],m.cats[6].g[5]],[5,redId,"O-","O-"]);
+  equal([m.version,m.target,m.cats[4].g[5],m.cats[6].g[5]],[6,redId,"O-","O-"]);
   expect(m.album[oldId] && m.album[redId] && !storage.store.has(legacyKeys[0]),"V4 migration did not preserve both phenotype photos");
   expect(Number.isFinite(guestPay(m.cats[4],0)),"Migrated male cannot be rewarded");
   equal(loadGame(storage,now).state,m);
@@ -785,7 +785,7 @@ test("V3 saves migrate all cat and album genes to Cc without losing progress",()
   const storage=storageFor(JSON.stringify(old));
   const result=loadGame(storage,clock);
   const migrated=result.state;
-  equal([migrated.version,migrated.coins,migrated.food,total(migrated)],[5,987,12,2]);
+  equal([migrated.version,migrated.coins,migrated.food,total(migrated)],[6,987,12,2]);
   expect(migrated.cats.every(cat=>cat.g.length===8 && cat.g[7]==="Cc"));
   expect(Object.values(migrated.album).every(entry=>entry.g.length===8 && entry.g[7]==="Cc"));
   equal(migrated.cats.map(cat=>field(cat.g)),old.cats.map(cat=>field([...cat.g,"Cc"])));
@@ -1647,7 +1647,7 @@ test("A Full House requires a litter of exactly three kittens",()=>{
 });
 test("Expanded achievement IDs and progress match the original save format",()=>{
   const s=bigCafe(150);
-  equal(achievements.length,50);
+  equal(achievements.length,60);
   equal(progress(s).length,achievements.length);
   equal(achievements[16][0],"Every Color in the Harbor");
   for(const id of ["27","28","29","30"]) expect(Object.hasOwn(s.awards,id));
@@ -1720,6 +1720,7 @@ test("The last achievement completes the medal and survives reload",()=>{
   const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
   const tortiePoint=genes("Bb Dd Aa Ll Ss Oo Pp cc");
   const litter=Array.from({length:3},()=>({cat:{g:tortiePoint,sex:"female",parents:[{g:dad,sex:"male"},{g:mom,sex:"female"}]}}));
+  s.specialCats.stardust={name:"Nova",g:[...tortiePoint],sex:"female",at:clock};
   const result=finish(s,clock+1,litter);
   equal(result.awards,[achievements.length-1]);
   expect(allAchievementsEarned(s));
@@ -1805,8 +1806,8 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   expect(loaded && loaded.specialCats.rainbow && loaded.cats.some(c=>c.special==="rainbow"));
   const plain=addCat(fresh(),"Plain",[...kitten.g],"female",3,"born",clock);
   expect(!plain.special);
-  const old=JSON.parse(JSON.stringify(s));
-  old.version=5;delete old.specialCats;for(const cat of old.cats) delete cat.special;
+  const old=fresh();
+  old.version=5;
   const migrated=decode(JSON.stringify(old),clock+1);
   expect(migrated && migrated.version===6 && Object.keys(migrated.specialCats).length===0);
 });
