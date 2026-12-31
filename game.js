@@ -71,7 +71,14 @@ const extraAchievements=[
   ["Memories on the Wall","Display three postcards on the rail.",s=>[s.rail.length,3]],
   ["A Familiar Face","Adopt a cat from your album.",s=>[s.albumPurchases||0,1]],
   ["A Little Extra Care","Hand-feed a kitten to help it grow faster.",s=>[Number(s.cats.some(c=>c.handFed)),1]],
-  ["Forever Home","Protect a cat from adoption.",s=>[Number(s.cats.some(c=>c.locked)),1]]
+  ["Forever Home","Protect a cat from adoption.",s=>[Number(s.cats.some(c=>c.locked)),1]],
+  ["Blue Belle","Breed a Blue kitten.",s=>[Number(s.bred.some(id=>parts(id)[0]===1)),1]],
+  ["Cream Dream","Breed a Cream kitten.",s=>[Number(s.bred.some(id=>parts(id)[0]===5)),1]],
+  ["Pattern Collector","Breed all three tabby patterns: Marbled, Striped and Spotted.",s=>[new Set(s.bred.filter(id=>parts(id)[1]===1).map(id=>parts(id)[2])).size,3]],
+  ["Point Taken","Breed a Colorpoint kitten.",s=>[Number(s.bred.some(id=>parts(id)[5]===1)),1]],
+  ["Spotted Surprise","Breed a Spotted kitten from two Striped parents.",s=>[Number(s.bredGoals.includes("spotted-from-striped")),1]],
+  ["Marbled Miracle","Breed a Marbled kitten from two Striped parents.",s=>[Number(s.bredGoals.includes("marbled-from-striped")),1]],
+  ["Point of Inheritance","Breed a Colorpoint kitten from two Cc parents.",s=>[Number(s.bredGoals.includes("colorpoint-from-carriers")),1]]
 ];
 const milestones=[12,30,60,90,fields.length];
 const achievements=[
@@ -175,7 +182,7 @@ function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
   const s={version:5,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],usedNames:[],nameIndex:0,
-    purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0]))};
+    purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0])),bred:[],bredGoals:[]};
   let firstIndex=(seed+57)%shopLines.Miso.length;
   let first=shopLines.Miso[firstIndex];
   while(baseFields.slice(2).includes(field(first,"male"))) {
@@ -354,6 +361,10 @@ function decode(raw,now=Date.now()) {
       if(total(data)===fields.length && data.wonAt===null) finish(data,now);
       data.version=5;
     }
+    // Older V5 saves predate breeding-history achievements. Recover only
+    // offspring still present in the café; shop cats and album purchases do not count.
+    if(!Array.isArray(data.bred)) data.bred=Array.isArray(data.cats)?data.cats.filter(c=>c.origin==="born").map(c=>field(c.g,c.sex)):[];
+    if(!Array.isArray(data.bredGoals)) data.bredGoals=[];
     return validGame(data,now)?data:null;
   } catch { return null; }
 }
@@ -588,6 +599,12 @@ function finish(s,now,babies=[]) {
   const values=progress(s);
   for(const baby of babies) {
     const c=baby.cat;
+    const id=field(c.g,c.sex);
+    if(!s.bred.includes(id)) s.bred.push(id);
+    const parents=c.parents.map(p=>p.g);
+    if(c.g[2]!=="aa" && c.g[6]==="pp" && parents.every(g=>g[6]==="Pp") && !s.bredGoals.includes("spotted-from-striped")) s.bredGoals.push("spotted-from-striped");
+    if(c.g[2]!=="aa" && c.g[6]==="PP" && parents.every(g=>g[6]==="Pp") && !s.bredGoals.includes("marbled-from-striped")) s.bredGoals.push("marbled-from-striped");
+    if(c.g[7]==="cc" && parents.every(g=>g[7]==="Cc") && !s.bredGoals.includes("colorpoint-from-carriers")) s.bredGoals.push("colorpoint-from-carriers");
     // Keep the result with each kitten, independent of later goal changes.
     baby.repeatGoalMatch=s.targetSticky && s.target===field(c.g,c.sex);
     const parents=c.parents.map(p=>p.g);
@@ -773,6 +790,8 @@ function validGame(s,now=Date.now()) {
     !s.currentRoom || s.currentRoom>s.roomCount || !s.purchases || !Object.keys(bases).every(k=>natural(s.purchases[k])) ||
     !validList(s.owned,Object.keys(items)) || !validList(s.active,decorations) || !s.active.every(k=>s.owned.includes(k==="blanket"?"cozy":k)) ||
     !s.album || Array.isArray(s.album) || !s.awards || Array.isArray(s.awards) ||
+    !Array.isArray(s.bred) || s.bred.length!==new Set(s.bred).size || !s.bred.every(id=>fields.includes(id)) ||
+    !validList(s.bredGoals,["spotted-from-striped","marbled-from-striped","colorpoint-from-carriers"]) ||
     typeof s.album!=="object" || typeof s.awards!=="object" ||
     !Array.isArray(s.cats) || s.cats.length>capacity(s) || !Array.isArray(s.cards) ||
     !s.guests || typeof s.guests!=="object" || Array.isArray(s.guests)) return false;
