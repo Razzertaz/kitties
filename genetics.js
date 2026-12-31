@@ -82,23 +82,21 @@ const baseFields = Object.values(bases).map(field);
 const shopPairs=[["DD","PP"],["Dd","PP"],["Dd","Pp"],["DD","Pp"]];
 const shopOffsets={Miso:0,Cinnamon:1,Truffle:4,Mist:1,Saffron:2};
 const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>{
-  const line=Array.from({length:288},(_,i)=>{
+  const line=Array.from({length:72},(_,i)=>{
     const phase=i+shopOffsets[name];
-    // Mist complements the preceding Saffron, keeping every coat reachable.
+    // Shop cats always carry the common heterozygous S and P pairs.
+    // Mist complements Saffron while covering the same 72 B/D/A/L/C combinations.
     const mist=name==="Mist";
-    const [d,p]=shopPairs[(phase+(mist?2:0))%4];
-    const c=(phase+(mist?4:0))%8<4?"CC":"Cc";
-    const b=(phase+2)%3, a=(b+Math.floor(phase/3))%3;
-    const white=(phase+Math.floor(phase/8))%2;
-    const hair=(phase+Math.floor(phase/16))%2;
-    return [variants[0][mist?2-b:b],d,variants[2][mist?2-a:a],variants[3][mist?1-hair:hair],
-      variants[4][mist?2-white:1+white],g[5],p,c];
+    const b=phase%3, d=Math.floor(phase/3)%2, a=Math.floor(phase/6)%3;
+    const hair=Math.floor(phase/18)%2, c=Math.floor(phase/36)%2;
+    return [variants[0][mist?2-b:b],d?"Dd":"DD",variants[2][mist?2-a:a],
+      variants[3][mist?1-hair:hair],"Ss",g[5],"Pp",c?"Cc":"CC"];
   });
   return [name,line];
 }));
 // All non-orange lines cover the same set of genotypes.
 const shopGenotypes=[...shopLines.Miso,...shopLines.Saffron];
-const baseCoats=Object.values(bases).map(g=>["PP","Pp"].map(p=>field([...g.slice(0,6),p,g[7]])));
+const baseCoats=Object.values(bases).map(field);
 const combine = (a,b)=>a<=b?a+b:b+a;
 // A father's two possibilities are his X (daughter) and Y (son).
 // Keep the two maternal copies separate even when their alleles match.
