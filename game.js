@@ -2,7 +2,7 @@
 
 const previewPath=typeof location!=="undefined" && location.pathname.match(/\/previews\/(pr-\d+)(?:\/|$)/);
 const saveSuffix=previewPath?":"+previewPath[1]:"";
-// Keep the schema version isolated in previews; V3 and V4 saves migrate to V5.
+// Keep the schema version isolated in previews; V3–V5 saves migrate to V6.
 const cafeSaveKey="kitties.v6"+saveSuffix;
 const legacyKey="kitties.v3"+saveSuffix;
 const legacyKeys=["kitties.v5"+saveSuffix,"kitties.v4"+saveSuffix,legacyKey];
@@ -199,7 +199,7 @@ function starterGenotype(seed,offset) {
   return shopLines.Miso[((seed+offset)>>>0)%shopLines.Miso.length];
 }
 function newGame(now=Date.now(),seed=Math.floor(Math.random()*4294967296)) {
-  const s={version:5,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
+  const s={version:6,roomSize,seed,start:now,nextId:1,coins:30,target:null,targetSticky:false,wonAt:null,cats:[],album:{},
     roomCount:1,currentRoom:1,owned:[],active:[],cards:[],guests:{},awards:{},food:0,love:0,born:0,adopted:0,
     reduced:false,hints:true,ballOut:false,ballColor:0,sky:"day",rail:[],journal:[],specialCats:{},usedNames:[],nameIndex:0,
     purchases:Object.fromEntries(Object.keys(bases).map(k=>[k,0])),bred:[],bredGenes:[],bredGoals:[]};
