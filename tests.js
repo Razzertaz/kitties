@@ -90,6 +90,43 @@ function storageFor(raw) {
   const store=new Map([[legacyKey,raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
+test("Breeding coat achievements track offspring rather than shop or album cats",()=>{
+  const s=fresh();
+  purchaseCat(s,"Truffle");
+  finish(s,clock);
+  for(const id of [38,39,40,41]) expect(!earnedAward(s,id));
+  const blue=fields.find(id=>parts(id)[0]===1);
+  const cream=fields.find(id=>parts(id)[0]===5);
+  const patterns=[0,1,2].map(pattern=>fields.find(id=>parts(id)[1]===1 && parts(id)[2]===pattern));
+  const point=fields.find(id=>parts(id)[5]===1);
+  s.bred=[blue,cream,...patterns,point];
+  finish(s,clock+1);
+  for(const id of [38,39,40,41]) expect(earnedAward(s,id));
+});
+test("Recessive pattern and colorpoint achievements require the specified parents",()=>{
+  const s=fresh();
+  const striped=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  const stripedMom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const spotted=genes("Bb Dd Aa Ll Ss o- pp Cc");
+  const marbled=genes("Bb Dd Aa Ll Ss o- PP Cc");
+  const pointCarrier=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  const pointCarrierMom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
+  const point=genes("Bb Dd Aa Ll Ss o- Pp cc");
+  const baby=(g,parents)=>({cat:{g,sex:"male",parents:[{g:parents[0],sex:"male"},{g:parents[1],sex:"female"}]}});
+  finish(s,clock,[
+    baby(spotted,[striped,stripedMom]),
+    baby(marbled,[striped,stripedMom]),
+    baby(point,[pointCarrier,pointCarrierMom])
+  ]);
+  expect(earnedAward(s,42) && earnedAward(s,43) && earnedAward(s,44));
+});
+test("Older V5 saves gain empty breeding history without invalidating the save",()=>{
+  const s=fresh();
+  delete s.bred;
+  delete s.bredGoals;
+  const loaded=decode(JSON.stringify(s),clock);
+  expect(loaded && Array.isArray(loaded.bred) && loaded.bred.length===0 && Array.isArray(loaded.bredGoals));
+});
 test("The Six Base Colors achievement requires all six base coat colors",()=>{
   const s=fresh();
   s.album={};
