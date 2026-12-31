@@ -7,7 +7,9 @@ const btn=(action,body,cls="",disabled=false,extra="")=>
   `<button type="button" class="${cls}" data-action="${action}" ${disabled?"disabled":""} ${extra}>${body}</button>`;
 const price=n=>`<span class="price">${icon("coin")}${number(n)}</span>`;
 const portrait=(c,wear=false)=>cat(field(c.g,c.sex),wear?c.wear:"",true,c.special||"");
-const specialName=c=>c.special?specialVariants.find(v=>v.id===c.special)?.name||"":"";
+const specialName=c=>c?.special?specialVariants.find(v=>v.id===c.special)?.name||"Special cat":"";
+const specialTag=c=>c?.special?'<span class="special-name">★ Special · '+escapeText(specialName(c))+'</span>':"";
+const catLabel=c=>label(c)+(c?.special?" ★ "+specialName(c):"");
 const sex=c=>c.sex==="male"?"♂ Male":"♀ Female";
 const roomName=r=>r+" · "+rooms[r-1].name;
 const age=c=>adult(c,Date.now())?"Adult":"Kitten · "+Math.ceil((c.adultAt-Date.now())/1000)+"s";
@@ -129,7 +131,7 @@ function geneRow(c,highlight=false) {
 function showGenes(key) {
   const c=key?{name:key,g:shopGenes(s,key),sex:selectedSex[key]||suggestedSex(s)}:byId(s,selected);
   const g=genesForSex(c.g,c.sex);
-  showDialog(detail,heading(label(c)+" · "+sex(c),`<p>${coatDescription(field(g),true)}</p>
+  showDialog(detail,heading(catLabel(c)+" · "+sex(c),`<p>${coatDescription(field(g),true)}</p>
     <table class="geneDetails"><thead><tr><th>Gene</th><th>Pair</th><th>What it means</th></tr></thead>
     <tbody>${geneDetails(g).map((text,i)=>`<tr><th scope="row">${geneNames[i]}</th><td><code>${g[i]}</code></td><td>${text}</td></tr>`).join("")}</tbody></table>`,"detailTitle"));
 }
@@ -154,7 +156,7 @@ function profile() {
   const boost=canBoost(c,Date.now());
   const busy=activity.busy(c.id,Date.now());
   const feedLabel=boost?(c.food?"Snack":"Feed")+" · −30s":c.food?"Fed ✓":"Feed";
-  $("profile").innerHTML=`<div class="profileTop"><h2 title="${label(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2><span class="age">${sex(c)} · ${ageTag(c)}</span></div>
+  $("profile").innerHTML=`<div class="profileTop"><h2 title="${catLabel(c)}" style="--chars:${Math.max(1,c.name.length)}">${label(c)}</h2>${specialTag(c)}<span class="age">${sex(c)} · ${ageTag(c)}</span></div>
     ${btn("renameCat "+c.id,"Rename","")}
     <div class="portrait">${portrait(c,true)}</div>
     <div class="traits">${description(field(c.g,c.sex))}${parts(field(c.g,c.sex))[5]?"":" · No colorpoint"}</div>
@@ -302,7 +304,7 @@ function catList() {
     <div class="grid cats">${list.slice(catPage*12,catPage*12+12).map(c=>{
       const checked=moveSelection.has(c.id);
       return btn((movingCats?"selectMove ":"cat ")+c.id,
-        (movingCats?`<span class="move-check" aria-hidden="true">${checked?"✓":" "}</span>`:"")+portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong><span>${sex(c)} · ${ageTag(c)}</span><span>${description(field(c.g,c.sex))}${parts(field(c.g,c.sex))[5]?"":" · No colorpoint"}</span>`+geneRow(c,true)+status(c),
+        (movingCats?`<span class="move-check" aria-hidden="true">${checked?"✓":" "}</span>`:"")+portrait(c,true)+`<strong>${c.locked?"🔒 ":""}${label(c)} · ${roomName(roomOf(c))}</strong>${specialTag(c)}<span>${sex(c)} · ${ageTag(c)}</span><span>${description(field(c.g,c.sex))}${parts(field(c.g,c.sex))[5]?"":" · No colorpoint"}</span>`+geneRow(c,true)+status(c),
         "tile"+(movingCats?" move-tile"+(checked?" marked":""):""),false,movingCats?'aria-pressed="'+checked+'"':"");
     }).join("")}</div>
     ${list.length?"":"No cats match these filters."}`);
@@ -388,12 +390,12 @@ function guide() {
       hint=`<p>First barrier · ${geneNames[i]}. Look for ${alleles}. The kitten needs ${allowed.join(" or ")}.
         ${sources.length?"Try "+sources.join(" or ")+".":""}</p>
         ${btn("carriers",showCarriers?"Hide Carriers":"Show Carriers")}
-        ${showCarriers?`<p>${carriers.map(c=>label(c)+" · "+c.g[i]).join(" / ")||"No carriers in the café."}</p>
+        ${showCarriers?`<p>${carriers.map(c=>catLabel(c)+" · "+c.g[i]).join(" / ")||"No carriers in the café."}</p>
         ${Object.keys(bases).map(name=>`<p>${name} · ${shopGenes(s,name).join(" ")}</p>`).join("")}`:""}`;
     }
   }
   return `<section class="guide"><strong>${count?"Best pair":"Most requirements met ("+score+"/"+checks.filter(v=>v!==null).length+")"}</strong>
-    <p>${label(a)} & ${label(b)} · ${percent(count)} per kitten <span data-rest="${mother(a,b).id}">${rest(mother(a,b))}</span></p>
+    <p>${catLabel(a)} & ${catLabel(b)} · ${percent(count)} per kitten <span data-rest="${mother(a,b).id}">${rest(mother(a,b))}</span></p>
     ${btn("best","Choose Pair","primary")}${hint}</section>`;
 }
 function journal() {
@@ -402,7 +404,7 @@ function journal() {
     ${s.journal.map(([a,b],i)=>{
       const cats=[byId(s,a),byId(s,b)];
       const unavailable=!!pairError(s,...cats,Date.now(),false);
-      return `<div class="product">${btn("recall "+i,cats.map(c=>c?label(c):"Moved out").join(" & ")+(unavailable?" · Unavailable":""),"",unavailable)}
+      return `<div class="product">${btn("recall "+i,cats.map(c=>c?catLabel(c):"Moved out").join(" & ")+(unavailable?" · Unavailable":""),"",unavailable)}
         ${btn("forget "+i,"Remove")}</div>`;
     }).join("")}`;
 }
@@ -429,8 +431,8 @@ function breeding() {
   const parents=pair.map((id,i)=>{
     const c=byId(s,id);
     return `<div class="parent"><select data-parent="${i}" aria-label="${i===0?"Male parent":"Female parent"}"><option value="">Choose a ${i===0?"male":"female"} cat</option>
-      ${grown.filter(p=>p.sex===(i===0?"male":"female")).map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${label(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
-      ${c?portrait(c,true)+sex(c)+(c.special?`<span class="special-name">★ Special · ${escapeText(specialName(c))}</span>`:"")+" · "+ageTag(c)+" · "+description(field(c.g,c.sex))+(parts(field(c.g,c.sex))[5]?"":" · No colorpoint")+geneRow(c)+status(c):""}</div>`;
+      ${grown.filter(p=>p.sex===(i===0?"male":"female")).map(p=>`<option value="${p.id}" ${p.id===id?"selected":""}>${catLabel(p)} · ${sex(p)} · Room ${roomOf(p)}</option>`).join("")}</select>
+      ${c?portrait(c,true)+sex(c)+specialTag(c)+" · "+ageTag(c)+" · "+description(field(c.g,c.sex))+(parts(field(c.g,c.sex))[5]?"":" · No colorpoint")+geneRow(c)+status(c):""}</div>`;
   }).join("");
   let forecast="";
   if(s.hints && valid) {
@@ -601,7 +603,7 @@ function guestPage() {
     ${pages("guestPage",guestPageIndex,cats.length)}
     <div class="matches">${cats.slice(guestPageIndex*12,guestPageIndex*12+12).map(c=>{
       const error=adoptionError(s,c,Date.now());
-      return `<div class="product">${portrait(c,true)}<strong>${label(c)} · Room ${roomOf(c)}</strong>
+      return `<div class="product">${portrait(c,true)}<strong>${label(c)} · Room ${roomOf(c)}</strong>${specialTag(c)}
         ${!matches(c,wish)?c.origin!=="born"?"Must be born in the café":"Needs "+wish:error||btn("adopt "+c.id+" "+guest,"Adopt "+price(values.get(c.id)),"primary")}</div>`;
     }).join("")}</div>
     ${s.cards.filter(c=>c.guest===guest).map(postcard).join("")}`);
@@ -645,7 +647,7 @@ function settings() {
 function showBirth() {
   const {cat:c,fresh,tip,repeatGoalMatch}=birth[birthIndex];
   const options=offers(s,c);
-  showDialog(detail,heading(label(c)+(c.special?" · "+specialName(c):""),`<div class="center">${c.special?`<div class="special-discovery" role="status"><strong>Special cat found!</strong><span>${escapeText(specialName(c))}</span></div>`:""}<div class="snapshot">${portrait(c)}
+  showDialog(detail,heading(catLabel(c),`<div class="center">${c.special?`<div class="special-discovery" role="status"><strong>Special cat found!</strong><span>${escapeText(specialName(c))}</span></div>`:""}<div class="snapshot">${portrait(c)}
     ${fresh||repeatGoalMatch?`<div class="stamp">${paw("#20695d")}${fresh?"New in Album":"Breeding Goal Met"}</div>`:""}</div>
     <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g,c.sex))}</p>${geneRow(c)}
     ${s.hints && tip?`<p class="guide">Once ${label(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
@@ -676,7 +678,7 @@ function confirmMove(c,guest) {
   const pay=guest===null?standardPay:guestPay(c,step);
   const unique=s.cats.filter(p=>sameGenes(p.g,c.g)).length===1;
   confirmAction=()=>dispatch({type:"adopt",id:c.id,guest,step});
-  showDialog(confirmBox,heading("Find a Home",`<p>Move ${label(c)}${guest===null?"":" to "+label(s.guests[guest])} for ${pay} coins?</p>
+  showDialog(confirmBox,heading("Find a Home",`<p>Move ${catLabel(c)}${guest===null?"":" to "+label(s.guests[guest])} for ${pay} coins?</p>
     ${guest===null?offers(s,c).map(o=>btn("offer "+c.id+" "+o.guest,label(s.guests[o.guest])+" offers "+guestPay(c,o.step)+" coins")).join(""):
       `<p>${rewards[step]} coins + ${rarityBonus(c)} rarity bonus</p>`}
     ${unique?"<p>This is the only cat with these genes in your café.</p>":""}
@@ -701,7 +703,7 @@ function showVisits(visits) {
     if(panel.open) notify(visitor.name+" "+verb+" "+cat.name);
     else {
       const name=visits.length===1?`<strong>${label(visitor)}</strong> ${verb} `:"";
-      box.insertAdjacentHTML("beforeend",`<div aria-label="${label(visitor)} ${verb} ${label(cat)}">${visitorPortrait(guest)}<span>${name}${label(cat)}${here?"":" · Room "+roomOf(cat)}</span></div>`);
+      box.insertAdjacentHTML("beforeend",`<div aria-label="${label(visitor)} ${verb} ${label(cat)}">${visitorPortrait(guest)}<span>${name}${catLabel(cat)}${here?"":" · Room "+roomOf(cat)}</span></div>`);
       if(here && cat.id===selected) careFeedback(petted?"love":"food",petted?"Purr…":"Yum!");
     }
   }
