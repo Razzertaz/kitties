@@ -128,7 +128,8 @@ function seatsFor(s,n) {
 const legacyShopLines=Object.fromEntries(Object.entries(shopLines).map(([name,line])=>[
   name,line.flatMap(g=>["Ss","ss"].flatMap(s=>["PP","Pp"].map(p=>[...g.slice(0,4),s,g[5],p,g[7]])))
 ]));
-const shopGeneKeys=new Set([...shopGenotypes,...Object.values(legacyShopLines).flat(),...Object.values(bases)].map(g=>g.join(" ")));
+const shopReferenceGenotypes=[...shopGenotypes,...Object.values(legacyShopLines).flat()];
+const shopGeneKeys=new Set([...shopReferenceGenotypes,...Object.values(bases)].map(g=>g.join(" ")));
 function breedingDepth(c) {
   return c.depth ?? (shopGeneKeys.has(genesForSex(c.g,"female").join(" "))?0:1);
 }
@@ -137,7 +138,7 @@ function albumOffer(s,id) {
   if(!photo) return {reason:"Photo not collected"};
   const depth=breedingDepth(photo);
   const comparable=genesForSex(photo.g,"female");
-  const distance=Math.min(...shopGenotypes.map(g=>g.filter((pair,i)=>pair!==comparable[i]).length));
+  const distance=Math.min(...shopReferenceGenotypes.map(g=>g.filter((pair,i)=>pair!==comparable[i]).length));
   const cost=80+60*Math.min(depth,16)+25*distance;
   return {cost,depth,reason:!free(s)?fullMessage:s.coins<cost?"Not enough coins":""};
 }
