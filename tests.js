@@ -1796,7 +1796,15 @@ test("Special coat rolls are weighted, cosmetic and never inherited",()=>{
   expect(cat(0,"",true,"rainbow").includes("specialRainbow"));
   expect(sleepingCat(0,"","rainbow").includes("specialRainbow"));
   expect(sleepingCat(0,"","rainbow").includes("special-cat-art"));
-  expect(sleepingCat(0,"","rainbow").includes("sleeping-special-glow"));
+  expect(!sleepingCat(0,"","rainbow").includes("sleeping-special-glow"));
+  expect(!sleepingCat(0,"","rainbow").includes("M31 53Q23 19"));
+  expect(cat(0,"",true,"rainbow").includes("special-cat-art"));
+  expect(!cat(0).includes("special-cat-art"));
+  expect(!sleepingCat(0).includes("special-cat-art"));
+  for(const variant of specialVariants) {
+    expect(specialOverlay(variant.id,true)!==specialOverlay(variant.id,false));
+    expect(sleepingCat(0,"",variant.id).includes("special-cat-art"));
+  }
   const s=fresh();
   feedPair(s);
   const dad=[...s.cats[0].g],mom=[...s.cats[1].g];
