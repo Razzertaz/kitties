@@ -1581,8 +1581,8 @@ test("Saved games backfill new goals once without changing original awards",()=>
   const loaded=loadGame(storage,clock+1000);
   expect(!loaded.damaged && !loaded.blocked);
   for(const [id,at] of Object.entries(original)) equal(loaded.state.awards[id],at);
-  for(const id of ["27","28","29","37"]) equal(loaded.state.awards[id],clock+1000);
-  expect(!Object.hasOwn(loaded.state.awards,"38"),"Shop cats must not unlock Blue Belle");
+  for(const id of ["27","28","29","38"]) equal(loaded.state.awards[id],clock+1000);
+  expect(!Object.hasOwn(loaded.state.awards,"39"),"Shop cats must not unlock Blue Belle");
   equal(decode(storage.getItem(cafeSaveKey),clock+2000),loaded.state);
   equal(loadGame(storage,clock+2000).state,loaded.state);
   equal(backfillAchievements(loaded.state,clock+3000),[]);
