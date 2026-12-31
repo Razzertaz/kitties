@@ -77,8 +77,8 @@ function geneDetails(g) {
   ];
 }
 const baseFields = Object.values(bases).map(field);
-// Rotate independently through 3 B × 3 A × 2 S × 2 D × 2 P × 2 C × 2 L.
-// Offset the five offers so all four D/P pairs and both C and L states are on display.
+// Rotate through 3 B × 3 A × 2 D × 2 C × 2 L combinations; S and P are fixed at Ss and Pp.
+// The five offers use offsets, while Saffron and Mist remain complementary for breeding.
 const shopOffsets={Miso:0,Cinnamon:1,Truffle:4,Mist:2,Saffron:2};
 const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>{
   const line=Array.from({length:72},(_,i)=>{
