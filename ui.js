@@ -650,7 +650,7 @@ function showBirth() {
   showDialog(detail,heading(catLabel(c),`<div class="center">${c.special?`<div class="special-discovery" role="status"><strong>Special cat found!</strong><span>${escapeText(specialName(c))}</span></div>`:""}<div class="snapshot">${portrait(c)}
     ${fresh||repeatGoalMatch?`<div class="stamp">${paw("#20695d")}${fresh?"New in Album":"Breeding Goal Met"}</div>`:""}</div>
     <p>${sex(c)} · ${roomName(roomOf(c))}</p><p>${description(field(c.g,c.sex))}</p>${geneRow(c)}
-    ${s.hints && tip?`<p class="guide">Once ${label(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
+    ${s.hints && tip?`<p class="guide">Once ${catLabel(c)} grows up, pairing with ${escapeText(tip.partner)} improves your best chance from ${percent(tip.from)} to ${percent(tip.to)} per kitten.</p>`:""}
     <div class="actions">${btn("keep","Keep Kitten","primary")}
     ${options.map(({guest,step})=>btn("adopt "+c.id+" "+guest,"Adopt · "+label(s.guests[guest])+" · "+guestPay(c,step)+" coins")).join("")}
     ${btn("adopt "+c.id,"Find a Home · "+standardPay+" coins")}</div>
@@ -703,7 +703,7 @@ function showVisits(visits) {
     if(panel.open) notify(visitor.name+" "+verb+" "+cat.name);
     else {
       const name=visits.length===1?`<strong>${label(visitor)}</strong> ${verb} `:"";
-      box.insertAdjacentHTML("beforeend",`<div aria-label="${label(visitor)} ${verb} ${label(cat)}">${visitorPortrait(guest)}<span>${name}${catLabel(cat)}${here?"":" · Room "+roomOf(cat)}</span></div>`);
+      box.insertAdjacentHTML("beforeend",`<div aria-label="${label(visitor)} ${verb} ${catLabel(cat)}">${visitorPortrait(guest)}<span>${name}${catLabel(cat)}${here?"":" · Room "+roomOf(cat)}</span></div>`);
       if(here && cat.id===selected) careFeedback(petted?"love":"food",petted?"Purr…":"Yum!");
     }
   }
