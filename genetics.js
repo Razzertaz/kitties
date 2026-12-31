@@ -79,7 +79,7 @@ function geneDetails(g) {
 const baseFields = Object.values(bases).map(field);
 // Rotate independently through 3 B × 3 A × 2 S × 2 D × 2 P × 2 C × 2 L.
 // Offset the five offers so all four D/P pairs and both C and L states are on display.
-const shopOffsets={Miso:0,Cinnamon:1,Truffle:4,Mist:1,Saffron:2};
+const shopOffsets={Miso:0,Cinnamon:1,Truffle:4,Mist:2,Saffron:2};
 const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>{
   const line=Array.from({length:72},(_,i)=>{
     const phase=i+shopOffsets[name];
@@ -88,8 +88,8 @@ const shopLines=Object.fromEntries(Object.entries(bases).map(([name,g])=>{
     const mist=name==="Mist";
     const b=phase%3, d=Math.floor(phase/3)%2, a=Math.floor(phase/6)%3;
     const hair=Math.floor(phase/18)%2, c=Math.floor(phase/36)%2;
-    return [variants[0][mist?2-b:b],d?"Dd":"DD",variants[2][mist?2-a:a],
-      variants[3][mist?1-hair:hair],"Ss",g[5],"Pp",c?"Cc":"CC"];
+    return [variants[0][mist?2-b:b],(mist?1-d:d)?"Dd":"DD",variants[2][mist?2-a:a],
+      variants[3][mist?1-hair:hair],"Ss",g[5],"Pp",(mist?1-c:c)?"Cc":"CC"];
   });
   return [name,line];
 }));
