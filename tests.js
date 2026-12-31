@@ -90,6 +90,17 @@ function storageFor(raw) {
   const store=new Map([[legacyKey,raw]]);
   return {store,getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v),removeItem:key=>store.delete(key)};
 }
+test("The Six Base Colors achievement requires all six base coat colors",()=>{
+  const s=fresh();
+  s.album={};
+  const ids=Array.from({length:6},(_,color)=>fields.find(id=>parts(id)[0]===color));
+  for(const id of ids.slice(0,5)) s.album[id]={name:"Clover",g:allGenes(id),at:clock};
+  finish(s,clock);
+  expect(!earnedAward(s,2));
+  s.album[ids[5]]={name:"Clover",g:allGenes(ids[5]),at:clock};
+  const result=finish(s,clock+1);
+  expect(result.awards.includes(2) && earnedAward(s,2));
+});
 test("Shop text distinguishes visible traits, hidden patterns and carrier genes",()=>{
   for(const g of shopGenotypes) for(const sex of ["male","female"]) {
     const actual=genesForSex(g,sex),info=geneDetails(actual);
