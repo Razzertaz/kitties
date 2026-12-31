@@ -335,7 +335,7 @@ test("Best offer, ordinary adoption and duplicate payment",()=>{
   equal(offers(s,baby)[0].guest,0);
   expect(moveHome(s,baby.id,0));
   unchanged(s,()=>moveHome(s,baby.id,0));
-  const c=birthOf(s,1,2,picks("000000000100"),1,clock+20000).babies[0].cat;
+  const c=birthOf(s,1,2,picks("000000001100"),1,clock+20000).babies[0].cat;
   equal(offers(s,c)[0],{guest:0,step:1});
   const other=carriers();
   moveHome(other,1,null,clock+80000);
