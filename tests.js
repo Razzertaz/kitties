@@ -120,6 +120,27 @@ test("Recessive pattern and colorpoint achievements require the specified parent
   ]);
   expect(earnedAward(s,42) && earnedAward(s,43) && earnedAward(s,44));
 });
+test("All-uppercase and all-lowercase achievements require matching offspring genotypes",()=>{
+  const s=fresh();
+  const parents=[{g:genes("Bb Dd Aa Ll Ss o- Pp Cc"),sex:"male"},{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female"}];
+  const baby=(genotype)=>({cat:{g:genes(genotype),sex:"female",parents}});
+  finish(s,clock,[baby("bb dd aa ll ss oo pp cc")]);
+  expect(earnedAward(s,47) && !earnedAward(s,48));
+  finish(s,clock+1,[baby("BB DD AA LL SS OO PP CC")]);
+  expect(earnedAward(s,48));
+  const loaded=decode(JSON.stringify(s),clock+2);
+  expect(loaded && loaded.bredGenes.includes("bb dd aa ll ss oo pp cc") && loaded.bredGenes.includes("BB DD AA LL SS OO PP CC"));
+});
+test("A Full House requires a three-kitten litter",()=>{
+  const s=fresh();
+  const parents=[{g:genes("Bb Dd Aa Ll Ss o- Pp Cc"),sex:"male"},{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female"}];
+  const kittens=Array.from({length:3},(_,i)=>({cat:{g:genes(i%2?"Bb Dd Aa Ll Ss Oo Pp Cc":"Bb Dd Aa Ll Ss oo Pp Cc"),sex:i%2?"female":"male",parents}}));
+  finish(s,clock,kittens);
+  expect(earnedAward(s,49));
+  const single=fresh();
+  finish(single,clock,[kittens[0]]);
+  expect(!earnedAward(single,49));
+});
 test("Tortoiseshell achievements require bred tortoiseshell and colorpoint tortoiseshell coats",()=>{
   const s=fresh();
   purchaseCat(s,"Truffle");
@@ -137,9 +158,10 @@ test("Tortoiseshell achievements require bred tortoiseshell and colorpoint torto
 test("Older V5 saves gain empty breeding history without invalidating the save",()=>{
   const s=fresh();
   delete s.bred;
+  delete s.bredGenes;
   delete s.bredGoals;
   const loaded=decode(JSON.stringify(s),clock);
-  expect(loaded && Array.isArray(loaded.bred) && loaded.bred.length===0 && Array.isArray(loaded.bredGoals));
+  expect(loaded && Array.isArray(loaded.bred) && loaded.bred.length===0 && Array.isArray(loaded.bredGenes) && loaded.bredGenes.length===0 && Array.isArray(loaded.bredGoals));
 });
 test("The Six Base Colors achievement requires all six base coat colors",()=>{
   const s=fresh();
@@ -1569,7 +1591,7 @@ test("Café Care Kit availability matches bulk care across rooms",()=>{
 });
 test("Expanded achievement IDs and progress match the original save format",()=>{
   const s=bigCafe(150);
-  equal(achievements.length,47);
+  equal(achievements.length,50);
   equal(progress(s).length,achievements.length);
   equal(achievements[16][0],"Every Color in the Harbor");
   for(const id of ["27","28","29","30"]) expect(Object.hasOwn(s.awards,id));
