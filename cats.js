@@ -55,9 +55,10 @@ function specialOverlay(key, curled=false) {
   const head="M31 53Q23 19 34 9Q43 8 61 29Q81 22 101 29Q119 9 129 9Q139 19 131 53Q143 66 137 82Q131 111 81 112Q31 111 25 82Q21 64 31 53Z";
   const torso="M51 88Q15 135 28 171Q81 187 134 171Q147 135 111 88Z";
   const tail="M114 159Q166 174 158 132Q154 117 168 115Q183 115 184 142Q186 194 111 180Z";
+  // Keep the original cat drawing legible beneath the special coat treatment.
   const coat=fill=>curled
-    ? path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",fill)+path("M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",fill)+path("M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",fill)
-    : path(head,fill)+path(torso,fill)+path(tail,fill);
+    ? path("M32 143Q34 74 105 74Q175 74 185 144Q185 179 122 179H46Z",fill,"none",0,'fill-opacity=".78"')+path("M19 112L17 77L44 92Q64 85 81 93L104 77L102 112Q121 150 81 161Q39 172 20 151Q8 141 19 112Z",fill,"none",0,'fill-opacity=".78"')+path("M182 135Q196 187 101 182Q66 179 78 157Q85 146 107 155Q145 168 165 130Z",fill,"none",0,'fill-opacity=".78"')
+    : path(head,fill,"none",0,'fill-opacity=".78"')+path(torso,fill,"none",0,'fill-opacity=".78"')+path(tail,fill,"none",0,'fill-opacity=".78"');
   const pos=(x,y)=>curled?[25+x*.82,94+y*.38]:[x,y];
   const sparkle=(x,y,r,color)=>{const [px,py]=pos(x,y);return oval(px,py,r,r,color)};
   const star=(x,y,r,color)=>{const [px,py]=pos(x,y);return path(`M${px} ${py-r}L${px+r*.24} ${py-r*.24}L${px+r} ${py}L${px+r*.24} ${py+r*.24}L${px} ${py+r}L${px-r*.24} ${py+r*.24}L${px-r} ${py}L${px-r*.24} ${py-r*.24}Z`,color)};
@@ -126,25 +127,6 @@ function specialOverlay(key, curled=false) {
   return art;
 }
 
-function specialFace(curled=false) {
-  const x=curled?[32,70]:[56,106], y=curled?127:65, nose=curled?[60,139]:[81,80];
-  const eye=(cx,cy)=>oval(cx,cy,9,11,"#fffdf7")+
-    oval(cx,cy+1,6.5,8,"#42314d")+
-    oval(cx-2,cy-2,2.7,3.2,"#fff")+
-    oval(cx+2,cy+3,1.5,2,"#c5b8ff");
-  return '<g class="special-face-details">'+
-    (curled?path("M22 104L22 86L36 97ZM98 104L99 86L85 97Z","#f5b2b4"):path("M34 42Q31 25 36 17L53 33ZM128 42Q131 25 126 17L109 33Z","#f5b2b4"))+
-    eye(x[0],y)+eye(x[1],y)+
-    (curled?path("M43 143Q50 138 56 143M64 143Q71 138 78 143","none","#fff1ec",2):path("M45 84Q56 89 66 84M96 84Q106 89 117 84","none","#fff1ec",2))+
-    oval(nose[0],nose[1],curled?4:5,curled?3:4,"#f18f9b")+
-    (curled
-      ?path("M60 145Q55 151 51 148M60 145Q65 151 69 148","none","#493449",2.5)
-      :path("M81 84Q75 94 68 87M81 84Q87 94 94 87","none","#493449",2.5))+
-    (curled
-      ?path("M20 139L5 135M20 145L7 148M100 139L115 135M100 145L113 148","none","#fff6f0",1.8)
-      :path("M43 82L9 76M43 88L8 91M119 82L153 76M119 88L154 91","none","#fff6f0",1.8))+
-    '</g>';
-}
 
 function cat(id,accessory="",shadow=true,special="") {
   const [color,,patternType,long,white,colorpoint] = parts(id);
@@ -194,7 +176,7 @@ function cat(id,accessory="",shadow=true,special="") {
     path("M43 82L9 76M43 88L8 91M46 94L16 104M119 82L153 76M119 88L154 91M116 94L146 104","none",ink,2);
   if(accessory==="bow") body+=path("M82 116Q50 91 56 127Q57 139 82 122Q110 140 109 118Q110 96 82 116Z","#ed464d",ink)+oval(82,119,8,8,"#ff7765",'stroke="#36283a" stroke-width="2"');
   if(accessory==="scarf") body+=path("M42 102Q83 122 121 102L115 121L126 149L110 143L87 132Q59 127 42 119Z","#71d8b8",ink);
-  if(special) body+=specialOverlay(special)+specialFace(false);
+  if(special) body+=specialOverlay(special);
   return svg("0 0 194 194",body,"cat"+(special?" special-cat-art":""));
 }
 
@@ -487,6 +469,6 @@ function sleepingCat(id,wear="",special="") {
     path("M55 139Q60 134 65 139L60 145Z","#f69b83",ink,2)+path("M60 145Q56 150 52 147M60 145Q64 150 68 147","none",ink,2);
   if(wear==="bow") body+=path("M96 124Q77 103 83 126Q85 143 96 129Q116 143 114 121Q114 111 96 124Z","#ed464d",ink);
   if(wear==="scarf") body+=path("M99 118Q117 126 116 156L106 153L97 145Z","#71d8b8",ink);
-  if(special) body+=specialOverlay(special,true)+specialFace(true);
+  if(special) body+=specialOverlay(special,true);
   return svg("0 0 194 194",body,"cat curled"+(special?" special-cat-art":""));
 }
