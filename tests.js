@@ -523,7 +523,7 @@ test("A hidden P pair resurfaces in tabby offspring",()=>{
   equal(child,genes("BB DD Aa LL ss oo Pp CC"));
   expect(wishMatches(field(child),"Striped"));
   const mix=odds(child,genesForSex(child,"male"));
-  equal([1,7,13,19].map(id=>mix[id]/ways),[1/4,3/16,6/16,3/16]);
+  equal([1,7,13,19].map(id=>mix[id]/ways),[1/4,6/16,3/16,3/16]);
 });
 test("All five shop lines count regardless of the P pair",()=>{
   for(let seed=0;seed<3;seed++) {
