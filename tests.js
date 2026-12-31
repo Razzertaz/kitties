@@ -268,7 +268,7 @@ test("Last adult of each sex and empty wallet",()=>{
 test("Alma's last request, Rosa and stale confirmations",()=>{
   const s=fresh();
   for(let i=0;i<3;i++) {
-    const c=birthOf(s,1,2,picks("000000110000"),1,clock+i*20000).babies[0].cat;
+    const c=birthOf(s,1,2,picks("000000110100"),1,clock+i*20000).babies[0].cat;
     expect(moveHome(s,c.id,0));
   }
   equal(activeGuests(s),[3,1,2]);
@@ -296,7 +296,7 @@ test("Best offer, ordinary adoption and duplicate payment",()=>{
   equal(offers(s,baby)[0].guest,0);
   expect(moveHome(s,baby.id,0));
   unchanged(s,()=>moveHome(s,baby.id,0));
-  const c=birthOf(s,1,2,picks("000000000000"),1,clock+20000).babies[0].cat;
+  const c=birthOf(s,1,2,picks("000000000100"),1,clock+20000).babies[0].cat;
   equal(offers(s,c)[0],{guest:0,step:1});
   const other=carriers();
   moveHome(other,1,null,clock+80000);
@@ -377,7 +377,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   expect(validStories(s),"Invalid stories");
   const saved=decode(JSON.stringify(s),now);
   equal(saved,s);
-  const nonMatch=birthOf(s,5,6,drawFor(1),1,now);
+  const nonMatch=birthOf(s,5,6,drawFor(0),1,now);
   expect(nonMatch && !nonMatch.matched && !nonMatch.babies[0].repeatGoalMatch);
   equal(s.target,id);
   const match=birthOf(s,5,6,drawFor(id),1,now+restMs);
@@ -398,7 +398,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   equal([s.target,s.targetSticky],[null,false]);
 });
 test("Repeat goal matches are recorded separately for each kitten in a litter",()=>{
-  const s=carriers(),now=clock+80000,id=baseFields[0],other=1;
+  const s=carriers(),now=clock+80000,id=baseFields[0],other=0;
   photos(s,24);
   s.coins=25000;
   expect(action(s,"buy",{key:"basket"},now));
@@ -435,7 +435,7 @@ test("Either type of breeding goal can be cleared or toggled off and stays clear
 });
 test("Legacy saves and discovery goals remain compatible",()=>{
   const s=fresh();
-  expect(action(s,"target",{id:baseFieldCount+21}));
+  expect(action(s,"target",{id:baseFieldCount+22}));
   const legacy=structuredClone(s);
   delete legacy.targetSticky;
   equal(decode(JSON.stringify(legacy),clock),{...legacy,targetSticky:false});
@@ -446,7 +446,7 @@ test("Legacy saves and discovery goals remain compatible",()=>{
   expect(action(s,"target",{id:known}));
   expect(!purchaseCat(s,"Miso").matched);
   equal([s.target,s.targetSticky],[known,true]);
-  for(const mutate of [s=>s.targetSticky="true",s=>s.targetSticky=false,s=>s.target=null,s=>s.target=119]){
+  for(const mutate of [s=>s.targetSticky="true",s=>s.targetSticky=false,s=>s.target=null,s=>s.target=480]){
     const invalid=structuredClone(s);
     mutate(invalid);
     equal(decode(JSON.stringify(invalid),clock),null);
@@ -523,7 +523,7 @@ test("A hidden P pair resurfaces in tabby offspring",()=>{
   equal(child,genes("BB DD Aa LL ss oo Pp CC"));
   expect(wishMatches(field(child),"Striped"));
   const mix=odds(child,genesForSex(child,"male"));
-  equal([0,6,12,18].map(id=>mix[id]/ways),[1/4,3/16,6/16,3/16]);
+  equal([1,7,13,19].map(id=>mix[id]/ways),[1/4,3/16,6/16,3/16]);
 });
 test("All five shop lines count regardless of the P pair",()=>{
   for(let seed=0;seed<3;seed++) {
@@ -558,7 +558,7 @@ test("Fresh V5 storage, invalid legacy data, corruption and blocked storage",()=
   const blocked={getItem(){throw Error()},setItem(){throw Error()}};
   expect(loadGame(blocked,clock).blocked && !saveGame(blocked,fresh()));
   equal(decode('{"version":1}',clock),null);
-  for(const mutate of [s=>s.coins=-1,s=>s.cats[1].sex="male",s=>s.cats[0].g[0]="bB",s=>s.album[1]=s.album[baseFields[0]],s=>s.guests[0].requests=[]]) {
+  for(const mutate of [s=>s.coins=-1,s=>s.cats[1].sex="male",s=>s.cats[0].g[0]="bB",s=>s.album[baseFields[0]+1]=s.album[baseFields[0]],s=>s.guests[0].requests=[]]) {
     const s=fresh();
     mutate(s);
     equal(decode(JSON.stringify(s),clock),null);
@@ -663,7 +663,7 @@ function assertWon(s,result) {
   equal(loaded.wonAt,clock);
 }
 test("One victory at 480 by birth",()=>{
-  const s=fresh(),last=baseFieldCount+21;
+  const s=fresh(),last=baseFieldCount+22;
   nearComplete(s,last);
   equal(total(s),479);
   const result=birthOf(s);
