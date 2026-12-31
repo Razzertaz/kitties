@@ -216,6 +216,21 @@ function pairError(s,a,b,now,care=true) {
   const needs=[a,b].filter(missingCare).map(c=>c.name+" needs "+[c.food?"":"food",c.love?"":"petting"].filter(Boolean).join(" and "));
   return needs.length?needs.join(". ")+".":"";
 }
+function adviceTip(s,now,pairIds=[]) {
+  if(!free(s)) return {type:"full",text:fullMessage};
+  if(s.target!==null) return {type:"goal",text:`Breeding Goal #${s.target+1} · ${description(s.target)}`};
+  if(s.wonAt) return {type:"won",text:"All "+fields.length+" photos collected!"};
+  if(s.hints && !s.born) {
+    const [a,b]=pairIds.map(id=>byId(s,id));
+    if(!a || !b) return {type:"first-litter",text:"Choose an adult male and an adult female in Breeding."};
+    const error=pairError(s,a,b,now);
+    return {type:"first-litter",text:error || a.name+" and "+b.name+" are ready. Open Breeding."};
+  }
+  if(s.hints && !s.owned.includes("brush") && s.coins>=items.brush[1])
+    return {type:"brush",text:items.brush[0]+" · "+items.brush[1]+" coins"};
+  return {type:"progress",text:total(s)+"/"+fields.length+" photos · "+completed(s)+" completed guest stories"};
+}
+
 const canBoost=(c,now)=>!adult(c,now) && c.origin==="born" && !c.handFed;
 function careFor(s,c,key) {
   if(c[key]) return false;
