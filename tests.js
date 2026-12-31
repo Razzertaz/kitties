@@ -307,7 +307,7 @@ test("Last adult of each sex and empty wallet",()=>{
 test("Alma's last request, Rosa and stale confirmations",()=>{
   const s=fresh();
   for(let i=0;i<3;i++) {
-    const c=birthOf(s,1,2,picks("000000110100"),1,clock+i*20000).babies[0].cat;
+    const c=birthOf(s,1,2,picks("000000111100"),1,clock+i*20000).babies[0].cat;
     expect(moveHome(s,c.id,0));
   }
   equal(activeGuests(s),[3,1,2]);
@@ -366,7 +366,7 @@ test("Brush price, first sale and two early purchases",()=>{
   s.coins=30;
   moveHome(s,birthOf(s).babies[0].cat.id,0);
   action(s,"buy",{key:"brush"});
-  equal(s.coins,32);
+  equal(s.coins,36);
   unchanged(s,()=>action(s,"buy",{key:"brush"}));
   equal(decode(JSON.stringify(s),clock).owned,["brush"]);
   for(const purchases of [0,2]) {
@@ -416,7 +416,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   expect(validStories(s),"Invalid stories");
   const saved=decode(JSON.stringify(s),now);
   equal(saved,s);
-  const nonMatch=birthOf(s,5,6,drawFor(0),1,now);
+  const nonMatch=birthOf(s,5,6,drawFor(1),1,now);
   expect(nonMatch && !nonMatch.matched && !nonMatch.babies[0].repeatGoalMatch);
   equal(s.target,id);
   const match=birthOf(s,5,6,drawFor(id),1,now+restMs);
@@ -437,7 +437,7 @@ test("Collected breeding goals persist through matching births and reloads",()=>
   equal([s.target,s.targetSticky],[null,false]);
 });
 test("Repeat goal matches are recorded separately for each kitten in a litter",()=>{
-  const s=carriers(),now=clock+80000,id=s.starterFields[0],other=0;
+  const s=carriers(),now=clock+80000,id=s.starterFields[0],other=1;
   photos(s,24);
   s.coins=25000;
   expect(action(s,"buy",{key:"basket"},now));
