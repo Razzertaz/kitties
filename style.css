@@ -591,3 +591,7 @@ dialog #notice:not(:empty) {bottom:7dvh;box-shadow:0 2px 6px #372b3e50}
 .profileTop .special-name {margin-top:3px}
 .parent .special-name {padding:4px 9px;background:#f0e2ff;border-color:#b98be8}
 .pet.special-cat .special-name {background:#f0e2ff;border-color:#b98be8;color:#63359a}
+
+
+/* Keep the special-cat glow visible on every portrait in menus and the sidebar. */
+.special-cat-art {filter:drop-shadow(0 0 7px #c77aff) drop-shadow(0 0 3px #7136b8)}
