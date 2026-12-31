@@ -125,7 +125,7 @@ function seatsFor(s,n) {
   const spaces=order.map(r=>vacant(s,r));
   return (spaces.find(list=>list.length>=n)||spaces.flat()).slice(0,n);
 }
-const shopGeneKeys=new Set(shopGenotypes.map(g=>g.join(" ")));
+const shopGeneKeys=new Set([...shopGenotypes,...Object.values(bases)].map(g=>g.join(" ")));
 function breedingDepth(c) {
   return c.depth ?? (shopGeneKeys.has(genesForSex(c.g,"female").join(" "))?0:1);
 }
