@@ -124,12 +124,12 @@ test("Corner advice uses current cat names, care state and live progression",()=
   const s=fresh();
   const ids=s.cats.map(cat=>cat.id);
   let tip=adviceTip(s,clock,ids);
-  expect(tip.type==="first-litter" && tip.text.includes("Pip") && tip.text.includes("Poppy"));
+  expect(tip.type==="first-litter" && tip.text.includes("Pip needs food and petting") && tip.text.includes("Poppy needs food and petting"));
   expect(!tip.text.includes("Miso") && !tip.text.includes("Cinnamon"));
   s.cats[0].food=true;
   s.cats[0].love=true;
   tip=adviceTip(s,clock,ids);
-  expect(tip.type==="first-litter" && tip.text.includes("needs food") && tip.text.includes("needs petting"));
+  expect(tip.type==="first-litter" && tip.text.includes("Poppy needs food and petting") && !tip.text.includes("Pip needs"));
   s.cats[1].food=true;
   s.cats[1].love=true;
   tip=adviceTip(s,clock,ids);
