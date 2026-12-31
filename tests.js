@@ -134,7 +134,7 @@ test("All-uppercase and all-lowercase achievements require matching offspring ge
 test("A Full House requires a three-kitten litter",()=>{
   const s=fresh();
   const parents=[{g:genes("Bb Dd Aa Ll Ss o- Pp Cc"),sex:"male"},{g:genes("Bb Dd Aa Ll Ss Oo Pp Cc"),sex:"female"}];
-  const kittens=Array.from({length:3},(_,i)=>({cat:{g:genes(i%2?"Bb Dd Aa Ll Ss Oo Pp Cc":"Bb Dd Aa Ll Ss oo Pp Cc"),sex:i%2?"female":"male",parents}}));
+  const kittens=Array.from({length:3},(_,i)=>({cat:{g:genes(i%2?"Bb Dd Aa Ll Ss Oo Pp Cc":"Bb Dd Aa Ll Ss oo Pp Cc"),sex:"female",parents}}));
   finish(s,clock,kittens);
   expect(earnedAward(s,49));
   const single=fresh();
