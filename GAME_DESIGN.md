@@ -75,7 +75,7 @@ One room holds 15 cats; ten rooms hold 150. Window Bench unlocks additional room
 
 ## Special cats
 
-Every kitten has an independent cosmetic special-variant roll after ordinary inheritance. Ten non-inheritable overlays have weighted per-kitten chances: Rainbow 0.10%, Golden 0.08%, Cosmic 0.06%, Aurora 0.05%, Frost 0.04%, Sakura 0.03%, Ember 0.02%, Moonlight 0.02%, Prism 0.01%, and Stardust 0.01% (0.42% combined). The overlay never changes genotype, phenotype, breeding odds or descendants. A special cat keeps its overlay for life; the first discovery of each variant is permanently recorded in a separate Special album tab. Undiscovered album slots and their matching achievements use identical secret labels and reveal no names or silhouettes. Saves migrate from V5 to V6 while preserving all existing cats, genes, photos and achievements.
+Every kitten has an independent cosmetic special-variant roll after ordinary inheritance. Ten non-inheritable overlays have weighted per-kitten chances: Rainbow 1.00%, Golden 0.80%, Cosmic 0.60%, Aurora 0.50%, Frost 0.40%, Sakura 0.30%, Ember 0.20%, Moonlight 0.20%, Prism 0.10%, and Stardust 0.10% (4.20% combined). The original rarity ranking is preserved while every variant is ten times more likely. The overlay never changes genotype, phenotype, breeding odds or descendants. A special cat keeps its overlay for life; the first discovery of each variant is permanently recorded in a separate Special album tab. Undiscovered album slots and their matching achievements use identical secret labels and reveal no names or silhouettes. Saves migrate from V5 to V6 while preserving all existing cats, genes, photos and achievements.
 
 ## Achievements
 
