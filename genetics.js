@@ -53,7 +53,7 @@ function field(g,sex) {
   const color=orange?4+dilute:tortie?6+base:base;
   const patternIndex={Pp:0,PP:1,pp:2}[g[6]];
   const coat=g[2]==="aa"?0:1+patternIndex;
-  return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+2-variants[4].indexOf(g[4])+baseFieldCount*Number(g[7]==="cc");
+  return color*pageSize+coatSize*coat+3*Number(g[3]==="ll")+{SS:2,Ss:0,ss:1}[g[4]]+baseFieldCount*Number(g[7]==="cc");
 }
 function geneDetails(g) {
   const pattern=traits[2][{Pp:0,PP:1,pp:2}[g[6]]];
