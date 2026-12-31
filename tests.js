@@ -94,7 +94,7 @@ test("Breeding coat achievements track offspring rather than shop or album cats"
   const s=fresh();
   purchaseCat(s,"Truffle");
   finish(s,clock);
-  for(const id of [38,39,40,41]) expect(!earnedAward(s,id));
+  for(const id of [38,39,40,41,45,46]) expect(!earnedAward(s,id));
   const blue=fields.find(id=>parts(id)[0]===1);
   const cream=fields.find(id=>parts(id)[0]===5);
   const patterns=[0,1,2].map(pattern=>fields.find(id=>parts(id)[1]===1 && parts(id)[2]===pattern));
@@ -119,6 +119,20 @@ test("Recessive pattern and colorpoint achievements require the specified parent
     baby(point,[pointCarrier,pointCarrierMom])
   ]);
   expect(earnedAward(s,42) && earnedAward(s,43) && earnedAward(s,44));
+});
+test("Tortoiseshell achievements require bred tortoiseshell and colorpoint tortoiseshell coats",()=>{
+  const s=fresh();
+  purchaseCat(s,"Truffle");
+  finish(s,clock);
+  expect(!earnedAward(s,45) && !earnedAward(s,46));
+  const tortie=field(genes("Bb Dd Aa Ll Ss Oo Pp Cc"),"female");
+  const tortiePoint=field(genes("Bb Dd Aa Ll Ss Oo Pp cc"),"female");
+  s.bred=[tortie];
+  finish(s,clock+1);
+  expect(earnedAward(s,45) && !earnedAward(s,46));
+  s.bred.push(tortiePoint);
+  finish(s,clock+2);
+  expect(earnedAward(s,46));
 });
 test("Older V5 saves gain empty breeding history without invalidating the save",()=>{
   const s=fresh();
@@ -1555,7 +1569,7 @@ test("Café Care Kit availability matches bulk care across rooms",()=>{
 });
 test("Expanded achievement IDs and progress match the original save format",()=>{
   const s=bigCafe(150);
-  equal(achievements.length,45);
+  equal(achievements.length,47);
   equal(progress(s).length,achievements.length);
   equal(achievements[16][0],"Every Color in the Harbor");
   for(const id of ["27","28","29","30"]) expect(Object.hasOwn(s.awards,id));
@@ -1624,10 +1638,10 @@ test("The last achievement completes the medal and survives reload",()=>{
   for(let i=0;i<achievements.length-1;i++) s.awards[awardId(i)]=clock;
   equal(awardCount(s),achievements.length-1);
   expect(!allAchievementsEarned(s));
-  const dad=genes("Bb Dd Aa Ll Ss o- Pp Cc");
+  const dad=genes("Bb Dd Aa Ll Ss O- Pp Cc");
   const mom=genes("Bb Dd Aa Ll Ss Oo Pp Cc");
-  const point=genes("Bb Dd Aa Ll Ss o- Pp cc");
-  const result=finish(s,clock+1,[{cat:{g:point,sex:"male",parents:[{g:dad,sex:"male"},{g:mom,sex:"female"}]}}]);
+  const tortiePoint=genes("Bb Dd Aa Ll Ss Oo Pp cc");
+  const result=finish(s,clock+1,[{cat:{g:tortiePoint,sex:"female",parents:[{g:dad,sex:"male"},{g:mom,sex:"female"}]}}]);
   equal(result.awards,[achievements.length-1]);
   expect(allAchievementsEarned(s));
   const loaded=decode(JSON.stringify(s),clock+2);
